@@ -9,22 +9,23 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/kernveil/kernveil/internal/audit"
 	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/execution"
 	"github.com/kernveil/kernveil/internal/gateway"
 	"github.com/kernveil/kernveil/internal/policy"
 	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/kernveil/kernveil/internal/runtimeexec"
 	"github.com/kernveil/kernveil/internal/sandbox"
 	"github.com/kernveil/kernveil/internal/supplychain"
 )
 
 const (
-	Version = "0.3.0-mission03"
+	Version = "0.3.1-mission03.1"
 
 	ExitOK              = 0
 	ExitRuntimeError    = 1
@@ -115,7 +116,7 @@ Commands:
   version            Show KERNVEIL build, Go, platform, and supported mode info
   doctor             Check host capabilities, enforcement modes, and optional config
   init               Generate a default-deny starter kernveil.json configuration
-  proxy              Run stdio MCP security gateway mediating an upstream server
+  proxy              Run stdio MCP security gateway mediating an upstream server (--profile for CONFINED)
   run                Launch one command inside a verified kernel sandbox (CONFINED)
   sandbox doctor     Measure kernel enforcement capabilities on this host
   sandbox validate   Strictly validate a sandbox profile
@@ -138,7 +139,7 @@ Commands:
   provenance verify  Verify a trusted-key signed attestation (fail-closed)
   install plan       Create an immutable, digest-bound installation plan
   install verify     Verify plan integrity, expiry and policy binding
-  install apply      Mediate an installer from a verified plan (requires --confirm)
+  install apply      Mediate an installer from a verified plan (requires --confirm; --profile for CONFINED)
   sbom export        Export a CycloneDX 1.5 resolved-inventory SBOM
   cache status       Show metadata cache size and bounds
   cache verify       Verify cache record integrity
@@ -296,6 +297,8 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 	fs := flag.NewFlagSet("proxy", flag.ContinueOnError)
 	fs.SetOutput(ioCfg.Stderr)
 	cfgPath := fs.String("config", "", "path to kernveil.json config (required)")
+	profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON for upstream MCP confinement")
+	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsageOrConfig
 	}
@@ -304,7 +307,7 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		rem = rem[1:]
 	}
 	if *cfgPath == "" || len(rem) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil proxy --config <kernveil.json> -- <upstream-cmd> [args...]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil proxy --config <kernveil.json> [--profile <sandbox.json>] [--state-dir <dir>] -- <upstream-cmd> [args...]")
 		return ExitUsageOrConfig
 	}
 
@@ -318,6 +321,48 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		fmt.Fprintf(ioCfg.Stderr, "error: compile policy: %v\n", err)
 		return ExitUsageOrConfig
 	}
+
+	rxSpec := runtimeexec.Spec{
+		Mode:          runtimeexec.ModeUnconfined,
+		Command:       rem[0],
+		Args:          rem[1:],
+		WorkingDir:    cfg.Execution.WorkingDir,
+		AllowedEnv:    cfg.Execution.AllowedEnv,
+		HostEnviron:   ioCfg.Environ,
+		ShutdownGrace: time.Duration(cfg.Gateway.ShutdownGraceMS) * time.Millisecond,
+	}
+	var hc sandbox.HostContext
+	if *profilePath != "" {
+		if err := sandbox.CheckSupported(); err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitUsageOrConfig
+		}
+		prof, perr := readProfile(*profilePath)
+		if perr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: load sandbox profile: %v\n", perr)
+			return ExitUsageOrConfig
+		}
+		policyDirs := []string{filepath.Dir(*cfgPath), filepath.Dir(*profilePath)}
+		var trustDirs []string
+		if cfg.Trust.Path != "" {
+			trustDirs = append(trustDirs, filepath.Dir(cfg.Trust.Path))
+		}
+		hc = sandbox.ResolveHostContext(cfg.Audit.Path, *stateDir, policyDirs, trustDirs, nil, nil)
+		if verr := sandbox.ValidateHostContext(prof, hc); verr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: sandbox profile rejected: %v\n", verr)
+			return ExitPolicyDenied
+		}
+		rxSpec.Mode = runtimeexec.ModeConfined
+		rxSpec.Profile = &prof
+		rxSpec.AuditPath = cfg.Audit.Path
+		rxSpec.StateDir = *stateDir
+		rxSpec.HostContext = &hc
+		if err := rxSpec.Validate(); err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: confinement validation failed: %v\n", err)
+			return ExitPolicyDenied
+		}
+	}
+
 	journal, err := audit.OpenJournal(cfg.Audit.Path, cfg.Audit.RedactKeys)
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: open audit journal: %v\n", err)
@@ -328,17 +373,24 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 			fmt.Fprintf(ioCfg.Stderr, "error: close audit journal: %v\n", closeErr)
 		}
 	}()
+	if rxSpec.Mode == runtimeexec.ModeConfined {
+		rxSpec.AuditJournal = journal
+	}
 
-	proc, err := execution.Start(ctx, execution.Spec{
-		Command:       rem[0],
-		Args:          rem[1:],
-		WorkingDir:    cfg.Execution.WorkingDir,
-		AllowedEnv:    cfg.Execution.AllowedEnv,
-		HostEnviron:   ioCfg.Environ,
-		ShutdownGrace: time.Duration(cfg.Gateway.ShutdownGraceMS) * time.Millisecond,
-	})
+	proc, err := runtimeexec.Start(ctx, rxSpec)
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: start upstream server: %v\n", err)
+		if *profilePath != "" {
+			if strings.Contains(err.Error(), sandbox.ReasonDeniedExecutable) ||
+				strings.Contains(err.Error(), sandbox.ReasonDeniedProtectedPath) ||
+				strings.Contains(err.Error(), sandbox.ReasonDeniedProfile) {
+				return ExitPolicyDenied
+			}
+			if strings.Contains(err.Error(), sandbox.ReasonAttestationFailed) ||
+				strings.Contains(err.Error(), sandbox.ReasonConfinementFailed) {
+				return ExitIntegrityFailed
+			}
+		}
 		return ExitRuntimeError
 	}
 	defer func() {
@@ -355,8 +407,12 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		fmt.Fprintf(ioCfg.Stderr, "error: initialize gateway: %v\n", err)
 		return ExitRuntimeError
 	}
-	fmt.Fprintf(ioCfg.Stderr, "[kernveil] mode=%s session=%s server_id=%s policy=%s (stdout reserved for MCP JSON-RPC)\n",
-		cfg.Mode, gw.SessionID(), cfg.Gateway.ServerID, cfg.PolicyVersion)
+	boundaryLabel := "UNCONFINED"
+	if proc.Confined() {
+		boundaryLabel = "CONFINED"
+	}
+	fmt.Fprintf(ioCfg.Stderr, "[kernveil] mode=%s execution=%s session=%s server_id=%s policy=%s (stdout reserved for MCP JSON-RPC)\n",
+		cfg.Mode, boundaryLabel, gw.SessionID(), cfg.Gateway.ServerID, cfg.PolicyVersion)
 
 	if err := gw.Run(ctx); err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: gateway terminated: %v\n", err)

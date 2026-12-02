@@ -13,17 +13,16 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kernveil/kernveil/internal/artifact"
 	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/execution"
 	"github.com/kernveil/kernveil/internal/installplan"
 	"github.com/kernveil/kernveil/internal/pkgid"
+	"github.com/kernveil/kernveil/internal/runtimeexec"
+	"github.com/kernveil/kernveil/internal/sandbox"
 	"github.com/kernveil/kernveil/internal/supplypolicy"
 )
 
@@ -38,6 +37,7 @@ const (
 	CodeDeniedInput        = "INSTALL_DENIED_INPUT"
 	CodeInputChanged       = "INSTALL_DENIED_INPUT_CHANGED"
 	CodeDeniedInstaller    = "INSTALL_DENIED_INSTALLER"
+	CodeDeniedConfinement  = "INSTALL_DENIED_CONFINEMENT"
 	CodeSucceeded          = "INSTALL_SUCCEEDED"
 	CodeFailed             = "INSTALL_FAILED"
 	CodeCanceled           = "INSTALL_CANCELED"
@@ -59,33 +59,53 @@ type Spec struct {
 
 // Result is bounded evidence from one installer execution.
 type Result struct {
-	ExitCode   int    `json:"exit_code"`
-	StdoutTail string `json:"stdout_tail,omitempty"`
-	StderrTail string `json:"stderr_tail,omitempty"`
-	TimedOut   bool   `json:"timed_out"`
-	Canceled   bool   `json:"canceled"`
-	StartedAt  string `json:"started_at"`
-	FinishedAt string `json:"finished_at"`
+	ExitCode         int    `json:"exit_code"`
+	StdoutTail       string `json:"stdout_tail,omitempty"`
+	StderrTail       string `json:"stderr_tail,omitempty"`
+	TimedOut         bool   `json:"timed_out"`
+	Canceled         bool   `json:"canceled"`
+	StartedAt        string `json:"started_at"`
+	FinishedAt       string `json:"finished_at"`
+	Confined         bool   `json:"confined,omitempty"`
+	SandboxSessionID string `json:"sandbox_session_id,omitempty"`
 }
 
-// Executor runs an installer spec. The production implementation is OSRunner;
-// tests inject a recording or failing executor.
+// Executor runs an installer spec. Production implementations delegate to internal/runtimeexec.
 type Executor interface {
 	Run(ctx context.Context, spec Spec) (Result, error)
 }
 
-// OSRunner executes the installer directly (no shell) with a bounded output tail.
+// SandboxOptions binds an installer Mediator invocation to mandatory CONFINED execution.
+type SandboxOptions struct {
+	Profile      *sandbox.Profile
+	AuditPath    string
+	AuditJournal *audit.Journal
+	StateDir     string
+	HostContext  *sandbox.HostContext
+}
+
+// OSRunner executes the installer via runtimeexec.ModeUnconfined (never OS confinement).
 type OSRunner struct{}
 
 // Run implements Executor.
 func (OSRunner) Run(ctx context.Context, spec Spec) (Result, error) {
+	return runViaRuntimeExec(ctx, spec, nil)
+}
+
+// ConfinedRunner executes the installer inside an attested CONFINED sandbox via runtimeexec.
+type ConfinedRunner struct {
+	Options SandboxOptions
+}
+
+// Run implements Executor inside a kernel-enforced sandbox boundary.
+func (r ConfinedRunner) Run(ctx context.Context, spec Spec) (Result, error) {
+	return runViaRuntimeExec(ctx, spec, &r.Options)
+}
+
+func runViaRuntimeExec(ctx context.Context, spec Spec, sb *SandboxOptions) (Result, error) {
 	res := Result{StartedAt: time.Now().UTC().Format(time.RFC3339Nano)}
 	if strings.TrimSpace(spec.Command) == "" {
 		return res, errors.New("installer command is required")
-	}
-	maxOut := spec.MaxOutputBytes
-	if maxOut <= 0 {
-		maxOut = 64 << 10
 	}
 	runCtx := ctx
 	var cancel context.CancelFunc
@@ -93,67 +113,38 @@ func (OSRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 		runCtx, cancel = context.WithTimeout(ctx, spec.Timeout)
 		defer cancel()
 	}
-	cmd := exec.CommandContext(runCtx, spec.Command, spec.Args...)
-	cmd.Dir = spec.Dir
-	cmd.Env = execution.BuildEnv(spec.AllowedEnv, spec.HostEnviron)
-	stdout := &boundedBuffer{max: maxOut}
-	stderr := &boundedBuffer{max: maxOut}
-	cmd.Stdout = stdout
-	cmd.Stderr = stderr
-	err := cmd.Run()
-	res.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-	res.StdoutTail = stdout.String()
-	res.StderrTail = stderr.String()
-	if cmd.ProcessState != nil {
-		res.ExitCode = cmd.ProcessState.ExitCode()
+	rxSpec := runtimeexec.Spec{
+		Mode:        runtimeexec.ModeUnconfined,
+		Command:     spec.Command,
+		Args:        spec.Args,
+		WorkingDir:  spec.Dir,
+		AllowedEnv:  spec.AllowedEnv,
+		HostEnviron: spec.HostEnviron,
 	}
-	if runCtx.Err() == context.DeadlineExceeded {
-		res.TimedOut = true
-		return res, runCtx.Err()
+	if sb != nil {
+		rxSpec.Mode = runtimeexec.ModeConfined
+		rxSpec.Profile = sb.Profile
+		rxSpec.AuditPath = sb.AuditPath
+		rxSpec.AuditJournal = sb.AuditJournal
+		rxSpec.StateDir = sb.StateDir
+		rxSpec.HostContext = sb.HostContext
 	}
-	if ctx.Err() == context.Canceled {
-		res.Canceled = true
-		return res, ctx.Err()
+	rr, err := runtimeexec.Run(runCtx, rxSpec, spec.MaxOutputBytes)
+	res.StartedAt = rr.StartedAt
+	res.FinishedAt = rr.FinishedAt
+	res.ExitCode = rr.ExitCode
+	res.StdoutTail = rr.Stdout
+	res.StderrTail = rr.Stderr
+	res.TimedOut = rr.TimedOut
+	res.Canceled = rr.Canceled
+	res.Confined = rr.Confined
+	if rr.SandboxResult != nil {
+		res.SandboxSessionID = rr.SandboxResult.SessionID
 	}
 	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			return res, nil
-		}
 		return res, err
 	}
-	res.ExitCode = 0
 	return res, nil
-}
-
-type boundedBuffer struct {
-	mu  sync.Mutex
-	max int64
-	buf []byte
-}
-
-func (b *boundedBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if int64(len(p)) >= b.max {
-		b.buf = append(b.buf[:0], p[len(p)-int(b.max):]...)
-		return len(p), nil
-	}
-	total := int64(len(b.buf)) + int64(len(p))
-	if total > b.max {
-		drop := total - b.max
-		b.buf = append(b.buf, p...)
-		b.buf = b.buf[drop:]
-		return len(p), nil
-	}
-	b.buf = append(b.buf, p...)
-	return len(p), nil
-}
-
-func (b *boundedBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return string(b.buf)
 }
 
 // Request is the explicit user intent required to install.
@@ -166,21 +157,24 @@ type Request struct {
 
 // Outcome distinguishes authorization, dispatch, installation and verification.
 type Outcome struct {
-	Authorized    bool   `json:"authorized"`
-	Dispatched    bool   `json:"dispatched"`
-	Installed     bool   `json:"installed"`
-	Verified      bool   `json:"verified"`
-	ReasonCode    string `json:"reason_code"`
-	Explanation   string `json:"explanation"`
-	PlanID        string `json:"plan_id,omitempty"`
-	PlanDigest    string `json:"plan_digest,omitempty"`
-	PolicyDigest  string `json:"policy_digest,omitempty"`
-	ExitCode      int    `json:"exit_code,omitempty"`
-	StdoutTail    string `json:"stdout_tail,omitempty"`
-	StderrTail    string `json:"stderr_tail,omitempty"`
-	AuditSequence uint64 `json:"audit_sequence,omitempty"`
-	StartedAt     string `json:"started_at,omitempty"`
-	FinishedAt    string `json:"finished_at,omitempty"`
+	Authorized           bool   `json:"authorized"`
+	Dispatched           bool   `json:"dispatched"`
+	Installed            bool   `json:"installed"`
+	Verified             bool   `json:"verified"`
+	Confined             bool   `json:"confined"`
+	SandboxSessionID     string `json:"sandbox_session_id,omitempty"`
+	SandboxProfileDigest string `json:"sandbox_profile_digest,omitempty"`
+	ReasonCode           string `json:"reason_code"`
+	Explanation          string `json:"explanation"`
+	PlanID               string `json:"plan_id,omitempty"`
+	PlanDigest           string `json:"plan_digest,omitempty"`
+	PolicyDigest         string `json:"policy_digest,omitempty"`
+	ExitCode             int    `json:"exit_code,omitempty"`
+	StdoutTail           string `json:"stdout_tail,omitempty"`
+	StderrTail           string `json:"stderr_tail,omitempty"`
+	AuditSequence        uint64 `json:"audit_sequence,omitempty"`
+	StartedAt            string `json:"started_at,omitempty"`
+	FinishedAt           string `json:"finished_at,omitempty"`
 }
 
 // Mediator applies one validated plan under one compiled policy.
@@ -190,6 +184,7 @@ type Mediator struct {
 	Journal   *audit.Journal
 	Executor  Executor
 	Store     *artifact.Store
+	Sandbox   *SandboxOptions
 	SessionID string
 	Mode      string
 	// Commands maps ecosystem -> approved installer executable.
@@ -227,6 +222,13 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 	if m.Store == nil {
 		return m.deny(out, CodeDeniedArtifact, "no verified artifact store is configured")
 	}
+	idSep := "@"
+	if m.Plan.Ecosystem == pkgid.EcosystemPyPI {
+		idSep = "=="
+	}
+	if _, err := pkgid.Parse(m.Plan.Ecosystem, m.Plan.RootIdentity.CanonicalName+idSep+m.Plan.RootIdentity.ExactVersion, pkgid.Options{}); err != nil {
+		return m.deny(out, CodeDeniedPlan, "invalid root package identity: "+err.Error())
+	}
 	for _, a := range m.Plan.Artifacts {
 		d, err := artifact.ParseDigest(a.VerifiedDigest)
 		if err != nil {
@@ -240,6 +242,32 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 	spec, buildOut, ok := m.buildSpec()
 	if !ok {
 		return m.deny(out, buildOut.ReasonCode, buildOut.Explanation)
+	}
+	if m.Sandbox != nil {
+		if m.Sandbox.Profile == nil {
+			return m.deny(out, CodeDeniedConfinement, "sandbox profile is required for confined installation")
+		}
+		out.SandboxProfileDigest = m.Sandbox.Profile.Digest()
+		hc := m.Sandbox.HostContext
+		if hc == nil {
+			resolved := sandbox.ResolveHostContext(m.Sandbox.AuditPath, m.Sandbox.StateDir, nil, nil, []string{m.Store.Root()}, nil)
+			hc = &resolved
+		} else if m.Store != nil {
+			copyHC := *hc
+			copyHC.ArtifactDirs = append(append([]string(nil), copyHC.ArtifactDirs...), m.Store.Root())
+			hc = &copyHC
+		}
+		if _, err := sandbox.Prepare(sandbox.Request{
+			Profile:     *m.Sandbox.Profile,
+			Executable:  spec.Command,
+			Args:        spec.Args,
+			HostEnviron: m.HostEnviron,
+			AuditPath:   m.Sandbox.AuditPath,
+			StateDir:    m.Sandbox.StateDir,
+			HostContext: hc,
+		}); err != nil {
+			return m.deny(out, CodeDeniedConfinement, "confinement preflight failed: "+err.Error())
+		}
 	}
 	if m.Journal == nil {
 		return m.deny(out, CodeDeniedAudit, "mandatory audit journal is not configured")
@@ -284,7 +312,15 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 
 	executor := m.Executor
 	if executor == nil {
-		executor = OSRunner{}
+		if m.Sandbox != nil {
+			sb := *m.Sandbox
+			if sb.AuditJournal == nil {
+				sb.AuditJournal = m.Journal
+			}
+			executor = ConfinedRunner{Options: sb}
+		} else {
+			executor = OSRunner{}
+		}
 	}
 	res, runErr := executor.Run(ctx, spec)
 	out.ExitCode = res.ExitCode
@@ -292,6 +328,8 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 	out.StderrTail = res.StderrTail
 	out.StartedAt = res.StartedAt
 	out.FinishedAt = res.FinishedAt
+	out.Confined = res.Confined
+	out.SandboxSessionID = res.SandboxSessionID
 
 	switch {
 	case res.TimedOut:
@@ -302,7 +340,13 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		out.Explanation = "installer was canceled"
 	case runErr != nil && res.ExitCode == 0 && !res.TimedOut && !res.Canceled:
 		out.ReasonCode = CodeUnknown
+		if m.Sandbox != nil && !res.Confined {
+			out.ReasonCode = CodeDeniedConfinement
+		}
 		out.Explanation = "installer outcome is unknown: " + runErr.Error()
+	case m.Sandbox != nil && !res.Confined:
+		out.ReasonCode = CodeDeniedConfinement
+		out.Explanation = "confined installer failed to establish attested kernel boundary"
 	case res.ExitCode != 0:
 		out.ReasonCode = CodeFailed
 		out.Explanation = fmt.Sprintf("installer exited with code %d", res.ExitCode)
@@ -369,18 +413,20 @@ func (m *Mediator) auditMetadata(out Outcome, spec Spec) map[string]any {
 		digests = append(digests, a.Name+"@"+a.Version+"="+a.VerifiedDigest)
 	}
 	return map[string]any{
-		"plan_id":        m.Plan.PlanID,
-		"plan_digest":    m.Plan.PlanDigest,
-		"policy_digest":  m.Engine.PolicyDigest(),
-		"ecosystem":      m.Plan.Ecosystem,
-		"operation":      m.Plan.Operation,
-		"artifact_count": len(m.Plan.Artifacts),
-		"artifacts":      strings.Join(digests, " "),
-		"installer":      spec.Command,
-		"args":           strings.Join(spec.Args, " "),
-		"exit_code":      out.ExitCode,
-		"installed":      out.Installed,
-		"verified":       out.Verified,
+		"plan_id":            m.Plan.PlanID,
+		"plan_digest":        m.Plan.PlanDigest,
+		"policy_digest":      m.Engine.PolicyDigest(),
+		"ecosystem":          m.Plan.Ecosystem,
+		"operation":          m.Plan.Operation,
+		"artifact_count":     len(m.Plan.Artifacts),
+		"artifacts":          strings.Join(digests, " "),
+		"installer":          spec.Command,
+		"args":               strings.Join(spec.Args, " "),
+		"exit_code":          out.ExitCode,
+		"installed":          out.Installed,
+		"verified":           out.Verified,
+		"confined":           out.Confined,
+		"sandbox_session_id": out.SandboxSessionID,
 	}
 }
 

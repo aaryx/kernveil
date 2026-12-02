@@ -10,6 +10,7 @@ import (
 
 	"github.com/kernveil/kernveil/internal/audit"
 	"github.com/kernveil/kernveil/internal/cli"
+	"github.com/kernveil/kernveil/internal/sandbox"
 )
 
 func TestCLI_CoreCommandsAndNoSilentOverwrite(t *testing.T) {
@@ -107,18 +108,28 @@ func TestCLI_DoctorHelpAuditListAndErrorPaths(t *testing.T) {
 		t.Fatalf("unknown command should fail with ExitUsageOrConfig, got %d", code)
 	}
 
-	// Plain version
+	// Plain version & Doctor (platform-aware for Linux CONFINED vs non-Linux unsupported)
+	caps := sandbox.DetectCapabilities()
 	out.Reset()
 	errBuf.Reset()
-	if code := cli.Run(context.Background(), []string{"version"}, cli.IO{Stdout: &out, Stderr: &errBuf}); code != cli.ExitOK || !strings.Contains(out.String(), "CONFINED mode: NOT AVAILABLE on this platform") {
-		t.Fatalf("plain version failed: code=%d out=%s", code, out.String())
+	code := cli.Run(context.Background(), []string{"version"}, cli.IO{Stdout: &out, Stderr: &errBuf})
+	wantVerMarker := "CONFINED mode: NOT AVAILABLE on this platform"
+	if caps.Supported() {
+		wantVerMarker = "CONFINED mode: available"
+	}
+	if code != cli.ExitOK || !strings.Contains(out.String(), wantVerMarker) {
+		t.Fatalf("plain version failed: code=%d want=%q out=%s", code, wantVerMarker, out.String())
 	}
 
 	// Doctor valid & invalid config & json
 	out.Reset()
 	errBuf.Reset()
-	if code := cli.Run(context.Background(), []string{"doctor", "--config", cfgPath, "--json"}, cli.IO{Stdout: &out, Stderr: &errBuf}); code != cli.ExitOK || !strings.Contains(out.String(), `"confined_mode_ready": false`) {
-		t.Fatalf("doctor valid json failed: code=%d out=%s err=%s", code, out.String(), errBuf.String())
+	wantConfinedJSON := `"confined_mode_ready": false`
+	if caps.Supported() {
+		wantConfinedJSON = `"confined_mode_ready": true`
+	}
+	if code := cli.Run(context.Background(), []string{"doctor", "--config", cfgPath, "--json"}, cli.IO{Stdout: &out, Stderr: &errBuf}); code != cli.ExitOK || !strings.Contains(out.String(), wantConfinedJSON) {
+		t.Fatalf("doctor valid json failed: code=%d want=%q out=%s err=%s", code, wantConfinedJSON, out.String(), errBuf.String())
 	}
 	out.Reset()
 	errBuf.Reset()

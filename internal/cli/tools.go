@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/kernveil/kernveil/internal/config"
 	"github.com/kernveil/kernveil/internal/fingerprint"
 	"github.com/kernveil/kernveil/internal/policy"
+	"github.com/kernveil/kernveil/internal/sandbox"
 	"github.com/kernveil/kernveil/internal/tooltrust"
 )
 
@@ -23,6 +25,32 @@ func splitUpstreamArgs(fs *flag.FlagSet) []string {
 		rem = rem[1:]
 	}
 	return rem
+}
+
+func resolveDiscoveryOptions(cfg *config.Config, cfgPath, profilePath, stateDir string, stderr interface{ Write([]byte) (int, error) }) (DiscoveryOptions, int) {
+	if profilePath == "" {
+		return DiscoveryOptions{}, ExitOK
+	}
+	if err := sandbox.CheckSupported(); err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return DiscoveryOptions{}, ExitUsageOrConfig
+	}
+	prof, err := readProfile(profilePath)
+	if err != nil {
+		fmt.Fprintf(stderr, "error: load sandbox profile: %v\n", err)
+		return DiscoveryOptions{}, ExitUsageOrConfig
+	}
+	policyDirs := []string{filepath.Dir(cfgPath), filepath.Dir(profilePath)}
+	var trustDirs []string
+	if cfg.Trust.Path != "" {
+		trustDirs = append(trustDirs, filepath.Dir(cfg.Trust.Path))
+	}
+	hc := sandbox.ResolveHostContext(cfg.Audit.Path, stateDir, policyDirs, trustDirs, nil, nil)
+	if err := sandbox.ValidateHostContext(prof, hc); err != nil {
+		fmt.Fprintf(stderr, "error: sandbox profile rejected: %v\n", err)
+		return DiscoveryOptions{}, ExitPolicyDenied
+	}
+	return DiscoveryOptions{Profile: &prof, HostContext: &hc, StateDir: stateDir}, ExitOK
 }
 
 func runTools(ctx context.Context, args []string, ioCfg IO) int {
@@ -35,9 +63,11 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 		fs := flag.NewFlagSet("tools list", flag.ContinueOnError)
 		fs.SetOutput(ioCfg.Stderr)
 		cfgPath := fs.String("config", "", "path to kernveil.json (required)")
+		profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON")
+		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools list --config <kernveil.json> [--json] -- <upstream-cmd> [args...]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools list --config <kernveil.json> [--profile <sandbox.json>] [--json] -- <upstream-cmd> [args...]")
 			return ExitUsageOrConfig
 		}
 		cfg, err := config.LoadFile(*cfgPath)
@@ -50,8 +80,12 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 			fmt.Fprintln(ioCfg.Stderr, "error: upstream command is required after --")
 			return ExitUsageOrConfig
 		}
+		dOpts, code := resolveDiscoveryOptions(cfg, *cfgPath, *profilePath, *stateDir, ioCfg.Stderr)
+		if code != ExitOK {
+			return code
+		}
 		trust, terr := tooltrust.Open(cfg.Trust.Path)
-		res, err := Discover(ctx, cfg, upstream, ioCfg.Environ, trust)
+		res, err := DiscoverWithOptions(ctx, cfg, upstream, ioCfg.Environ, trust, dOpts)
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: tool discovery failed: %v\n", err)
 			return ExitRuntimeError
@@ -78,9 +112,11 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		cfgPath := fs.String("config", "", "path to kernveil.json (required)")
 		toolName := fs.String("tool", "", "tool name (required)")
+		profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON")
+		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" || *toolName == "" {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools inspect --config <kernveil.json> --tool <name> [--json] -- <upstream-cmd>")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools inspect --config <kernveil.json> --tool <name> [--profile <sandbox.json>] [--json] -- <upstream-cmd>")
 			return ExitUsageOrConfig
 		}
 		cfg, err := config.LoadFile(*cfgPath)
@@ -93,8 +129,12 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 			fmt.Fprintln(ioCfg.Stderr, "error: upstream command is required after --")
 			return ExitUsageOrConfig
 		}
+		dOpts, code := resolveDiscoveryOptions(cfg, *cfgPath, *profilePath, *stateDir, ioCfg.Stderr)
+		if code != ExitOK {
+			return code
+		}
 		trust, terr := tooltrust.Open(cfg.Trust.Path)
-		res, err := Discover(ctx, cfg, upstream, ioCfg.Environ, trust)
+		res, err := DiscoverWithOptions(ctx, cfg, upstream, ioCfg.Environ, trust, dOpts)
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: tool discovery failed: %v\n", err)
 			return ExitRuntimeError

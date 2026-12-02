@@ -23,6 +23,7 @@ import (
 	"github.com/kernveil/kernveil/internal/pkgid"
 	"github.com/kernveil/kernveil/internal/provenance"
 	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/kernveil/kernveil/internal/sandbox"
 	"github.com/kernveil/kernveil/internal/sbom"
 	"github.com/kernveil/kernveil/internal/supplypolicy"
 	"github.com/kernveil/kernveil/internal/vuln"
@@ -575,6 +576,8 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	storeDir := fs.String("store", "", "verified artifact store directory")
 	installerCmd := fs.String("installer", "", "approved installer executable (default: npm/pip)")
 	auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "mandatory audit journal path")
+	profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON for confined installer execution")
+	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 	timeoutMS := fs.Int("timeout-ms", 600000, "installer lifetime bound")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil || *planPath == "" {
@@ -590,6 +593,34 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: load plan: %v\n", err)
 		return ExitIntegrityFailed
+	}
+	var sbOpts *installer.SandboxOptions
+	if *profilePath != "" {
+		if err := sandbox.CheckSupported(); err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitUsageOrConfig
+		}
+		prof, perr := readProfile(*profilePath)
+		if perr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: load sandbox profile: %v\n", perr)
+			return ExitUsageOrConfig
+		}
+		var policyDirs []string
+		if *policyPath != "" {
+			policyDirs = append(policyDirs, filepath.Dir(*policyPath))
+		}
+		policyDirs = append(policyDirs, filepath.Dir(*planPath), filepath.Dir(*profilePath))
+		var artifactDirs []string
+		if *storeDir != "" {
+			artifactDirs = append(artifactDirs, *storeDir)
+		}
+		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, policyDirs, nil, artifactDirs, nil)
+		sbOpts = &installer.SandboxOptions{
+			Profile:     &prof,
+			AuditPath:   *auditPath,
+			StateDir:    *stateDir,
+			HostContext: &hc,
+		}
 	}
 	commands := map[string]string{}
 	defaultCmd := "npm"
@@ -634,12 +665,16 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 		Engine:      engine,
 		Journal:     journal,
 		Store:       st,
+		Sandbox:     sbOpts,
 		SessionID:   "cli-install-" + plan.PlanID,
 		Mode:        config.ModeGateway,
 		Commands:    commands,
 		AllowedEnv:  append([]string(nil), config.DefaultConfig().Execution.AllowedEnv...),
 		HostEnviron: ioCfg.Environ,
 		Timeout:     time.Duration(*timeoutMS) * time.Millisecond,
+	}
+	if sbOpts != nil {
+		mediator.Mode = sandbox.ModeConfined
 	}
 	if len(mediator.HostEnviron) == 0 {
 		mediator.HostEnviron = os.Environ()
@@ -879,7 +914,8 @@ func installOutcomeExit(out installer.Outcome, err error, jsonCode int) int {
 	case out.ReasonCode == installer.CodeDeniedPlan || out.ReasonCode == installer.CodeDeniedConfirmation ||
 		out.ReasonCode == installer.CodeDeniedPolicy || out.ReasonCode == installer.CodeDeniedAudit ||
 		out.ReasonCode == installer.CodeDeniedArtifact || out.ReasonCode == installer.CodeDeniedInput ||
-		out.ReasonCode == installer.CodeDeniedInstaller || out.ReasonCode == installer.CodeInputChanged:
+		out.ReasonCode == installer.CodeDeniedInstaller || out.ReasonCode == installer.CodeInputChanged ||
+		out.ReasonCode == installer.CodeDeniedConfinement:
 		return ExitPolicyDenied
 	case out.Installed && err == nil && out.ReasonCode == installer.CodeSucceeded:
 		return ExitOK

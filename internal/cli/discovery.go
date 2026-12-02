@@ -12,10 +12,18 @@ import (
 
 	"github.com/kernveil/kernveil/internal/catalog"
 	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/execution"
 	"github.com/kernveil/kernveil/internal/protocol"
+	"github.com/kernveil/kernveil/internal/runtimeexec"
+	"github.com/kernveil/kernveil/internal/sandbox"
 	"github.com/kernveil/kernveil/internal/tooltrust"
 )
+
+// DiscoveryOptions configures optional CONFINED upstream discovery.
+type DiscoveryOptions struct {
+	Profile     *sandbox.Profile
+	HostContext *sandbox.HostContext
+	StateDir    string
+}
 
 // DiscoveryResult captures one bounded, read-only MCP discovery session.
 type DiscoveryResult struct {
@@ -32,6 +40,11 @@ type DiscoveryResult struct {
 // Discover starts a synthetic/local upstream server, performs the MCP lifecycle, and
 // collects a bounded tool catalog. It never invokes a tool and never grants trust.
 func Discover(ctx context.Context, cfg *config.Config, command []string, environ []string, trust *tooltrust.Store) (*DiscoveryResult, error) {
+	return DiscoverWithOptions(ctx, cfg, command, environ, trust, DiscoveryOptions{})
+}
+
+// DiscoverWithOptions runs MCP discovery via runtimeexec, optionally confined by a sandbox profile.
+func DiscoverWithOptions(ctx context.Context, cfg *config.Config, command []string, environ []string, trust *tooltrust.Store, opts DiscoveryOptions) (*DiscoveryResult, error) {
 	if len(command) == 0 {
 		return nil, errors.New("upstream command is required")
 	}
@@ -40,14 +53,23 @@ func Discover(ctx context.Context, cfg *config.Config, command []string, environ
 	}
 	protoVer := cfg.Gateway.AllowedProtocolVersions[0]
 
-	proc, err := execution.Start(ctx, execution.Spec{
+	rxSpec := runtimeexec.Spec{
+		Mode:          runtimeexec.ModeUnconfined,
 		Command:       command[0],
 		Args:          command[1:],
 		WorkingDir:    cfg.Execution.WorkingDir,
 		AllowedEnv:    cfg.Execution.AllowedEnv,
 		HostEnviron:   environ,
 		ShutdownGrace: time.Duration(cfg.Gateway.ShutdownGraceMS) * time.Millisecond,
-	})
+	}
+	if opts.Profile != nil {
+		rxSpec.Mode = runtimeexec.ModeConfined
+		rxSpec.Profile = opts.Profile
+		rxSpec.AuditPath = cfg.Audit.Path
+		rxSpec.StateDir = opts.StateDir
+		rxSpec.HostContext = opts.HostContext
+	}
+	proc, err := runtimeexec.Start(ctx, rxSpec)
 	if err != nil {
 		return nil, fmt.Errorf("start upstream server: %w", err)
 	}

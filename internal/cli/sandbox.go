@@ -78,12 +78,19 @@ func runSandboxValidate(args []string, ioCfg IO) int {
 	fs := flag.NewFlagSet("sandbox validate", flag.ContinueOnError)
 	fs.SetOutput(ioCfg.Stderr)
 	profilePath := fs.String("profile", "", "path to sandbox profile JSON")
+	auditPath := fs.String("audit", "", "optional audit journal path to check against write/read roots")
+	stateDir := fs.String("state-dir", "", "optional session state directory to check against write/read roots")
+	structuralOnly := fs.Bool("structural-only", false, "skip supervisor host-context administrative checks")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil || *profilePath == "" {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox validate --profile <profile.json> [--json]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox validate --profile <profile.json> [--audit <path>] [--state-dir <dir>] [--structural-only] [--json]")
 		return ExitUsageOrConfig
 	}
 	p, err := readProfile(*profilePath)
+	if err == nil && !*structuralOnly {
+		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, nil, nil, nil, nil)
+		err = sandbox.ValidateHostContext(p, hc)
+	}
 	if err != nil {
 		if *asJSON {
 			_ = writeJSON(ioCfg.Stdout, ioCfg.Stderr, map[string]any{"valid": false, "error": err.Error()})
