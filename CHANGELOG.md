@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Mission 03.1 & GIT-01 (`0.3.1-mission03.1`, Initial Public Publication)
+
+### Security & Privacy Disclosure
+- Prepared repository for initial public publication on `https://github.com/aaryx/kernveil` under Apache-2.0 with separate upstream notices preserved in `THIRD_PARTY_NOTICES.md`.
+- Added `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`, `.github/dependabot.yml`, expanded `.gitignore` runtime exclusions, and machine-independent repository-relative documentation links.
+
+### Added
+- **Unified execution runtime (`internal/runtimeexec`)**: single supervised process abstraction supporting `ModeUnconfined` (`internal/execution`) and `ModeConfined` (`internal/sandbox.StartConfined`), with explicit `Spec.Validate`, structured shutdown (`Wait` / grace escalation), and zero silent downgrades.
+- **Streaming confined execution (`sandbox.StartConfined`)**: non-blocking stdin/stdout pipes + 64 KiB concurrent stderr `tailBuffer` with full two-phase boundary attestation before returning to callers.
+- **Trusted host identity & protected directory separation (`internal/sandbox/hostcontext.go`)**: `ResolveHostContext` (`os/user`) and `ValidateHostContext` reject manual/generated profiles touching `HomeDir` or overlapping `AuditDir`/`StateDir`/`PolicyDirs`/`TrustDirs`/`ArtifactDirs` writes (keeping read-only `ArtifactDirs` allowed for offline installers).
+- **Confined MCP & Installer CLI flags**: `kernveil proxy --profile`, `kernveil tools list|inspect --profile`, and `kernveil install apply --profile`; extended `kernveil sandbox validate` with `--audit`, `--state-dir`, and `--structural-only`. Version bumped to `0.3.1-mission03.1`.
+- **Verification & CI infrastructure**: `.artifacts` Linux coverage (`55.5%` `sandbox-cov.test` with 0 excluded tests + `GOCOVERDIR` CLI profiling), `scripts/dev/verify-linux.ps1`, `scripts/dev/mission031-mutation-tests.ps1` (`6/6` killed), 1,000-launch WSL2 endurance test, `BenchmarkConfinedLaunch`, `testdata/confinedmcp` + `TestConfinedMCPGateway_EndToEnd`, and updated `.github/workflows/ci.yml` failing loudly if mandatory kernel tests skip.
+
+### Fixed
+- **Full path segment & protected path hardening (`profile.go`)**: `rejectsSensitiveRoot` checks every path segment and `/root`, blocks wholesale `/proc` and `/sys` reads/writes, blocks `write_files` inside `exec_roots`, and uses `pathsOverlap` consistently.
+- **Two-phase attestation isolation (`handshake_linux.go`, `stage2_linux.go`)**: added supervisor-assigned `SessionID` echo and `verifyBoundaryEvidence` validation before `/proc` inspection (`M031-01`), plus explicit `CloseOnExec` across FDs `3..5`.
+- **Single shared `*audit.Journal` (`sandbox.Request.AuditJournal`)**: eliminated dual-handle `seq=1` audit collisions between `sandbox` and `gateway` (`D-031-04`).
+- **WSL2 rootfs & `-cover` compatibility**: fixed `EnsureTmpDir` UID `65534` ownership (`euid == 0`), `NewStrictOffline` workspace `exec_roots`, POSIX protected-dir normalization on Windows, and `-cover` helper `TMPDIR`/`GOCOVERDIR` isolation (`D-03-04`).
+- **`govulncheck` local toolchain invocation (`scripts/dev/verify.ps1`)**: fixed missing `GOROOT` pointing to `.tools\go` (`No vulnerabilities found.`).
+
+### Documented
+- Architecture, contracts, threat boundaries, and Mission 03.1 reports (`ADR-0016`, `unified-execution-runtime.md`, `profile-validation-contract.md`, `executable-authorization-contract.md`, `runtime-trust-boundaries.md`, `runtime-limitations.md`, and `docs/verification/mission-03.1-*`).
+- Honest `NOT RUN` records preserved for bare-metal distribution Linux kernel, real upstream `pip`/`npm` execution (absent in `docker-desktop` WSL2), and uninstalled optional scanners (`gosec`, `golangci-lint`, `gitleaks`, `osv-scanner`, `semgrep`).
+
 ## Unreleased — Mission 03 (Secure Execution Runtime)
 
 ### Added

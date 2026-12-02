@@ -2,224 +2,200 @@
 
 **Trust Nothing. Enforce Everything.**
 
-KERNVEIL is a deterministic, zero-runtime-AI security product for autonomous AI coding agents. It
-mediates MCP over stdio, verifies tool identity, requires explicit human trust for sensitive tools,
-validates structured arguments, enforces default-deny policy, writes durable evidence before any
-authorized call is dispatched, and (Mission 02) verifies exact package artifacts and mediates a
-narrow, fully audited installer path.
+[![Status: Experimental Pre-Release](https://img.shields.io/badge/status-experimental%20%2F%20pre--release-amber.svg)](CHANGELOG.md)
+[![Go: 1.27.4](https://img.shields.io/badge/Go-1.27.4-00ADD8.svg)](go.mod)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platforms-linux%2Famd64%20(confined)%20%7C%20windows%20%7C%20macos%20(portable)-slate.svg)](docs/verification/platform-compatibility.md)
 
-Implemented in Go with **zero external runtime dependencies** (`go list -m all` returns only the
-module itself).
+KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
 
-## Implemented (Mission 01)
+> **Development Status (`0.3.1-mission03.1`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
-- **MCP mediation** (`internal/protocol`, `internal/gateway`): bounded line framing, strict JSON-RPC
-  2.0 (no batches, duplicate/oversized/trailing data rejected), explicit session state machine,
-  request/response correlation by canonical id, cancellation, timeouts with `UNKNOWN` outcomes.
-- **Capability firewall** (`internal/capability`): direction-aware matrix. Only `initialize`,
-  `ping`, `tools/list`, `tools/call`, and lifecycle notifications are supported; `resources/*`,
-  `prompts/*`, `sampling`, `elicitation`, server-initiated requests, and unknown methods fail closed
-  with `-32601`. Negotiation never grants authority.
-- **Server identity** (`internal/gateway`): authorization is bound to the configured `server_id`.
-  Upstream `serverInfo` is untrusted data. Two servers exposing the same tool name remain distinct.
-- **Tool catalog** (`internal/catalog`): immutable generations, pagination bounds, duplicate
-  rejection, all-or-nothing publish; failed refresh retains the previous generation.
-- **Tool fingerprints** (`internal/fingerprint`): `kernveil-tool-fingerprint-v1`, SHA-256 over a
-  canonical profile binding server id, name, description, input/output schema, annotations, unknown
-  members, and presence flags. A documented narrower profile — **not** an RFC 8785 claim.
-- **Tool trust** (`internal/tooltrust`): explicit `tools`/`trust` CLI enrollment; exact
-  fingerprint+profile match; `CHANGED`/`REVOKED`/`UNAVAILABLE` cannot authorize; corruption fails
-  closed; out-of-band revocation applies without restart.
-- **Argument validation** (`internal/schema`): bounded JSON Schema subset (types, properties,
-  required, items, enum, const, numeric/length/item bounds, pattern, `additionalProperties:false`).
-  Unsupported keywords refuse the schema rather than silently ignoring constraints.
-- **Deterministic policy** (`internal/policy`): default-deny, deny precedence, trust/fingerprint
-  binding, typed argument constraints, stable reason codes, explanation and non-dispatching
-  simulation.
-- **Durable audit** (`internal/audit`): hash-chained JSONL with `fsync` **before** dispatch; schema
-  v2 with fingerprint/generation/trust evidence; v1 records still verify.
-- **Package metadata gatekeeper** (`internal/registry`, `internal/supplychain`): non-installing
-  PyPI/npm checks with separate package-age and version-age thresholds.
-- **CLI**: `version`, `doctor`, `init`, `proxy`, `tools list|inspect|fingerprint`,
-  `trust list|enroll|revoke`, `policy validate|explain|simulate`, `package check`, `audit list|verify`,
-  plus the Mission 02 supply-chain commands listed above.
+---
 
-## Implemented (Mission 02)
+## Problem Statement
 
-- **Package identity** (`internal/pkgid`): ecosystem-specific canonicalization (PEP 503 for PyPI,
-  scoped validation for npm), exact-version-only authorization, explicit registry binding, purl.
-  Ranges, dist-tags, VCS and URL references are classified and denied — no fake resolver.
-- **Registry clients** (`internal/registry`): HTTPS + host binding, bounded size/time, strict JSON,
-  structured failure classification, PyPI artifacts/dependencies and npm dist/scripts extraction.
-  Version-specific artifact probes are best-effort and never authorize (`ArtifactsError`).
-- **Dependency graphs** (`internal/depgraph`): npm lock v1/v2/v3 and hash-pinned requirements;
-  explicit closure/pinned-set flags, cycles, duplicate-identity conflicts, size/depth bounds.
-- **Artifact integrity** (`internal/artifact`): SHA-256/512 and npm SRI, single-pass streaming
-  verification, strongest-algorithm result, content-addressed store, host-restricted fetcher.
-- **Provenance** (`internal/provenance`): fail-closed provider; default explicitly unsupported; a
-  narrow Ed25519 DSSE/in-toto profile binds a configured key to the verified artifact digest. Not
-  Sigstore/SLSA conformant.
-- **Advisories** (`internal/vuln`): OSV query by ecosystem/name/exact version, stated severity only,
-  withdrawn/unknown/unavailable classified.
-- **Supply-chain policy** (`internal/supplypolicy`): strict schema, deny precedence, package vs.
-  version age, digest/provenance/vulnerability/source/closure/script/freshness rules, stable reason
-  codes.
-- **Immutable plans** (`internal/installplan`): digest- and policy-bound, ≤24 h, strict decode,
-  install-input digest, artifact verification records.
-- **Installer mediation** (`internal/installer`): exactly `npm ci` (lockfile) and hash-pinned
-  wheel-only `pip install`; no shell, fixed argv, env allowlist, bounded lifetime/output, mandatory
-  pre-dispatch + dispatch audit, no dispatch on any denial.
-- **Metadata cache** (`internal/cache`): TTL/stale/hard expiry, integrity-checked records, corruption
-  never a hit, bounded eviction.
-- **SBOM** (`internal/sbom`): CycloneDX 1.5 from a verified plan, labeled
-  `RESOLVED_NOT_INSTALLED`.
-- **CLI**: `package check|inspect|verify|explain`, `dependency scan|graph`, `artifact verify|store`,
-  `provenance verify`, `install plan|verify|apply`, `sbom export`, `cache status|verify`.
+Autonomous coding agents interact with local filesystems, package managers, and Model Context Protocol (MCP) tools while processing untrusted repository and web content:
 
-## Implemented (Mission 03)
+- **Untrusted MCP servers & mutable tool metadata ("rug pulls"):** Upstream tool descriptions, hints (`readOnlyHint`), and schemas can change between discovery and invocation.
+- **Excessive & ambient permissions:** Local stdio MCP servers and developer CLIs commonly inherit full user environment variables, credentials, filesystem access, and unconstrained network egress.
+- **Dependency confusion & hallucinated packages ("slopsquatting"):** Misspelled or newly registered PyPI/npm packages and private-registry fallbacks create supply-chain compromise paths.
+- **Unverifiable execution history:** Standard stderr logs cannot prove that policy authorization occurred durably *before* a tool or installer executed.
 
-- **Secure execution runtime** (`internal/sandbox`): a real kernel boundary on `linux/amd64`, built
-  from raw syscalls with no external module. Landlock LSM (ABI ≥ 3) restricts the filesystem; user,
-  pid, mount, network, ipc and uts namespaces isolate process and network view; credentials are
-  dropped to one unprivileged uid; `no_new_privs` blocks setuid escalation; a documented seccomp
-  denylist is defence in depth; rlimits bound CPU, memory, files, descriptors, processes and file
-  size.
-- **Two-phase attested launch**: stage 2 applies the controls, self-probes, and reports evidence; the
-  supervisor independently verifies `/proc` status (`CapEff=0`, `NoNewPrivs=1`, `Seccomp=2`), six
-  namespace inodes and the profile digest, and only then releases the single ACK byte. The workload
-  never runs before attestation, and every failure is recorded as `SANDBOX_*_FAILED` with exit `4`.
-- **Strict, versioned profile** (`schema_version: 1`): duplicate/unknown keys rejected, thirteen
-  mandatory controls, `/` and credential roots refused, writable roots forbidden from overlapping the
-  audit journal or session state, environment as an allowlist with pinned values that the host cannot
-  override, and a canonical digest recorded in the audit journal.
-- **Evidence and lifecycle**: per-launch session records with boundary evidence, `session
-  list|inspect|stop`, and five new audit outcomes in the existing hash-chained journal.
-- **Fail closed everywhere else**: Windows, macOS and Linux without the required controls exit `2`
-  with the specific missing control list. There is no silent downgrade to `GATEWAY`/`MONITOR`.
+KERNVEIL places deterministic validation, explicit human tool trust, supply-chain checks, hash-chained audit commits, and (on supported Linux hosts) kernel-backed confinement in the execution path.
 
-```bash
-kernveil sandbox doctor --json          # measured capabilities of this host
-kernveil sandbox init --workspace . --writable out --executable /bin/busybox --output run.json
-kernveil sandbox validate --profile run.json
-kernveil sandbox explain --profile run.json
-kernveil run --profile run.json --audit .kernveil/audit.jsonl --state-dir .kernveil/sessions \
-  -- /bin/sh -c 'echo confined'
-kernveil session list --state-dir .kernveil/sessions
-kernveil audit verify --audit .kernveil/audit.jsonl
-```
+---
 
-`CONFINED` is available only on `linux/amd64` with Landlock ABI ≥ 3 and the required namespaces.
-Verification on this repository was performed on a WSL2 kernel
-(`6.6.87.2-microsoft-standard-WSL2`); native bare-metal Linux is **not yet verified**. Known limits:
-`allowed_executables` authorises resolved binaries (so multi-call binaries authorise their applets),
-`/proc` is not granted by generated profiles, and network isolation is namespace-based with no
-in-boundary policy. Details: `docs/security/sandbox-security-contract.md` and
-`docs/verification/mission-03-closure-report.md`.
+## Core Capabilities
 
-## Quick start
+### Implemented (`0.3.1-mission03.1`)
 
-```bash
-go build -o kernveil ./cmd/kernveil
-go build -o mockmcp ./testdata/mockmcp
+- **MCP Protocol & Capability Firewall (`internal/protocol`, `internal/capability`, `internal/gateway`):** Bounded newline-delimited JSON-RPC 2.0 over stdio; rejects batches, duplicate JSON keys, oversized payloads, invalid UTF-8, trailing tokens, pre-init calls, server-initiated requests, and unnegotiated methods fail-closed (`-32601`).
+- **Tool Fingerprinting & Persistent Trust (`internal/fingerprint`, `internal/tooltrust`, `internal/catalog`):** Binds tool definitions to `kernveil-tool-fingerprint-v1` (SHA-256 over canonical metadata + schema), invalidating trust immediately on drift or revocation.
+- **Deterministic Authorization & Argument Validation (`internal/policy`, `internal/schema`):** Default-deny engine with explicit `DENY`-overrides-`ALLOW` precedence, bounded JSON Schema subset (`additionalProperties: false`, unsupported keywords fail closed), and non-dispatching simulation (`policy simulate`).
+- **Supply-Chain Firewall & Installer Mediation (`internal/pkgid`, `internal/registry`, `internal/depgraph`, `internal/artifact`, `internal/provenance`, `internal/vuln`, `internal/supplypolicy`, `internal/installplan`, `internal/installer`, `internal/sbom`):** PEP 503/npm identity normalization, private-namespace zero-fallback routing, package/version age gates, streaming SHA-256/SRI verification, immutable plans (<= 24 h), CycloneDX 1.5 export (`RESOLVED_NOT_INSTALLED`), and fixed-argv mediation for lockfile `npm ci` and hash-pinned wheel `pip install`.
+- **Unified Execution Runtime (`internal/runtimeexec`):** Single process supervisor interface (`ModeUnconfined` vs `ModeConfined`) powering `proxy`, `tools`, `install apply`, and `run`, sharing a single host-owned `*audit.Journal` with zero silent downgrades.
+- **Kernel-Backed Linux Confinement (`internal/sandbox` on `linux/amd64`):** Six namespaces (`CLONE_NEWUSER | CLONE_NEWNS | CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWIPC | CLONE_NEWUTS`), Landlock LSM (ABI >= 3), `PR_SET_NO_NEW_PRIVS`, zero retained capabilities (`CapEff == 0`), seccomp-BPF denylist, rlimits, FD `CloseOnExec` (`3..5`), `HostContext` protection against `HomeDir` and runtime state exposure, and two-phase `BoundaryEvidence` (`SessionID` + `/proc` attestation) before `exec`.
+- **Tamper-Evident Audit Journal (`internal/audit`):** Sequential SHA-256 hash-chained JSONL records (`fsync` durably prior to dispatch), with pre-hash redaction and `audit verify`.
 
-# Discover tools and their fingerprints (launches a real stdio MCP server)
-./kernveil tools list --config configs/kernveil.example.json -- ./mockmcp
+### Partial & Unsupported Boundaries
 
-# Enroll a tool explicitly (administrative action)
-./kernveil trust enroll --trust .kernveil-trust/trust.json \
-  --server local-workspace-mcp --tool fs_read --fingerprint <64-hex>
+- **Conventional Bare-Metal / Distribution Linux:** Not yet executed on bare-metal Ubuntu/Debian outside WSL2 (`6.6.87.2-microsoft-standard-WSL2`); GitHub Actions Linux kernel enforcement gate is configured in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Real Upstream `pip` & `npm` Confined Execution:** Mediated confined path passed in WSL2 using a local synthetic ELF binary (`TestMediator_RealConfinedRunnerOnLinux`), while real upstream `pip` and `npm` remain `NOT RUN` due to missing Python/Node binaries in `docker-desktop` WSL2.
+- **Windows & macOS Native Confinement:** Unsupported; any `CONFINED` request (`run`, `proxy --profile`, `tools --profile`, `install apply --profile`) refuses fail-closed (`exit 2`).
+- **Provenance & Remote Transports:** Default provenance verifier fails closed (`UnsupportedProvider` unless configured with local Ed25519 keys); Sigstore/SLSA transparency verification, Streamable HTTP MCP transport, cgroups v2 quotas, interactive approval UI, and coding-agent integrations remain unimplemented or incomplete.
 
-# Mediate a session
-./kernveil proxy --config configs/kernveil.example.json -- ./mockmcp
-
-# Verify evidence
-./kernveil audit verify --path .kernveil-audit/audit.jsonl
-```
-
-Add `--json` to `tools`, `trust`, `policy`, and `audit` commands for machine-readable output.
-
-## Status and honest limits
-
-- **Platform:** verified on Windows AMD64. Linux/macOS builds cross-compile; native runtime
-  verification is `NOT RUN`.
-- **Not OS confinement.** `GATEWAY` mode mediates MCP traffic only. It does not sandbox the upstream
-  process; `CONFINED` remains unimplemented.
-- **Metadata ≠ behaviour.** A fingerprint proves which tool *definition* you approved. A malicious
-  upstream can behave differently with identical metadata, and can act on the filesystem/network
-  regardless of mediation.
-- **The trust store is local and unsigned.** Anyone who can write it can enroll a tool.
-- **Argument validation is a subset**, not JSON Schema conformance.
-- **No human approval backend**, no remote (Streamable HTTP) transport.
-- **Installer mediation is not OS confinement.** Only the exact `install apply` operation is
-  mediated; terminals, other package managers and arbitrary MCP tools are not intercepted. The
-  child runs with the invoking user's authority.
-- **No Sigstore/SLSA verification.** The default provenance provider is explicitly unsupported and
-  fails closed under a requiring policy.
-- **Real `npm`/`pip` execution was not verified.** Enforcement evidence uses injected executors and
-  CLI subprocess tests that never dispatch a real installer.
-- Coverage is 78.6% overall; registry/CLI/installer remain below target. See
-  `docs/verification/mission-02-closure-report.md` and `docs/security/limitations.md`.
-
-## Engineering evidence
-
-| Report | Contents |
-| --- | --- |
-| `docs/verification/mcp-protocol-conformance.md` | Supported profile, lifecycle, capability matrix |
-| `docs/security/server-identity-contract.md` | Identity binding and non-guarantees |
-| `docs/security/tool-trust-state-machine.md` | Trust states, transitions, persistence |
-| `docs/security/argument-validation-contract.md` | Schema subset and bounds |
-| `docs/verification/tool-integrity-evidence.md` | Fingerprint/catalog evidence |
-| `docs/verification/tool-trust-persistence.md` | Restart, corruption, revocation tests |
-| `docs/verification/policy-security-evidence.md` | Decision model and reason codes |
-| `docs/verification/mission-01-fuzzing-report.md` | 10 targets, ≈4.56M executions |
-| `docs/verification/mission-01-mutation-report.md` | 8/8 mutations detected |
-| `docs/verification/mission-01-performance-report.md` | Benchmarks and latency percentiles |
-| `docs/verification/mission-01-endurance-report.md` | 10,000-operation mixed workload |
-| `docs/verification/mission-01-skill-execution-matrix.md` | Which skills did what |
-| `docs/verification/mission-01-closure-report.md` | Full closure, ratings, defects |
-| `docs/research/mission-02-supply-chain-research.md` | Verified hallucination study + ecosystem research |
-| `docs/architecture/supply-chain-firewall.md` | Pipeline, packages, trust boundaries |
-| `docs/security/supply-chain-threat-model.md` | Threats T1–T15, STRIDE, residual risk |
-| `docs/security/package-identity-contract.md` | Identity/version/registry rules |
-| `docs/security/dependency-resolution-contract.md` | Supported lockfiles and completeness |
-| `docs/security/artifact-integrity-contract.md` | Digest/SRI/store/fetch rules |
-| `docs/security/provenance-verification-contract.md` | Fail-closed profiles and statuses |
-| `docs/security/installation-plan-contract.md` | Plan schema, lifetime, binding |
-| `docs/security/installer-enforcement-boundary.md` | Exactly what is and is not mediated |
-| `docs/verification/mission-02-*.md` | Fuzzing, mutation, performance, endurance, closure |
-| `docs/verification/*-evidence.md` | Identity, graph, artifact, provenance, installer evidence |
-| `docs/verification/mission-03-handoff.md` | Prerequisites for OS-level enforcement |
-| `docs/compatibility/` | Client configuration guides with explicit status labels |
-
-## Build, test, verify
-
-```bash
-gofmt -l internal cmd tests testdata
-go build ./...
-go vet ./...
-go test -race ./...
-
-# Workspace gate (Windows): formatting, build, vet, cross-builds, race suite, coverage,
-# govulncheck, skill integrity
-powershell -NoProfile -File scripts/dev/verify.ps1
-powershell -NoProfile -File scripts/skills/verify.ps1
-powershell -NoProfile -File scripts/skills/test-utilities.ps1
-```
-
-Opt-in heavy runs:
-
-```bash
-KERNVEIL_ENDURANCE=1 go test -run TestMission01_Endurance -v ./tests/integration
-KERNVEIL_PERF=1 go test -run TestMission01_LatencyDistribution -v ./tests/integration
-KERNVEIL_ENDURANCE=1 KERNVEIL_ENDURANCE_OPS=10000 go test -run TestMission02Endurance -v ./tests/integration
-KERNVEIL_PERF=1 go test -run TestMission02PolicyLatency -v ./tests/integration
-powershell -NoProfile -File scripts/dev/mission01-mutation-tests.ps1
-powershell -NoProfile -File scripts/dev/mission02-mutation-tests.ps1
-```
+---
 
 ## Architecture
 
-See `docs/architecture/overview.md`, `docs/architecture/component-boundaries.md`,
-`docs/architecture/data-flow.md`, `docs/architecture/supply-chain-firewall.md`,
-`docs/security/threat-model.md`, `docs/security/supply-chain-threat-model.md`, and `docs/adr/`
-(ADR-0001 … ADR-0014).
+```mermaid
+flowchart TD
+    Agent["AI Agent / CLI / Installer"] --> Gateway["KERNVEIL Security Gateway"]
+    Gateway --> Policy["Policy and Trust Evaluation"]
+    Policy --> Audit["Durable Authorization Audit"]
+    Audit --> Runtime["Unified Execution Runtime"]
+    Runtime --> Kernel["Linux Kernel Enforcement"]
+    Kernel --> Workload["Confined Workload"]
+```
+
+Only commands routed explicitly through `kernveil` (`proxy`, `tools`, `install apply`, `run`) pass through policy, audit, and confinement; arbitrary actions invoked directly by an agent or user shell outside `kernveil` are not automatically intercepted. See [docs/architecture/unified-execution-runtime.md](docs/architecture/unified-execution-runtime.md) and [docs/security/runtime-trust-boundaries.md](docs/security/runtime-trust-boundaries.md).
+
+---
+
+## Quickstart
+
+### Build from Source
+
+```bash
+git clone https://github.com/aaryx/kernveil.git
+cd kernveil
+
+go build -o kernveil ./cmd/kernveil
+go build -o mockmcp ./testdata/mockmcp
+```
+
+### Verify Environment, Config, and MCP Mediation (Portable)
+
+```bash
+./kernveil version
+./kernveil doctor --json
+./kernveil policy validate --config configs/kernveil.example.json --json
+
+# Discover upstream MCP tools and compute kernveil-tool-fingerprint-v1 hashes
+./kernveil tools list --config configs/kernveil.example.json -- ./mockmcp
+
+# Enroll an exact tool fingerprint explicitly before allowing calls
+./kernveil trust enroll --trust .kernveil-trust/trust.json \
+  --server local-workspace-mcp --tool fs_read --fingerprint <64-hex>
+
+# Mediate MCP stdio session (GATEWAY mode) and verify hash-chained audit evidence
+./kernveil proxy --config configs/kernveil.example.json -- ./mockmcp
+./kernveil audit verify --audit .kernveil-audit/audit.jsonl --json
+```
+
+### Check Package Metadata (`PyPI` / `npm`)
+
+```bash
+./kernveil package check --registry pypi --name requests --json
+```
+
+### Confined Linux Execution & Confined MCP (`linux/amd64` with Landlock ABI >= 3)
+
+```bash
+./kernveil sandbox doctor --json
+
+./kernveil sandbox init --workspace ./workspace --writable out \
+  --executable /usr/bin/env --output ./sandbox-profile.json
+
+./kernveil sandbox validate --profile ./sandbox-profile.json \
+  --audit .kernveil-audit/audit.jsonl --state-dir .kernveil-sessions --json
+
+./kernveil run --profile ./sandbox-profile.json \
+  --audit .kernveil-audit/audit.jsonl --state-dir .kernveil-sessions \
+  -- /bin/sh -c 'echo confined'
+
+# Run upstream MCP server inside Linux confinement
+./kernveil proxy --config configs/kernveil.example.json \
+  --profile ./sandbox-profile.json --state-dir .kernveil-sessions -- ./mcp-server
+```
+
+---
+
+## Platform Support
+
+| Platform | Scope | Verification Evidence |
+|---|---|---|
+| `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel boundary | Verified in `docker-desktop` WSL2 (`sandbox.test`, `runtimeexec.test`, `installer.test`, `cli.test`, `integration.test`, 1,000-launch endurance) |
+| `linux/amd64` (Bare-metal / Distro kernel) | Full portable core + `CONFINED` kernel boundary | `NOT RUN` locally; automated enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
+| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, supply-chain) | Verified (`go test -race ./...`, 29 packages, `75.6%` statement coverage); `CONFINED` fails closed (`exit 2`) |
+| `darwin/amd64` | Portable cross-build | `GOOS=darwin GOARCH=amd64 go build ./...` passes; native macOS runtime/sandbox unsupported (`CONFINED` exits `2`) |
+
+---
+
+## Security Model & Assumptions
+
+- **Default Deny & Complete Mediation:** Missing rules evaluate to `DENY`; explicit `DENY` overrides `ALLOW`; invalid config, schema drift, corrupt trust store, failed audit commits, or unavailable kernel isolation controls all fail closed.
+- **Separation of Host State & Workload:** `HostContext` validation rejects manual or generated sandbox profiles referencing user home directories or overlapping write access onto audit journals, session state, policy configs, or trust stores.
+- **Trust Assumptions:** KERNVEIL defends against untrusted MCP tool servers, prompt-injected agent tool arguments, and confined child workloads within host kernel semantics. It does **not** defend against host `root` compromise, kernel vulnerabilities, or hardware side channels, and local hash chains require external checkpoints to prevent tail truncation by a disk-writing attacker.
+
+---
+
+## Measured Performance (Mission 03.1)
+
+Measurements recorded on AMD Ryzen 5 5600H (`12` logical cores) with `-benchmem -count=5`. Workloads measure isolated Go microbenchmarks and confined WSL2 child spawns; they are **not** comparable across OS/kernel boundaries or external network conditions:
+
+- `BenchmarkPolicyEvaluate` (`internal/policy`, Windows): `726.0 – 755.5 ns/op` (`256 B/op`, `7 allocs/op`)
+- `BenchmarkParseMessage` (`internal/protocol`, Windows): `3,525 – 4,399 ns/op` (`2,051 B/op`, `48 allocs/op`)
+- `BenchmarkGatewayMediatedToolCall` (`tests/integration`, Windows): `2.406 – 2.596 ms/op` (`28,696–28,877 B/op`, `579–580 allocs/op`)
+- `BenchmarkAuditAppend` (`internal/audit`, Windows, fsync durable): `1.134 – 1.188 ms/op` (`7,040–7,083 B/op`, `148 allocs/op`)
+- `BenchmarkConfinedLaunch` (`internal/sandbox`, `docker-desktop` WSL2 Linux): `23.31 – 23.69 ms/op` per full 6-namespace + Landlock + seccomp + attested launch
+- `TestEndurance_ConfinedLaunches` (`N=1000` sequential confined launches, WSL2 Linux): `55.22s` total, `55 ms` mean, `54 ms` p50, `81 ms` p95, `186 ms` max, `0` leaked tmpfs state
+
+See [docs/verification/mission-03.1-performance-report.md](docs/verification/mission-03.1-performance-report.md) and [docs/verification/mission-03.1-endurance-report.md](docs/verification/mission-03.1-endurance-report.md).
+
+---
+
+## Testing & Verification
+
+```bash
+# Portable formatting, build, vet, race detector, and coverage
+gofmt -l cmd internal testdata tests
+go build ./...
+go vet ./...
+go test -race -count=1 ./...
+
+# Windows full verification gate (requires .tools/go + MinGW-w64)
+powershell -NoProfile -File scripts/dev/verify.ps1
+
+# Linux kernel confinement & confined MCP verification via WSL2
+powershell -NoProfile -File scripts/dev/verify-linux.ps1
+
+# Security invariant mutation suites
+powershell -NoProfile -File scripts/dev/mission01-mutation-tests.ps1
+powershell -NoProfile -File scripts/dev/mission02-mutation-tests.ps1
+powershell -NoProfile -File scripts/dev/mission031-mutation-tests.ps1
+```
+
+Documentation index: [docs/README.md](docs/README.md).
+
+---
+
+## Roadmap
+
+- **Mission 04:** Bounded filesystem recovery & rollback safety (preimage/postimage verification, conflict detection, irreversible-effect separation).
+- **Mission 05:** Cryptographic audit checkpoints, Ed25519 log signing, external checkpoint anchors, and durable state hardening.
+- **Mission 06:** Sigstore/Cosign/SLSA provenance verification, cgroups v2 quotas, fine-grained egress mediation, and real confined `pip`/`npm` integration.
+- **Mission 07:** Streamable HTTP MCP transport (`Origin`/`Host` anti-rebinding, `Mcp-Session-Id`) and interactive human approval workflows.
+- **Mission 08:** Verified client compatibility profiles, reproducible release packaging, and production hardening audit.
+
+---
+
+## Contributing & Security
+
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Security Disclosure:** See [SECURITY.md](SECURITY.md) — please report vulnerabilities privately rather than opening public issues.
+
+## License & Notices
+
+Licensed under the **Apache License, Version 2.0** ([LICENSE](LICENSE)). Third-party adapted engineering skills and archived research notices retain their upstream MIT / CC-BY-SA-4.0 licenses as documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

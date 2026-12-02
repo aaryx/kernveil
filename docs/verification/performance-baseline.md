@@ -21,6 +21,6 @@
 
 ## Live Subprocess Proxy Endurance Throughput
 
-Measured separately in [`docs/verification/endurance-test-report.md`](file:///d:/Project/KERNVEIL/docs/verification/endurance-test-report.md) (`1,000` mixed requests over live OS pipes `.artifacts/kernveil.exe proxy -- .artifacts/mockmcp.exe`):
+Measured separately in [`docs/verification/endurance-test-report.md`](endurance-test-report.md) (`1,000` mixed requests over live OS pipes `.artifacts/kernveil.exe proxy -- .artifacts/mockmcp.exe`):
 - Elapsed wall time: `1.292s` (`773.92 req/s` end-to-end across mixed allowed + denied + malformed traffic, including `1,000` persisted `f.Sync()` audit records).
 - Linux kernel/ext4 performance remains unmeasured (`NOT RUN`) until executed on a Linux environment.

@@ -8,7 +8,7 @@
 | Platform | Compile Check | Unit / Race / Fuzz / Subprocess Runtime | Notes |
 | :--- | :--- | :--- | :--- |
 | `windows/amd64` | **VERIFIED** (`go build ./...`, `.artifacts/kernveil.exe`, exit `0`) | **VERIFIED** (`verify.ps1` `-race` PASS across all 12 test packages; 7-frame proxy E2E + 1,000-call endurance PASS; 5 fuzz targets PASS) | `exec_windows.go` uses `CREATE_NEW_PROCESS_GROUP` + `cmd.Process.Kill()`; child grandchild termination without Windows Job Objects is best-effort (`CONFINED` mode unavailable on Windows). |
-| `linux/amd64` | **VERIFIED** (`GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...`, exit `0`) | **NOT RUN** (Environment blocker: WSL2 `Debian` distro missing `ext4.vhdx`; Docker daemon stopped) | [`internal/execution/exec_unix.go`](file:///d:/Project/KERNVEIL/internal/execution/exec_unix.go) compiles cleanly (`Setpgid: true` + `syscall.Kill(-pgid, SIGTERM/SIGKILL)`), but Linux runtime execution is deferred to a real Linux host or CI runner. |
+| `linux/amd64` | **VERIFIED** (`GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...`, exit `0`) | **NOT RUN** (Environment blocker: WSL2 `Debian` distro missing `ext4.vhdx`; Docker daemon stopped) | [`internal/execution/exec_unix.go`](../../internal/execution/exec_unix.go) compiles cleanly (`Setpgid: true` + `syscall.Kill(-pgid, SIGTERM/SIGKILL)`), but Linux runtime execution is deferred to a real Linux host or CI runner. |
 | `darwin/amd64` | **VERIFIED** (`GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build ./...`, exit `0`) | **NOT RUN** (Windows host) | Compiles cleanly via `exec_unix.go` build tags (`//go:build !windows`). |
 
 ## Honest Product Platform Scope (Mission 00 / 00.1)

@@ -29,7 +29,7 @@
 
 ## Additional CLI Unit Tests Added in Mission 00.1
 
-Expanded [`internal/cli/cli_test.go`](file:///d:/Project/KERNVEIL/internal/cli/cli_test.go) with `TestCLI_DoctorHelpAuditListAndErrorPaths` covering:
+Expanded [`internal/cli/cli_test.go`](../../internal/cli/cli_test.go) with `TestCLI_DoctorHelpAuditListAndErrorPaths` covering:
 - `help`, empty arguments, unknown command, plain-text `version`, `doctor` with valid/invalid config
 - Plain-text `policy explain` with valid and malformed `--args` JSON, unknown `policy` subcommand
 - Offline `package check` validation failures (`cargo`, insecure `http://` `--registry-url`, invalid `--config`)

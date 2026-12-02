@@ -6,13 +6,13 @@
 ## Protocol & Gateway Bugs Discovered and Fixed During Mission 00.1
 
 1. **JSON-RPC Error Response `"id": null` Rejection (`DEF-007`):**
-   - [`internal/protocol/protocol.go`](file:///d:/Project/KERNVEIL/internal/protocol/protocol.go) (`validateID`) previously rejected `"id": null` on all messages, causing valid JSON-RPC 2.0 Parse Error responses emitted by upstream (`NewErrorResponse(null, -32700, ...)`) to fail parsing.
+   - [`internal/protocol/protocol.go`](../../internal/protocol/protocol.go) (`validateID`) previously rejected `"id": null` on all messages, causing valid JSON-RPC 2.0 Parse Error responses emitted by upstream (`NewErrorResponse(null, -32700, ...)`) to fail parsing.
    - Fixed `validateID(raw, allowNull)` so `"id": null` is accepted solely on error responses (`!hasMethod && hasError && !hasResult`) while still forbidding `null` on requests and success responses.
 2. **Bidirectional `io.Pipe` Deadlock on Upstream Error Replies (`DEF-008`):**
-   - [`internal/gateway/gateway.go`](file:///d:/Project/KERNVEIL/internal/gateway/gateway.go) (`readUpstreamLoop`) previously wrote error responses synchronously inside `readUpstreamLoop`, risking deadlock when upstream concurrently wrote while awaiting reads.
+   - [`internal/gateway/gateway.go`](../../internal/gateway/gateway.go) (`readUpstreamLoop`) previously wrote error responses synchronously inside `readUpstreamLoop`, risking deadlock when upstream concurrently wrote while awaiting reads.
    - Added bounded outbound queue `upOutCh` (`writeUpstreamLoop` single-writer goroutine) and non-blocking `writeUpstreamNonBlocking`.
 3. **Gateway Hang on Mid-Flight Upstream Disconnect (`DEF-009`):**
-   - [`internal/gateway/gateway.go`](file:///d:/Project/KERNVEIL/internal/gateway/gateway.go) (`Gateway.Run`) waited unconditionally on `readClientLoop` when upstream crashed mid-session.
+   - [`internal/gateway/gateway.go`](../../internal/gateway/gateway.go) (`Gateway.Run`) waited unconditionally on `readClientLoop` when upstream crashed mid-session.
    - Separated `upstreamWG` from `readClientLoop` and added `if ctx.Err() != nil { return ctx.Err() }` checks immediately after `ReadLineBounded` in both read loops so upstream disconnect and client EOF tear down cleanly without hangs or spurious `ErrClosedPipe` errors.
 
 ## Verified Behavioral Evidence

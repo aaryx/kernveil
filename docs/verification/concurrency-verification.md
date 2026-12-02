@@ -5,7 +5,7 @@
 
 ## Full Suite `-race` Execution
 
-Executed via [`scripts/dev/verify.ps1`](file:///d:/Project/KERNVEIL/scripts/dev/verify.ps1) (`go test -count=1 -race -timeout=180s ./...`):
+Executed via [`scripts/dev/verify.ps1`](../../scripts/dev/verify.ps1) (`go test -count=1 -race -timeout=180s ./...`):
 
 | Package | Result | Duration |
 | :--- | :--- | :--- |

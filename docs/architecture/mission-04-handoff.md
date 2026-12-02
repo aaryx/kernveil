@@ -58,3 +58,18 @@ Entry points: `internal/sandbox/launcher_linux.go` (`Launch`, `Prepare`),
   and a migration story, not silent acceptance.
 - WSL2 is convenient but has quirks (9p filesystem, shared kernel with the Windows host); tests that
   pass there still need a distribution-kernel pass before any "verified on Linux" claim broadens.
+
+
+---
+
+## Mission 03.1 Readiness & Handoff Update (`0.3.1-mission03.1`)
+
+- **Integrated Components Ready for Mission 04:**
+  - `internal/runtimeexec`: unified supervised execution engine (`ModeUnconfined` + `ModeConfined`) shared by `gateway`, `installer`, and `cli`.
+  - Confined MCP execution (`kernveil proxy --profile`, `kernveil tools list|inspect --profile`): verified end-to-end in `docker-desktop` WSL2 (`TestConfinedMCPGateway_EndToEnd`, live CLI acceptance).
+  - Confined installer integration (`kernveil install apply --profile`): verified via `TestMediator_ConfinedSandboxPreflightAndEnforcement` and `TestMediator_RealConfinedRunnerOnLinux`.
+  - Hardened profiles & host boundary separation (`HostContext`, full segment checks, `verifyBoundaryEvidence` with `SessionID` binding).
+- **Explicit Pre-Mission 04 Environment Carry-Forwards:**
+  1. Conventional distribution-kernel Linux runner (`ubuntu-latest` CI gate added in `.github/workflows/ci.yml`).
+  2. Real upstream `pip` and `npm` confined execution on a Linux environment with Python/Node ELF binaries installed.
+  3. Cgroups v2 resource enforcement, fine-grained network egress policy beyond namespace isolation, and bounded filesystem rollback/recovery.

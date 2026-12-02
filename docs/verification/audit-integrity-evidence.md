@@ -1,7 +1,7 @@
 # KERNVEIL — Audit Integrity Evidence (Mission 00.1)
 
 **Verification Date:** 2026-11-29  
-**Component:** [`internal/audit/audit.go`](file:///d:/Project/KERNVEIL/internal/audit/audit.go) (`81.1%` direct unit statement coverage under `-race`)  
+**Component:** [`internal/audit/audit.go`](../../internal/audit/audit.go) (`81.1%` direct unit statement coverage under `-race`)  
 **Stress:** `-race -count=10` passed (`3.520s`); 1,000-call live proxy endurance run produced `1,000` records passing `kernveil.exe audit verify --json` (`head_sequence: 1000`, `valid: true`).  
 **Benchmark:** `BenchmarkAuditAppend-12`: ~`1.13–1.17 ms/op` (including synchronous `f.Sync()`), `5.66–5.70 KB/op`, `132 allocs/op`.  
 **Fuzzing:** `FuzzAuditVerifyLine` executed `22` iterations over `16.634s` with `0` crashes/panics (throughput limited by per-iteration Windows file creation + `VerifyFile` I/O overhead).

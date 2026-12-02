@@ -17,3 +17,4 @@
 | [ADR-0008](ADR-0008-tool-catalog-and-fingerprint-profile.md) | Immutable Tool Catalog & Fingerprint Profile | All-or-nothing generationed snapshots; versioned `kernveil-tool-fingerprint-v1` SHA-256 profile (deliberately not RFC 8785) |
 | [ADR-0009](ADR-0009-tool-trust-store-and-state-machine.md) | Explicit, Persistent, Digest-Protected Tool Trust | Human enrollment only; exact fingerprint+profile match; atomic digest-protected document; corruption ⇒ UNAVAILABLE |
 | [ADR-0010](ADR-0010-bounded-json-schema-subset.md) | Argument Validation Strategy | Documented JSON Schema subset that refuses unsupported keywords instead of ignoring them; no new dependency |
+| [ADR-0016](ADR-0016-unified-runtimeexec-and-confined-mcp.md) | Unified Execution Runtime & Confined MCP/Installer | Shared `internal/runtimeexec` layer, streaming `sandbox.StartConfined`, `HostContext` validation, shared audit journal, and `--profile` for `proxy`/`tools`/`install apply` |

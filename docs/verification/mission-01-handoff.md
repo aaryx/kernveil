@@ -16,7 +16,7 @@
 
 ## Carryover Items Recommended for Early Mission 01 / CI Execution
 
-1. **Linux Runtime Execution:** Run `go test -race -count=1 ./...` and `mockmcp` subprocess endurance on GitHub Actions `ubuntu-latest` or a provisioned Linux/WSL2 host to verify [`internal/execution/exec_unix.go`](file:///d:/Project/KERNVEIL/internal/execution/exec_unix.go) (`Setpgid` process-group kill) live.
+1. **Linux Runtime Execution:** Run `go test -race -count=1 ./...` and `mockmcp` subprocess endurance on GitHub Actions `ubuntu-latest` or a provisioned Linux/WSL2 host to verify [`internal/execution/exec_unix.go`](../../internal/execution/exec_unix.go) (`Setpgid` process-group kill) live.
 2. **Streaming / Reader Audit Fuzzer Optimization:** Extract an `io.Reader`-backed audit chain verifier so `FuzzAuditVerifyLine` runs at >`10,000/sec` instead of `7/sec` per-temp-file Windows I/O.
 3. **Host Stderr Pipe Drain Guidance:** Document in user docs that MCP hosts launching `kernveil proxy` must drain `stderr` asynchronously (verified during 1,000-call endurance test).
 4. **Optional Extra Static Analyzers:** Add `gosec` / `golangci-lint` once available in CI or `.tools/bin`.

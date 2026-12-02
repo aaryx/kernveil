@@ -63,3 +63,13 @@ records the exit code, installed/verified flags and bounded tails only.
 `INSTALL_AUTHORIZED`, `INSTALL_DENIED_PLAN|CONFIRMATION|POLICY|AUDIT|ARTIFACT|INPUT|INPUT_CHANGED|
 INSTALLER`, `INSTALL_SUCCEEDED|FAILED|CANCELED|TIMEOUT|UNKNOWN|POST_VERIFY_FAILED`.
 "Authorized" and "dispatched" are reported separately from "installed"/"succeeded".
+
+
+---
+
+## Mission 03.1 Updates (`0.3.1-mission03.1`)
+
+- **Unified Runtime Delegation:** Both unconfined (`OSRunner`) and confined (`ConfinedRunner`) installer invocations delegate to `internal/runtimeexec.Run` (`os/exec` removed from `internal/installer`).
+- **Package-Pin Re-Validation:** `pkgid` re-validates `pip_install_hashes` (`name==version`) and `npm_ci_lockfile` (`name@version`) specs immediately prior to argv assembly.
+- **Confinement Preflight & HostContext Separation:** When `--profile` or `Mediator.ConfinedRunner` is supplied, `Mediator` enforces `sandbox.Prepare`, rejects manual/generated profiles touching `HomeDir` or writing over `AuditDir`/`StateDir`/`PolicyDirs`/`TrustDirs`/`ArtifactDirs` (keeping read-only `ArtifactDirs` allowed for offline wheel/tarball caches), verifies `res.Confined == true`, and records `confined=true` + `sandbox_session_id` in the audit journal.
+- **Verification Scope (`0.3.1`):** `TestMediator_RealConfinedRunnerOnLinux` verifies real `docker-desktop` WSL2 confinement via a local synthetic ELF runner (`/bin/sh`), while real upstream `pip` and `npm` execution remain `NOT RUN` (recorded in `docs/verification/real-confined-pip-evidence.md` and `docs/verification/real-confined-npm-evidence.md`).

@@ -87,3 +87,13 @@ supervisor accepted.
 
 `kernveil sandbox doctor` reports the measured capability set for the current host so a caller can
 see *why* a platform is refused.
+
+
+---
+
+## Mission 03.1 Hardening Additions (`0.3.1-mission03.1`)
+
+- **Streaming Interactive Confinement (`StartConfined`):** Added supervised non-blocking pipe mode alongside blocking `Launch`, enforcing full two-phase boundary attestation (`verifyBoundaryEvidence` checking supervisor-assigned `SessionID`, `ProfileDigest`, `Executable`, `Uid`, and `/proc/<pid>/status` + namespaces) before exposing stdin/stdout streams to `runtimeexec` or `gateway`.
+- **Full Segment & Protected Root Refusal:** `rejectsSensitiveRoot` checks every path segment (`.ssh`, `.aws`, `.gnupg`, etc.) plus `/root`, blocks wholesale `/proc` and `/sys` grants, blocks `write_files` inside `exec_roots`, and uses `pathsOverlap` across all `ViolatesProtectedPath` checks.
+- **HostContext Separation (`internal/sandbox/hostcontext.go`):** `ResolveHostContext` binds trusted `os/user` identity and refuses `HomeDir` exposure or protected directory overlaps across manual and generated profiles.
+- **CLI Integration Enforcement:** `proxy --profile`, `tools list|inspect --profile`, and `install apply --profile` fail closed (`ExitUsageOrConfig`) whenever `CONFINED` mode is unsupported or invalid; no silent downgrade to `ModeUnconfined`.

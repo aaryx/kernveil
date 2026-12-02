@@ -3,7 +3,7 @@
 **Verification Date:** 2026-11-29  
 **Integrity Check:** `powershell -NoProfile -File scripts/skills/verify.ps1` -> `PASS` (`20` skills, `45` locked files)
 
-Only relevant task-group skills were applied on demand per [`docs/skills/skill-routing.md`](file:///d:/Project/KERNVEIL/docs/skills/skill-routing.md). Reserved future-mission skills remain intact and unactivated for unimplemented scope.
+Only relevant task-group skills were applied on demand per [`docs/skills/skill-routing.md`](../skills/skill-routing.md). Reserved future-mission skills remain intact and unactivated for unimplemented scope.
 
 | Skill | Mission 00.1 Application Status | Evidence / Output Affected |
 | :--- | :--- | :--- |

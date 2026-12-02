@@ -8,7 +8,7 @@
 ## Bugs Discovered and Fixed During Mission 00.1
 
 1. **PyPI Consecutive Dots Normalization (`DEF-010`):**
-   - [`internal/registry/registry.go`](file:///d:/Project/KERNVEIL/internal/registry/registry.go) (`NormalizePackageName`) previously rejected valid PyPI PEP 503 names containing `..` (e.g. `My_Pkg..Name`) while accepting dots/underscores. Fixed so PyPI collapses `[-_.]+` runs to `-` (while still rejecting `/`, `\`, `.`, `..`, NUL, control chars, and whitespace), keeping strict `..` rejection for npm.
+   - [`internal/registry/registry.go`](../../internal/registry/registry.go) (`NormalizePackageName`) previously rejected valid PyPI PEP 503 names containing `..` (e.g. `My_Pkg..Name`) while accepting dots/underscores. Fixed so PyPI collapses `[-_.]+` runs to `-` (while still rejecting `/`, `\`, `.`, `..`, NUL, control chars, and whitespace), keeping strict `..` rejection for npm.
 2. **Scoped npm URL Path Double-Encoding (`DEF-011`):**
    - `httpFetcher.getJSON` previously assigned escaped strings (e.g. `/@corp%2Fui`) to `url.URL.Path`, causing Go's `net/url` to double-escape `%2F` into `%252F`. Fixed by assigning unescaped path to `target.Path` and preserving encoded form in `target.RawPath`.
 

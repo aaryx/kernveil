@@ -71,3 +71,13 @@ These were established by direct experiment on the host kernel:
 | cgroup-based memory/CPU accounting | NOT IMPLEMENTED | cgroup v2 is present and delegated, but no controller policy is applied; rlimits are used instead |
 | Landlock network policy | NOT APPLICABLE | ABI 3 has no network rights; namespaces provide isolation |
 | Dedicated VM / distro for evidence | NOT RUN | would modify the user's environment; not authorised |
+
+
+---
+
+## Mission 03.1 Environment Re-Verification (`0.3.1-mission03.1`)
+
+- **Re-verified kernel:** `Linux 6.6.87.2-microsoft-standard-WSL2 x86_64` (`docker-desktop`), Landlock ABI `3`, 6 active namespaces, UID `65534` (`nobody`).
+- **Workspace tmpfs cleanup & endurance:** Stale Mission 03 `/tmp` files cleared (`26.3 MB` -> `43.6 MB` free, settling at `43.5 MB` free before and after 1,000 sequential `TestEndurance_ConfinedLaunches` runs).
+- **`sandbox-cov.test` resolved (`D-03-04`):** Routing `TMPDIR`/`GOCOVERDIR` for helper child processes to a writable subdir only when `testing.CoverMode() != ""` raised Linux `sandbox` coverage to `55.5%` with zero excluded tests.
+- **Toolchain gaps confirmed:** Neither Python/`pip` nor native Linux Node/`npm` exists inside `docker-desktop`; real upstream installer testing remains `NOT RUN`.
