@@ -63,7 +63,7 @@ jobs:
           go test -run='^$' -fuzz='^FuzzSpecValidate$' -fuzztime=10s ./internal/runtimeexec
 
       - name: Security Vulnerability Check (govulncheck)
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   linux-kernel-enforcement:
     name: Linux Kernel Confinement & Confined MCP Gate
