@@ -1,0 +1,35 @@
+{
+  "candidate_url": "https://github.com/jkeddari/go-skills",
+  "kind": "skill",
+  "classification": "REDUNDANT",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "302f049961c0c62ba5e4fe9873cc316ffa02881a",
+  "license": "MIT",
+  "identity": "jkeddari/go-skills",
+  "archived": false,
+  "pushed_at": "2026-07-19T15:39:45Z",
+  "default_branch": "main",
+  "description": "A focused collection of Agent Skills Golang.",
+  "tree_truncated": false,
+  "skill_paths": [
+    "skills/golang-architecture/SKILL.md",
+    "skills/golang-code-quality/SKILL.md",
+    "skills/golang-concurrency/SKILL.md",
+    "skills/golang-database/SKILL.md",
+    "skills/golang-dependencies/SKILL.md",
+    "skills/golang-gopls/SKILL.md",
+    "skills/golang-observability/SKILL.md",
+    "skills/golang-performance/SKILL.md",
+    "skills/golang-project/SKILL.md",
+    "skills/golang-refactoring/SKILL.md",
+    "skills/golang-security/SKILL.md",
+    "skills/golang-testing/SKILL.md",
+    "skills/golang-tooling/SKILL.md",
+    "skills/golang-troubleshooting/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Pending content comparison; not activated"
+}

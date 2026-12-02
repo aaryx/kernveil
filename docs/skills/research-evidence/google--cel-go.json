@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/google/cel-go",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "6d32ef54e4f124929730b15d5eb9b9205da58992",
+  "license": "Apache-2.0",
+  "identity": "google/cel-go",
+  "archived": false,
+  "pushed_at": "2026-09-10T01:50:55Z",
+  "default_branch": "main",
+  "description": null,
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

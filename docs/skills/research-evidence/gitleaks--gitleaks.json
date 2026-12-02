@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/gitleaks/gitleaks",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c",
+  "license": "MIT",
+  "identity": "gitleaks/gitleaks",
+  "archived": false,
+  "pushed_at": "2026-11-25T04:13:57Z",
+  "default_branch": "master",
+  "description": "Find secrets with Gitleaks \ud83d\udd11",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

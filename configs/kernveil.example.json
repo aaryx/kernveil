@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "mode": "GATEWAY",
+  "policy_version": "2026-11-29.example.v1",
+  "audit": {
+    "path": ".kernveil-audit/audit.jsonl",
+    "mandatory": true,
+    "redact_keys": [
+      "token",
+      "secret",
+      "password",
+      "authorization",
+      "cookie",
+      "api_key",
+      "private_key"
+    ]
+  },
+  "gateway": {
+    "server_id": "local-workspace-mcp",
+    "max_message_bytes": 1048576,
+    "max_json_depth": 32,
+    "max_in_flight_requests": 16,
+    "request_timeout_ms": 15000,
+    "shutdown_grace_ms": 3000,
+    "allowed_protocol_versions": [
+      "2026-07-28",
+      "2025-11-25",
+      "2025-06-18",
+      "2025-03-26"
+    ],
+    "fail_on_tool_schema_drift": true
+  },
+  "execution": {
+    "allowed_env": [
+      "PATH",
+      "HOME",
+      "USERPROFILE",
+      "TMPDIR",
+      "TEMP",
+      "TMP",
+      "LANG"
+    ]
+  },
+  "policy": {
+    "default_action": "DENY",
+    "rules": [
+      {
+        "id": "allow-safe-read-in-workspace",
+        "effect": "ALLOW",
+        "server_id": "local-workspace-mcp",
+        "tool_pattern": "fs_read",
+        "operation": "tools/call",
+        "description": "Permit reading files strictly under ./workspace/ without traversal",
+        "arg_constraints": {
+          "allowed_keys_only": true,
+          "allowed_keys": ["path"],
+          "prefixes": {
+            "path": ["./workspace/"]
+          },
+          "denied_substrings": {
+            "path": ["..", "\\", "\u0000"]
+          }
+        }
+      },
+      {
+        "id": "deny-env-secret-read",
+        "effect": "DENY",
+        "server_id": "local-workspace-mcp",
+        "tool_pattern": "fs_read",
+        "operation": "tools/call",
+        "description": "Explicit deny overrides allow for .env targets",
+        "arg_constraints": {
+          "contains": {
+            "path": [".env"]
+          }
+        }
+      }
+    ]
+  },
+  "supply_chain": {
+    "min_package_age_days": 90,
+    "http_timeout_ms": 10000,
+    "max_response_bytes": 4194304,
+    "pypi_allowlist": ["requests"],
+    "pypi_denylist": ["evil-slop-pkg"],
+    "npm_allowlist": ["express"],
+    "npm_denylist": ["malicious-npm-typo"]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/sigstore/sigstore-go",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "459eb7250577d2fecaedae9834f76acf31d673b6",
+  "license": "Apache-2.0",
+  "identity": "sigstore/sigstore-go",
+  "archived": false,
+  "pushed_at": "2026-11-26T13:56:42Z",
+  "default_branch": "main",
+  "description": "Go library for Sigstore signing and verification",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

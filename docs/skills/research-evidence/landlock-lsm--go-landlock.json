@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/landlock-lsm/go-landlock",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "030cef3774ce410472dec6a3cc5984130e33c3ea",
+  "license": "MIT",
+  "identity": "landlock-lsm/go-landlock",
+  "archived": false,
+  "pushed_at": "2026-11-23T11:28:48Z",
+  "default_branch": "main",
+  "description": "A Go library for the Linux Landlock sandboxing feature",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

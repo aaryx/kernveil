@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "verified_date": "2026-11-29",
+  "files_before": 2185,
+  "files_after": 2185,
+  "links_found": 0,
+  "added": [],
+  "missing": [],
+  "changed": [],
+  "scope": "All regular file bytes; timestamps/ACLs not compared"
+}

@@ -1,0 +1,25 @@
+{
+  "candidate_url": "https://github.com/modelcontextprotocol/modelcontextprotocol",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "1f91d4918d3ac1bcba1ecfa06832c2ef1429994c",
+  "license": "NOASSERTION",
+  "identity": "modelcontextprotocol/modelcontextprotocol",
+  "archived": false,
+  "pushed_at": "2026-11-29T08:04:47Z",
+  "default_branch": "main",
+  "description": "Specification and\u00a0documentation for the Model Context Protocol",
+  "tree_truncated": false,
+  "skill_paths": [
+    "plugins/mcp-spec/skills/draft-sep/SKILL.md",
+    "plugins/mcp-spec/skills/search-mcp-github/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE",
+    "blog/assets/icons/LICENSE",
+    "blog/assets/js/vendor/LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

@@ -1,0 +1,94 @@
+# KERNVEIL Security Limitations
+
+Mission 00 limitations 1–7 remain accurate and are kept. Mission 01 additions follow.
+
+1. **`GATEWAY` mode only (no OS confinement).** `kernveil proxy` runs the upstream MCP server as an
+   OS subprocess with the host user's privileges. No namespaces, Landlock, seccomp, or cgroups.
+   Requesting `CONFINED` fails closed.
+2. **Upstream implementation trust.** Authorizing `(server_id, tool_name)` does not prove the
+   upstream executes what its metadata suggests.
+3. **Local audit hash-chain limits.** Without an external checkpoint (Mission 05), an attacker with
+   write access can truncate or rewrite the chain.
+4. **Heuristic secret redaction.** Configured key names are redacted; arbitrary unlabeled secrets in
+   free-form upstream error strings are not guaranteed to be caught.
+5. **Supply-chain scope (metadata only).** Existence, allow/deny lists, and age. No digest,
+   provenance, dependency tree, or installer interception.
+6. **Approval-required rules fail closed.** No human approval backend exists yet.
+7. **Host toolchain history.** Mission 00 was authored on a host without Go; that gap is closed on
+   Windows AMD64 (all gates executed), but Linux and macOS runtime verification remain `NOT RUN`.
+
+## Mission 01 additions
+
+8. **Metadata integrity ≠ behaviour integrity (central limitation).** A fingerprint binds the
+   advertised definition. The upstream can:
+   - serve different code with byte-identical metadata;
+   - change behaviour after discovery without emitting `notifications/tools/list_changed`;
+   - mutate external state during any call that is authorized.
+   KERNVEIL detects *advertised* change only. Trust means "a human approved this exact advertised
+   definition", never "this tool is safe".
+9. **No executable, interpreter, or dependency identity.** The configured command is launched, not
+   verified. For interpreters (`python`, `node`, `npx`), hashing the interpreter would say nothing
+   about the script or its imports even if it were implemented.
+10. **Fingerprint profile is not RFC 8785.** Numbers are preserved lexically and only a fixed field
+    set is bound. Semantically equivalent JSON with different number spelling yields different
+    digests. This is a deliberate, documented narrowing, not a conformance claim.
+11. **Schema support is a subset.** `$ref`, `allOf`/`anyOf`/`oneOf`/`not`, conditionals,
+    `patternProperties`, format assertions, and remote references are refused at compile time. A
+    tool whose schema needs them cannot be called while validation is enabled — by design, to avoid
+    silently ignoring constraints.
+12. **No response-schema validation.** `outputSchema` is fingerprinted but upstream responses are
+    not validated against it.
+13. **Cancellation is best-effort.** KERNVEIL stops waiting and records `UPSTREAM_TIMEOUT` with
+    outcome `UNKNOWN`; the upstream may complete the work anyway. Absence of an outcome is not
+    absence of a side effect.
+14. **Stdio only.** No Streamable HTTP transport, so HTTP-only clients need an external bridge that
+    KERNVEIL does not mediate.
+15. **Diagnostics are bounded for upstream stderr, synchronous for the gateway sink.** Upstream
+    stderr is copied by a dedicated goroutine into a 64 KiB ring buffer, so a flooding upstream
+    cannot fill the pipe and deadlock the request path. The gateway's own diagnostics are written
+    synchronously to the `diagOut` sink supplied by the host: a host that supplies a blocking sink
+    can stall the request path. Tests use `io.Discard` or an in-memory buffer, so **slow diagnostic
+    sink behaviour is NOT TESTED**; hosts must drain or discard. Mandatory audit records are
+    separate and never dropped.
+16. **Trust store is local and unsigned.** Anyone who can write the trust file can enroll a tool,
+    subject only to the digest field being recomputed. Configuration and trust-file integrity are
+    Mission 02/05 work.
+17. **No multi-writer coordination for the trust store.** Two processes enrolling concurrently rely
+    on atomic rename; last writer wins and the other's change is lost. `kernveil trust` is intended
+    for administrative use, not concurrent automation.
+18. **Static analysis coverage is partial.** govulncheck was executed; gosec/golangci-lint/
+    gitleaks/osv-scanner were not installed or run in this environment (see Phase U evidence).
+19. **Native Linux/macOS execution not verified.** Cross-compilation only.
+20. **Fuzzing is sampling, not proof.** 10 targets ran time-bounded with zero crashes; that does not
+    establish absence of defects.
+
+## Mission 02 additions
+
+21. **Installer mediation is not OS confinement.** The mediated `npm ci`/`pip install` child runs
+    with the invoking user's authority. No namespaces, seccomp, Landlock, cgroups, job objects or
+    network egress control. Other installs, terminals and agents are unmediated (Mission 03).
+22. **No real package-manager execution was verified.** Evidence uses injected executors and CLI
+    subprocess tests that never dispatch a real installer. `OSRunner` branches are largely
+    uncovered; live `npm`/`pip` acceptance is `NOT RUN`.
+23. **Provenance is narrow and unsupported by default.** Sigstore bundles, Fulcio identities, Rekor
+    inclusion proofs, SLSA certification and transparency logs are not implemented. The keyed
+    Ed25519 profile verifies only what a locally configured key signed; key custody is external.
+24. **No name-similarity/typosquat scoring.** Slopsquatting signals are existence, version, age,
+    explicit lists, metadata completeness, provenance and advisories. Edit-distance/confusable
+    signals are deliberately absent; the USENIX study shows many hallucinations are not near-misses.
+25. **Resolution is import-only.** No npm/pip resolver, no dist-tags, no ranges, no platform-specific
+    resolution. Only npm lock v1–v3 and hash-pinned requirements are supported; a requirements file
+    is never a complete closure.
+26. **Same-user store/policy/plan/journal tampering is not prevented.** Digests and re-verification
+    narrow the window; they do not stop a user who can rewrite all evidence and recompute digests.
+27. **MCP integration is absent.** The gateway cannot detect or mediate a package install performed
+    through an arbitrary upstream tool. No name/description/substring heuristics are used.
+28. **Coverage is below target.** 78.6% overall; registry 43.5%, installer 60.9%, CLI 64.7%,
+    supplypolicy 72.1%, artifact 74.1% package-local. No files were excluded to inflate numbers.
+29. **Scanner matrix is incomplete.** govulncheck passed. gosec pinned version failed to build under
+    the Go 1.27 toolchain; golangci-lint, gitleaks and osv-scanner were not installed. These are
+    `NOT RUN`, not passed.
+30. **Live registry behavior is unmeasured.** No stress or adversarial traffic was sent to public
+    registries; cache hit ratio and concurrent retrieval throughput under real network conditions
+    are not measured.
+31. **Native Linux/macOS runtime is not verified.** Cross-compilation only.

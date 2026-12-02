@@ -1,0 +1,42 @@
+{
+  "candidate_url": "https://github.com/samber/cc-skills",
+  "kind": "skill",
+  "classification": "REDUNDANT",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "50a33836b20f690c668af557bd9ef9d07a8c7ef2",
+  "license": "MIT",
+  "identity": "samber/cc-skills",
+  "archived": false,
+  "pushed_at": "2026-11-01T07:26:23Z",
+  "default_branch": "main",
+  "description": "\ud83e\uddd1\u200d\ud83c\udfa8 A collection of agentic skills that works",
+  "tree_truncated": false,
+  "skill_paths": [
+    "skills/chrome-extension/SKILL.md",
+    "skills/conventional-git/SKILL.md",
+    "skills/copywriting-cta/SKILL.md",
+    "skills/copywriting-hooks/SKILL.md",
+    "skills/copywriting-prose-creator/SKILL.md",
+    "skills/copywriting-tone-of-voice-creator/SKILL.md",
+    "skills/crxjs/SKILL.md",
+    "skills/deep-research/SKILL.md",
+    "skills/frontend-design-deslop/SKILL.md",
+    "skills/humaniseur-fr/SKILL.md",
+    "skills/humanizer-en-asd-ste100/SKILL.md",
+    "skills/influence-and-negotiation/SKILL.md",
+    "skills/linkedin-ghostwriting/SKILL.md",
+    "skills/press-release-writer/SKILL.md",
+    "skills/promql-cli/SKILL.md",
+    "skills/site-launch-checklist/SKILL.md",
+    "skills/skill-progressive-disclosure-design/SKILL.md",
+    "skills/snyk-agent-scan-compliance/SKILL.md",
+    "skills/substack-ghostwriting/SKILL.md",
+    "skills/technical-article-writer/SKILL.md",
+    "skills/training-report/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Pending content comparison; not activated"
+}

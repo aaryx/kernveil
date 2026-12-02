@@ -1,0 +1,22 @@
+{
+  "candidate_url": "https://github.com/agentskills/agentskills",
+  "kind": "skill",
+  "classification": "REDUNDANT",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "83021e2be457a9b6679148719c1f6074f0ad975e",
+  "license": "Apache-2.0",
+  "identity": "agentskills/agentskills",
+  "archived": false,
+  "pushed_at": "2026-11-04T19:47:27Z",
+  "default_branch": "main",
+  "description": "Specification and documentation for Agent Skills",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE",
+    "docs/LICENSE",
+    "skills-ref/LICENSE"
+  ],
+  "reason": "Pending content comparison; not activated"
+}

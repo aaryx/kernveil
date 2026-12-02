@@ -1,0 +1,63 @@
+name: KERNVEIL CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-verify:
+    name: Build, Test, Race, Fuzz Replay (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Go
+        uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Verify formatting (gofmt)
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Build and Vet
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Run Unit, Integration, and Adversarial Tests with Race Detector
+        run: go test -race -count=1 -coverprofile=coverage.out ./...
+
+      - name: Bounded Fuzz Smoke Replay
+        run: |
+          go test -run='^$' -fuzz='^FuzzParseBytes$' -fuzztime=10s ./internal/config
+          go test -run='^$' -fuzz='^FuzzParseMessage$' -fuzztime=10s ./internal/protocol
+          go test -run='^$' -fuzz='^FuzzAuditVerifyLine$' -fuzztime=10s ./internal/audit
+          go test -run='^$' -fuzz='^FuzzPolicyEvaluate$' -fuzztime=10s ./internal/policy
+          go test -run='^$' -fuzz='^FuzzNormalizePackageName$' -fuzztime=10s ./internal/registry
+
+      - name: Security Static & Vulnerability Checks (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+  skill-integrity:
+    name: Verify Skill Manifest Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Run PowerShell skill verification
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/skills/verify.ps1

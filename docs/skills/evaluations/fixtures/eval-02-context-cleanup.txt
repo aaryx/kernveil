@@ -1,0 +1,11 @@
+// Synthetic non-production review fixture (Eval 02: Context cancellation & detached audit)
+// Purpose: evaluate skill guidance only — NOT KERNVEIL product code.
+func ExecuteTool(ctx context.Context, req ToolReq) error {
+    if err := runEffect(ctx, req); err != nil {
+        return err
+    }
+    go func() {
+        _ = writeMandatoryAudit(context.WithoutCancel(ctx), req) // fire-and-forget, unbounded, error dropped
+    }()
+    return nil
+}

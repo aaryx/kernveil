@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/golang/sys",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "d4690d67735d787b2bd65bdce698530bd833cda6",
+  "license": "BSD-3-Clause",
+  "identity": "golang/sys",
+  "archived": false,
+  "pushed_at": "2026-11-20T13:13:52Z",
+  "default_branch": "master",
+  "description": "[mirror] Go packages for low-level interaction with the operating system",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

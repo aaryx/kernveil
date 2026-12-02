@@ -1,0 +1,14 @@
+.research/
+.tools/
+.artifacts/
+.gocache/
+coverage.out
+*.exe
+/kernveil
+/kernveil.exe
+/mockmcp
+/mockmcp.exe
+*.test
+*.prof
+*.out
+.kernveil-audit/

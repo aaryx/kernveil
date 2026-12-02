@@ -1,0 +1,264 @@
+{
+    "schema_version":  1,
+    "run_date":  "2026-11-29",
+    "total_cases":  32,
+    "passed":  32,
+    "failed":  0,
+    "status":  "PASS",
+    "cases":  [
+                  {
+                      "case":  "baseline",
+                      "exit_code":  0,
+                      "expected":  0,
+                      "expected_pattern":  "\"status\":\\s*\"PASS\"",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"PASS\",\n    \"skills\":  20,\n    \"files\":  45,\n    \"runtime_discovery\":  \"SEPARATE_CHECK_REQUIRED\",\n    \"validator\":  \"Strict local frontmatter profile; full active file closure + license/link checks\"\n}"
+                  },
+                  {
+                      "case":  "modified-skill-md",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Modified file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Modified file: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\02-modified-skill-md\\\\.agents\\\\skills\\\\golang-context\\\\SKILL.md\"\n}"
+                  },
+                  {
+                      "case":  "modified-supporting-file",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Modified file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Modified file: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\03-modified-supporting-file\\\\.agents\\\\skills\\\\property-based-testing\\\\references\\\\generating.md\"\n}"
+                  },
+                  {
+                      "case":  "missing-file",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Path does not exist:|Missing file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Path does not exist: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\04-missing-file\\\\.agents\\\\skills\\\\golang-context\\\\SKILL.md\"\n}"
+                  },
+                  {
+                      "case":  "extra-file",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Untracked active file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Untracked active file: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\05-extra-file\\\\.agents\\\\skills\\\\golang-context\\\\unreviewed.ps1\"\n}"
+                  },
+                  {
+                      "case":  "untracked-skill",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Untracked active file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Untracked active file: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\06-untracked-skill\\\\.agents\\\\skills\\\\rogue-skill\\\\SKILL.md\"\n}"
+                  },
+                  {
+                      "case":  "traversal-activation-path",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsafe activation path:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsafe activation path: differential-review (.agents/skills/../evil)\"\n}"
+                  },
+                  {
+                      "case":  "traversal-files-entry",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsafe file entry",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsafe file entry or invalid hash: differential-review / ../escape.md\"\n}"
+                  },
+                  {
+                      "case":  "absolute-path-posix",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsafe file entry",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsafe file entry or invalid hash: differential-review / /etc/passwd\"\n}"
+                  },
+                  {
+                      "case":  "absolute-path-windows",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsafe file entry",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsafe file entry or invalid hash: differential-review / C:/Windows/win.ini\"\n}"
+                  },
+                  {
+                      "case":  "windows-backslash-in-manifest",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsafe file entry",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsafe file entry or invalid hash: differential-review / sub\\\\file.md\"\n}"
+                  },
+                  {
+                      "case":  "duplicate-id",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Invalid or duplicate identifier:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Invalid or duplicate identifier: differential-review\"\n}"
+                  },
+                  {
+                      "case":  "invalid-name-mismatch",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Folder/name mismatch:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Folder/name mismatch: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\13-invalid-name\\\\.agents\\\\skills\\\\golang-context\\\\SKILL.md\"\n}"
+                  },
+                  {
+                      "case":  "invalid-frontmatter-garbage",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Malformed frontmatter line",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Malformed frontmatter line in D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\14-invalid-fm-garbage\\\\.agents\\\\skills\\\\golang-context\\\\SKILL.md: :::not_valid_yaml:::\"\n}"
+                  },
+                  {
+                      "case":  "invalid-frontmatter-missing",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Missing or malformed frontmatter",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Missing or malformed frontmatter: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\15-missing-fm\\\\.agents\\\\skills\\\\golang-context\\\\SKILL.md\"\n}"
+                  },
+                  {
+                      "case":  "missing-support",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Untracked supporting file:",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Untracked supporting file: golang-context / absent.md\"\n}"
+                  },
+                  {
+                      "case":  "unlisted-support-entry",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "missing from supporting_files",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"File in files map missing from supporting_files: golang-context / ATTRIBUTION.md\"\n}"
+                  },
+                  {
+                      "case":  "unreviewed-status-literal",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unreviewed or invalid review_status",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unreviewed or invalid review_status for skill: golang-context (unreviewed)\"\n}"
+                  },
+                  {
+                      "case":  "malformed-json",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Malformed JSON",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Malformed JSON in skills.lock.json: Invalid array passed in, \\u0027]\\u0027 expected. (36): { \\\"schema_version\\\": 1, \\\"skills\\\": [\\r\\n\"\n}"
+                  },
+                  {
+                      "case":  "unsupported-schema-version-int",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsupported manifest schema_version",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsupported manifest schema_version: 2\"\n}"
+                  },
+                  {
+                      "case":  "unsupported-schema-version-bool",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsupported manifest schema_version",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsupported manifest schema_version: True\"\n}"
+                  },
+                  {
+                      "case":  "unsupported-schema-version-string",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Unsupported manifest schema_version",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Unsupported manifest schema_version: 1\"\n}"
+                  },
+                  {
+                      "case":  "missing-external-license-notice",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Missing required external notice \\(LICENSE\\)",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Missing required external notice (LICENSE): golang-context\"\n}"
+                  },
+                  {
+                      "case":  "missing-external-attribution-notice",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Missing required external notice \\(ATTRIBUTION\\.md\\)",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Missing required external notice (ATTRIBUTION.md): golang-context\"\n}"
+                  },
+                  {
+                      "case":  "nested-git-dir",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Nested git repository rejected",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Nested git repository rejected: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\25-nested-git\\\\.agents\\\\skills\\\\golang-context\\\\.git\"\n}"
+                  },
+                  {
+                      "case":  "filesystem-link-junction",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Filesystem link rejected",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Filesystem link rejected: D:\\\\Project\\\\KERNVEIL\\\\.research\\\\utility-tests\\\\pre00.1-1c2660948e9141fa9a6ff38704aebf46\\\\26-junction-link\\\\.agents\\\\skills\\\\golang-context\\\\linked-dir\"\n}"
+                  },
+                  {
+                      "case":  "invalid-manifest-entry",
+                      "exit_code":  1,
+                      "expected":  1,
+                      "expected_pattern":  "Invalid manifest entry",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"FAIL\",\n    \"error\":  \"Invalid manifest entry: missing skill_identifier\"\n}"
+                  },
+                  {
+                      "case":  "unicode-paths",
+                      "exit_code":  0,
+                      "expected":  0,
+                      "expected_pattern":  "\"status\":\\s*\"PASS\"",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"PASS\",\n    \"skills\":  20,\n    \"files\":  46,\n    \"runtime_discovery\":  \"SEPARATE_CHECK_REQUIRED\",\n    \"validator\":  \"Strict local frontmatter profile; full active file closure + license/link checks\"\n}"
+                  },
+                  {
+                      "case":  "windows-path-normalization",
+                      "exit_code":  0,
+                      "expected":  0,
+                      "expected_pattern":  "\"status\":\\s*\"PASS\"",
+                      "passed":  true,
+                      "output":  "{\n    \"status\":  \"PASS\",\n    \"skills\":  20,\n    \"files\":  45,\n    \"runtime_discovery\":  \"SEPARATE_CHECK_REQUIRED\",\n    \"validator\":  \"Strict local frontmatter profile; full active file closure + license/link checks\"\n}"
+                  },
+                  {
+                      "case":  "discover.ps1 workspace",
+                      "exit_code":  0,
+                      "expected_count":  20,
+                      "actual_count":  20,
+                      "passed":  true
+                  },
+                  {
+                      "case":  "inventory.ps1 workspace",
+                      "exit_code":  0,
+                      "expected_count":  20,
+                      "actual_count":  20,
+                      "duplicates":  0,
+                      "passed":  true
+                  },
+                  {
+                      "case":  "discover.ps1 central",
+                      "exit_code":  0,
+                      "expected_count":  31,
+                      "actual_count":  31,
+                      "passed":  true
+                  }
+              ]
+}

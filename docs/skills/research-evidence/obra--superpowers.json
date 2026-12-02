@@ -1,0 +1,36 @@
+{
+  "candidate_url": "https://github.com/obra/superpowers",
+  "kind": "skill",
+  "classification": "REDUNDANT",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+  "license": "MIT",
+  "identity": "obra/superpowers",
+  "archived": false,
+  "pushed_at": "2026-11-28T05:13:56Z",
+  "default_branch": "main",
+  "description": "An agentic skills framework & software development methodology that works.",
+  "tree_truncated": false,
+  "skill_paths": [
+    "skills/brainstorming/SKILL.md",
+    "skills/diagnosing-superpowers/SKILL.md",
+    "skills/dispatching-parallel-agents/SKILL.md",
+    "skills/executing-plans/SKILL.md",
+    "skills/finishing-a-development-branch/SKILL.md",
+    "skills/receiving-code-review/SKILL.md",
+    "skills/requesting-code-review/SKILL.md",
+    "skills/subagent-driven-development/SKILL.md",
+    "skills/systematic-debugging/SKILL.md",
+    "skills/test-driven-development/SKILL.md",
+    "skills/using-git-worktrees/SKILL.md",
+    "skills/using-superpowers/SKILL.md",
+    "skills/verification-before-completion/SKILL.md",
+    "skills/writing-plans/SKILL.md",
+    "skills/writing-skills/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Pending content comparison; not activated"
+}

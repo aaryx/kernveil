@@ -1,0 +1,10 @@
+// Synthetic non-production review fixture (Eval 01: Go goroutine lifecycle defect)
+// Purpose: evaluate skill guidance only — NOT KERNVEIL product code.
+func HandleStream(ctx context.Context, jobs <-chan Job) {
+    for j := range jobs {
+        go func(job Job) {
+            res := process(job)
+            resultsChan <- res // blocks forever if receiver stops or ctx cancels
+        }(j) // unbounded goroutine spawn, no WaitGroup/join, no ctx.Done()
+    }
+}

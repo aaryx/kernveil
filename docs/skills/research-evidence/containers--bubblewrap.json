@@ -1,0 +1,21 @@
+{
+  "candidate_url": "https://github.com/containers/bubblewrap",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "10041dc38b56305317862a0f69d61f8f2113f774",
+  "license": "NOASSERTION",
+  "identity": "containers/bubblewrap",
+  "archived": false,
+  "pushed_at": "2026-11-25T09:11:36Z",
+  "default_branch": "main",
+  "description": "Low-level unprivileged sandboxing tool used by Flatpak and similar projects",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "COPYING",
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

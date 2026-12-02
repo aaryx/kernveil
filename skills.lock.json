@@ -1,0 +1,558 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-29",
+  "update_policy": "Manual review only; never refresh hashes to hide drift",
+  "skills": [
+    {
+      "skill_identifier": "differential-review",
+      "skill_version": "pinned-kernveil.1",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\trailofbits-skills\\plugins\\differential-review\\skills\\differential-review",
+      "upstream_repository_url": "https://github.com/trailofbits/skills",
+      "source_commit_sha": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "local_activation_path": ".agents/skills/differential-review",
+      "engineering_domains": [
+        "C",
+        "I",
+        "L"
+      ],
+      "license": "CC-BY-SA-4.0",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Performs security-focused differential review of code changes, PRs, and commits using git history regression checks, caller blast-radius analysis, test-coverage elevation, and concrete attacker modeling.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "adversarial.md",
+        "ATTRIBUTION.md",
+        "LICENSE",
+        "methodology.md"
+      ],
+      "files": {
+        "adversarial.md": "a1af405793376dfa1f666ab9e4b3eac80535f1c07dd9652d54c7e376c4309866",
+        "ATTRIBUTION.md": "d6cd608d1c062faf6598bac1d75a7fbf3229f671aeba7ffe6af0cc5fd95ebf7b",
+        "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+        "methodology.md": "04e8a443e4a982f295e4f15d5316c280694133ae87a9ce244c7f169837a54a2f",
+        "SKILL.md": "b1bf82b2c2fe5f7e4cdf26fc0dc1c26f458dba5324f942284d96e7afcaf1a0a5"
+      }
+    },
+    {
+      "skill_identifier": "golang-concurrency",
+      "skill_version": "1.2.1-kernveil.1",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\samber-cc-skills-golang\\skills\\golang-concurrency",
+      "upstream_repository_url": "https://github.com/samber/cc-skills-golang",
+      "source_commit_sha": "d68d80aec298e1b74b37c2a472c002b5217248b3",
+      "local_activation_path": ".agents/skills/golang-concurrency",
+      "engineering_domains": [
+        "A"
+      ],
+      "license": "MIT",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Review and design Go concurrency: goroutine ownership, structured lifecycle, channels, select with cancellation, sync primitives, errgroup, worker pools, race prevention and leak testing.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "LICENSE"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "6bae7abbbcf82b9c95fc1c99578e2c77f6e10093e1937bc8445d3ca76db4ddb4",
+        "LICENSE": "316d9c9d8a066bce6b45487fc73123f6a08bd4a585ce8dcade67f39f35aa479e",
+        "SKILL.md": "1a5aa49131e1b2b2bcd8d5e344ef0c5e94d5fcb7a46338af5967308cbeffe701"
+      }
+    },
+    {
+      "skill_identifier": "golang-context",
+      "skill_version": "1.3.1-kernveil.1",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\samber-cc-skills-golang\\skills\\golang-context",
+      "upstream_repository_url": "https://github.com/samber/cc-skills-golang",
+      "source_commit_sha": "d68d80aec298e1b74b37c2a472c002b5217248b3",
+      "local_activation_path": ".agents/skills/golang-context",
+      "engineering_domains": [
+        "A",
+        "F"
+      ],
+      "license": "MIT",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Review Go context propagation, cancellation ownership and bounded cleanup across KERNVEIL request boundaries.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "LICENSE"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "92b4ac6c62105035cd8a1e8860c9b11a03b4b8bed3dd7f4690761f645a45f046",
+        "LICENSE": "316d9c9d8a066bce6b45487fc73123f6a08bd4a585ce8dcade67f39f35aa479e",
+        "SKILL.md": "7749c6e37f037026cc2a081c48c15094749d5bdc6adfc212a68d81d437e8567b"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-adversarial-testing",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-adversarial-testing",
+      "engineering_domains": [
+        "I",
+        "C",
+        "L"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and execute Go adversarial security testing for KERNVEIL: native testing.F fuzzing, race detection, deterministic fault injection, security mutation testing, negative security tests, and protocol conformance.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "7345a06c53d098e5ff68588a233f05e8fbc49e251e95d76dbdb7686460b53f80"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-architecture",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-architecture",
+      "engineering_domains": [
+        "C",
+        "H",
+        "L"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Review KERNVEIL security architecture, zero-trust boundaries, STRIDE threat models, capability-based authorization, deterministic default-deny policy conflict resolution, and modular architecture before implementation.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "f359134e5de3bf0c728ccf2a239d5d1c81143d9cbc2ebe6a89c9fcfd4d0b326c"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-audit-integrity",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-audit-integrity",
+      "engineering_domains": [
+        "G",
+        "H",
+        "C"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review cryptographic audit integrity for KERNVEIL: canonical serialization (RFC 8785 vs TLV), domain-separated hash chaining, Ed25519/HMAC signing, key custody/rotation, external checkpoints, redaction-before-hashing, and tamper-evidence limits.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "2feee6329f92a2f2d235193b8befa3a3846d3a488a56479284e5ec3b0a4fd3a4"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-cli-engineering",
+      "skill_version": "1.0.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-cli-engineering",
+      "engineering_domains": [
+        "J",
+        "A",
+        "K"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review Go CLIs for KERNVEIL: command taxonomy, flag vs Cobra criteria, strict fail-closed configuration precedence, log/slog redacted stderr logging, versioned JSON stdout, and deterministic exit codes.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "225d29ffb31e496ad1f5b4cdd60f50a40a97d01b87f304146dc8ce193fbc0fe5"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-durable-storage",
+      "skill_version": "1.0.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-durable-storage",
+      "engineering_domains": [
+        "H",
+        "G",
+        "D"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review durable local storage and SQLite transactions for KERNVEIL: WAL vs DELETE modes, PRAGMA synchronous/busy_timeout/foreign_keys, atomic file commits, crash recovery, disk-full handling, and WSL2 DrvFs caveats.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "6a196b3d31610e0e3a5f6381989538d8ecd3e2ca44e6a1a5fcc89d27755e0cf3"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-go-engineering",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-go-engineering",
+      "engineering_domains": [
+        "A",
+        "F",
+        "J"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Implement and review idiomatic Go architecture, error handling, resource cleanup, Go testing, benchmarking, pprof profiling, and Go module/dependency management for KERNVEIL.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "c8962adc6a50d56dc675852e0dad75b22c2233d33631f4480f3cf421059ab0f5"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-go-security",
+      "skill_version": "1.0.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-go-security",
+      "engineering_domains": [
+        "A",
+        "C",
+        "D",
+        "F",
+        "G"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review Go security boundaries: secure os/exec subprocess execution, os.Root/openat2 filesystem safety, DNS-rebinding/SSRF-safe networking, Go cryptography hygiene, and secret/error redaction.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "928c579edc48b4252d6db049e4c40294c0d284d9bf67b3949ee08542284cefff"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-mcp-protocol",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-mcp-protocol",
+      "engineering_domains": [
+        "B",
+        "F",
+        "C"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review KERNVEIL MCP gateway lifecycle, JSON-RPC 2.0 wire rules, stdio and Streamable HTTP transports, capability negotiation, tool schema validation, cancellation, and protocol security boundaries.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "971544c72c7dfd0de68130fbff41b60063bb9c70b92bc824a21d4b2fb748ed43"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-release-engineering",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-release-engineering",
+      "engineering_domains": [
+        "K",
+        "J",
+        "E"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review KERNVEIL security CI, GitHub Actions hardening, static/dependency scanning, GoReleaser, reproducible builds, Sigstore/Cosign signing, SLSA provenance, SBOMs, and OpenSSF Scorecard gates.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "2b0c2456f17fc77ba5f5eed34854ab8581f8e01be4f53feea0044f7aa9a79a86"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-rollback-safety",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-rollback-safety",
+      "engineering_domains": [
+        "D",
+        "G",
+        "H"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review bounded filesystem recovery for KERNVEIL: enrolled roots, preimage/postimage verification, symlink/hardlink/rename safety, concurrent-change conflict detection, and explicit irreversibility limits.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "1867ce3ec93f0a973556e5524bb365f8e6c38472436eac013c4e1cc28f18a3b3"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-sandbox-engineering",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-sandbox-engineering",
+      "engineering_domains": [
+        "A",
+        "D",
+        "F"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review Linux and WSL2 OS containment for KERNVEIL: namespaces, Landlock ABI probing, seccomp-bpf, cgroups v2, process supervision, FD/env isolation, network namespaces, and WSL2 limitations.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "01081932b8e8b23d77a332cfda85605761523435e594c96af16026d422a7ec35"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-skill-security",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-skill-security",
+      "engineering_domains": [
+        "C",
+        "E",
+        "L"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Review KERNVEIL agent skill additions, provenance, licenses, prompt-override detection, lockfile integrity verification, and runtime discovery validation without introducing runtime dependencies.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "70a59f4381aed1ca9776fd3f7374ef67e508e47e0f0c50dab2be5ebab9b60973"
+      }
+    },
+    {
+      "skill_identifier": "kernveil-supply-chain",
+      "skill_version": "1.1.0",
+      "source_type": "original-kernveil",
+      "original_source_path": null,
+      "upstream_repository_url": null,
+      "source_commit_sha": null,
+      "local_activation_path": ".agents/skills/kernveil-supply-chain",
+      "engineering_domains": [
+        "E",
+        "F",
+        "C"
+      ],
+      "license": "Project-original; no external license grant selected",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Design and review KERNVEIL dependency firewall and supply-chain security: npm/PyPI identity normalization, dependency confusion, package age vs trust, slopsquatting, exact artifact digest verification, lockfiles, Sigstore/SLSA v1.x provenance, SBOM, and OSV.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [],
+      "files": {
+        "SKILL.md": "cd22460e51fc4c3c6aa6b06eaa710bb436aebc63587a0dc10a3d77b352e9e095"
+      }
+    },
+    {
+      "skill_identifier": "property-based-testing",
+      "skill_version": "pinned-adaptation-2",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\trailofbits-skills\\plugins\\property-based-testing\\skills\\property-based-testing",
+      "upstream_repository_url": "https://github.com/trailofbits/skills",
+      "source_commit_sha": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "local_activation_path": ".agents/skills/property-based-testing",
+      "engineering_domains": [
+        "I"
+      ],
+      "license": "CC-BY-SA-4.0",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Writes, reviews, and debugs property-based tests — Hypothesis, fast-check, proptest, jqwik, rapid, and Echidna or Medusa for Solidity invariants. Use whenever tests should cover a whole input domain instead of a hand-picked list of examples: encode/decode and serialize/deserialize pairs, parsers, canonicalizers and normalizers, validators, numeric and Decimal types, comparators and sort order, data structures, and smart-contract state invariants. Also use when adding cases to an existing @given, fast-check, or proptest suite, when judging whether existing property tests assert anything real, and when a generator has shrunk a counterexample and you need to tell a wrong property from a genuine bug. Not for coverage-guided binary fuzzing (libFuzzer, AFL), mutation-testing campaigns, static analysis, benchmarking, or end-to-end UI tests.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "LICENSE",
+        "references/generating.md",
+        "references/interpreting-failures.md",
+        "references/libraries.md",
+        "references/refactoring.md",
+        "references/reviewing.md"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "5ca07d926763cd7edaaa7e5830922469740252e616a53bbf642f3fef3ebb514b",
+        "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+        "references/generating.md": "48002c077546f736ab4fdc0bc1b3168801d3b0d5ea5f3c092917b4e1525b5ddf",
+        "references/interpreting-failures.md": "979dfc10ff760a56ae414aa8a5af062de62de7fc2c9350e05791384722c588dd",
+        "references/libraries.md": "880e5664909c4827549a5667068bdf0c63122e303d18128b3c9affe7a1c562aa",
+        "references/refactoring.md": "97226386484b0f063dbfce35c7567b8b214b1363d7f9198571fbe33380afe286",
+        "references/reviewing.md": "110b08118a1e7b1a2566def6e9d2a0bf43fc2deefce857d2ce3b4382b07bc774",
+        "SKILL.md": "141d74b7a500875b70e2907cc9a2507930de9aac392bce83000f67875a844c61"
+      }
+    },
+    {
+      "skill_identifier": "systematic-debugging",
+      "skill_version": "pinned-kernveil.1",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\obra-superpowers\\skills\\systematic-debugging",
+      "upstream_repository_url": "https://github.com/obra/superpowers",
+      "source_commit_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "local_activation_path": ".agents/skills/systematic-debugging",
+      "engineering_domains": [
+        "L",
+        "I"
+      ],
+      "license": "MIT",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Use when encountering any bug, test failure, race, hang, or unexpected behavior before proposing fixes; enforces root-cause investigation, single-hypothesis testing, and architectural escalation.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "condition-based-waiting.md",
+        "defense-in-depth.md",
+        "LICENSE",
+        "root-cause-tracing.md"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "aebdd68a2da9d82e7db5cc8859b1b09e7354ec091d2760a0af732409731c7021",
+        "condition-based-waiting.md": "7d964211a17ee5862176b0d9d1571f35d5cad7ba87540f8cd3d565860da894fb",
+        "defense-in-depth.md": "d96726df40fe60a5f117e80fc22e71c3d102886ea1ca74ecd791749e57fde75b",
+        "LICENSE": "0da33ed814ee87e72db078f489c4447af72f13d9f25d9e17476f32efd77705fc",
+        "root-cause-tracing.md": "7a6126a8b6e80759bfb5de06346196fc485dfd2eac23b184f15ab1e5f0cd7c41",
+        "SKILL.md": "70981f01dbca785550e6224218132d4344613d6ace0635599f5d0b456e19d2a3"
+      }
+    },
+    {
+      "skill_identifier": "test-driven-development",
+      "skill_version": "pinned-kernveil.1",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\obra-superpowers\\skills\\test-driven-development",
+      "upstream_repository_url": "https://github.com/obra/superpowers",
+      "source_commit_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "local_activation_path": ".agents/skills/test-driven-development",
+      "engineering_domains": [
+        "I",
+        "L"
+      ],
+      "license": "MIT",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Use when implementing features, security controls, or bug fixes in Go; enforces Red-Green-Refactor, real-behavior assertions, independent oracles, and full-suite verification.",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "LICENSE",
+        "writing-good-tests.md"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "61e791e8db19d068928a9b22a0ad205b5789315b6c65d4b7d8c379a8346fd52e",
+        "LICENSE": "0da33ed814ee87e72db078f489c4447af72f13d9f25d9e17476f32efd77705fc",
+        "SKILL.md": "23cd451098e3c2320ac89b04b91eecef191c9172454b2523940f9c467a8092b2",
+        "writing-good-tests.md": "584992d40d7a2bc20c1ea4233ee1961baf0bfd4eb43e11211310fd1abaa7f155"
+      }
+    },
+    {
+      "skill_identifier": "verification-before-completion",
+      "skill_version": "pinned",
+      "source_type": "newly-downloaded-external",
+      "original_source_path": "D:\\Project\\KERNVEIL\\.research\\skill-repos\\obra-superpowers\\skills\\verification-before-completion",
+      "upstream_repository_url": "https://github.com/obra/superpowers",
+      "source_commit_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "local_activation_path": ".agents/skills/verification-before-completion",
+      "engineering_domains": [
+        "L",
+        "I"
+      ],
+      "license": "MIT",
+      "review_status": "statically-reviewed",
+      "security_assessment": "Instruction-only; zero scripts/hooks/runtime dependencies. Static closure reviewed in Pre-00.1; see docs/skills/evaluations/ for static and behavioral validation status.",
+      "activation_justification": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+      "required_tools": [
+        "Existing Go/test/security tools in later missions; not installed during Pre-00.1"
+      ],
+      "supporting_files": [
+        "ATTRIBUTION.md",
+        "LICENSE"
+      ],
+      "files": {
+        "ATTRIBUTION.md": "1bbd224fb1f896dc6cfde326928e336f74e1800cad938217a8a830f923791366",
+        "LICENSE": "0da33ed814ee87e72db078f489c4447af72f13d9f25d9e17476f32efd77705fc",
+        "SKILL.md": "8f15b9f67e566f286d531b7da77052f4009b5065fd8edfcb659c9f837eebb4a4"
+      }
+    }
+  ]
+}

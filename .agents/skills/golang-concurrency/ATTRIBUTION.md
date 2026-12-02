@@ -1,0 +1,3 @@
+Source: https://github.com/samber/cc-skills-golang/tree/d68d80aec298e1b74b37c2a472c002b5217248b3/skills/golang-concurrency
+Copyright (c) 2026 Samuel Berthe. MIT; full text in LICENSE.
+KERNVEIL adaptation preserves core Go concurrency guidance (goroutine ownership, channels, sync primitives, errgroup, timer hygiene, race/leak testing); removes non-portable Claude/OpenClaw metadata, allowed-tools, multi-agent fan-out orchestration, unverified future Go version claims, samber/ro library promotion, and uninstalled sibling cross-references; adds KERNVEIL security invariants, explicit limitations, and acceptance criteria.

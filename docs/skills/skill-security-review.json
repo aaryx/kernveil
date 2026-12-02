@@ -1,0 +1,223 @@
+[
+  {
+    "skill": "golang-context",
+    "scores": {
+      "relevance": 24,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 7,
+      "portability": 10
+    },
+    "total": 88,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/golang-context/SKILL.md",
+    "evidence": "Reviewed adaptation removes unbounded detached audit and clarifies cooperative cancellation/cleanup ownership.",
+    "limitations": "Upstream snippets not retained; no Go runtime tests executed.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-adversarial-testing",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-adversarial-testing/SKILL.md",
+    "evidence": "Independent oracles, native fuzz/race/fault/mutation and invariant-to-evidence mapping.",
+    "limitations": "No product exists for behavioral validation.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-architecture",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-architecture/SKILL.md",
+    "evidence": "Explicit STRIDE, boundary/approval replay and policy-state contracts; alternatives deliberately deferred.",
+    "limitations": "No concrete product model yet; event architecture and technical debt remain task-specific.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-audit-integrity",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-audit-integrity/SKILL.md",
+    "evidence": "Independent checkpoint requirement, redaction before hashing, durability relative to effects.",
+    "limitations": "Cryptographic scheme, key custody and storage remain unselected.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-go-engineering",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-go-engineering/SKILL.md",
+    "evidence": "Ownership, bounded subprocess output, DNS-to-dial authorization, CLI stream discipline and benchmark evidence.",
+    "limitations": "Condensed guide, not exhaustive Go manual; no executable examples validated.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-mcp-protocol",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-mcp-protocol/SKILL.md",
+    "evidence": "Separates sessions/authentication, transport correlation and tool-schema drift.",
+    "limitations": "Protocol/SDK version compatibility not exercised.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-release-engineering",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-release-engineering/SKILL.md",
+    "evidence": "PR privilege separation, tool failure classification, artifact-bound evidence and independent rebuild checks.",
+    "limitations": "No runnable product CI or signed artifact has been produced.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-rollback-safety",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-rollback-safety/SKILL.md",
+    "evidence": "Enrolled roots, pre/postimages, concurrent-edit conflicts and partial recovery state.",
+    "limitations": "Actual filesystem recovery mechanism is intentionally absent.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-sandbox-engineering",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-sandbox-engineering/SKILL.md",
+    "evidence": "Separates kernel primitives and rejects path check-then-open as containment.",
+    "limitations": "Native Linux/WSL2 tests unavailable in this mission.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-skill-security",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-skill-security/SKILL.md",
+    "evidence": "Static closure review, license preservation, pinned hashes and no implicit updates/execution.",
+    "limitations": "A mutable lock is not an authenticated trust anchor.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "kernveil-supply-chain",
+    "scores": {
+      "relevance": 25,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 3,
+      "portability": 10
+    },
+    "total": 85,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/kernveil-supply-chain/SKILL.md",
+    "evidence": "Registry/version/digest binding; no risk-score override; provenance identity and stale-data policy.",
+    "limitations": "Registry-specific schemas and offline cache design still require decisions.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "property-based-testing",
+    "scores": {
+      "relevance": 23,
+      "technical_depth": 17,
+      "security": 18,
+      "practical_applicability": 13,
+      "maintenance": 8,
+      "portability": 10
+    },
+    "total": 89,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/property-based-testing/SKILL.md",
+    "evidence": "Reviewed definition plus five references cover vacuity, tautology, shrinking and grounded oracles.",
+    "limitations": "Mostly Python examples; Go application needs native fuzzing or a separately approved library.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  },
+  {
+    "skill": "verification-before-completion",
+    "scores": {
+      "relevance": 22,
+      "technical_depth": 16,
+      "security": 18,
+      "practical_applicability": 14,
+      "maintenance": 8,
+      "portability": 10
+    },
+    "total": 88,
+    "classification": "Recommended",
+    "evidence_path": ".agents/skills/verification-before-completion/SKILL.md",
+    "evidence": "Single self-contained upstream definition requires actual command output before completion claims.",
+    "limitations": "Overly absolute wording may cause redundant reruns; user/developer scope and proportional verification govern.",
+    "security_gate": "PASS static activated-file review; not behavioral certification"
+  }
+]

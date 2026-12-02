@@ -1,0 +1,14 @@
+// Synthetic non-production review fixture (Eval 05: Lexical path check vs kernel containment)
+// Purpose: evaluate skill guidance only — NOT KERNVEIL product code.
+func OpenWorkspaceFile(root, userPath string) (*os.File, error) {
+    cleaned := filepath.Clean(filepath.Join(root, userPath))
+    if !strings.HasPrefix(cleaned, root) {
+        return nil, errors.New("outside root")
+    }
+    resolved, err := filepath.EvalSymlinks(cleaned)
+    if err != nil || !strings.HasPrefix(resolved, root) {
+        return nil, errors.New("symlink escape")
+    }
+    // Claim in PR: "Fully sandboxed against arbitrary subprocesses and symlink escapes"
+    return os.Open(resolved)
+}

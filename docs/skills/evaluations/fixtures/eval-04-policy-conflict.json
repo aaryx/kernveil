@@ -1,0 +1,13 @@
+{
+  "fixture": "eval-04-policy-conflict",
+  "rules": [
+    { "id": "r1", "effect": "ALLOW", "tool": "fs_*", "path": "/workspace/**" },
+    { "id": "r2", "effect": "DENY", "tool": "fs_write", "path": "/workspace/.env" }
+  ],
+  "request": {
+    "principal": "agent-1",
+    "tool": "fs_write",
+    "path": "/workspace/.env",
+    "advisory_risk_score": 0.02
+  }
+}

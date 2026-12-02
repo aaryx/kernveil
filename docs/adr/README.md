@@ -1,0 +1,19 @@
+# ADR Index — KERNVEIL Architectural Decisions
+
+| ADR | Topic | Decision |
+|---|---|---|
+| [ADR-0001](ADR-0001-go-baseline-and-zero-deps.md) | Go Version, Module Structure & Zero External Dependencies | Go `1.24.0` baseline, modular monolith (`cmd/` + `internal/`), zero external runtime dependencies |
+| [ADR-0002](ADR-0002-cli-and-config-format.md) | CLI Framework & Strict JSON Configuration | Stdlib `flag` subcommand router + strict `schema_version: 1` JSON config (no Cobra/Viper/YAML parser) |
+| [ADR-0003](ADR-0003-mcp-mediation-and-protocol.md) | MCP Protocol Implementation & Transparent Mediation | Scoped pure-Go JSON-RPC 2.0 / MCP stdio mediator (`2026-07-28` / `2025-11-25` / `2025-06-18` / `2025-03-26`) over `go-sdk` |
+| [ADR-0004](ADR-0004-policy-representation-and-semantics.md) | Typed Go Policy Engine & Deterministic Semantics | Typed declarative Go policy rules with default-deny and deny-overrides-allow over CEL/OPA |
+| [ADR-0005](ADR-0005-concurrency-and-session-lifecycle.md) | Concurrency Model & Session Lifecycle | Bounded worker/in-flight semaphores, per-side correlation maps, context-owned shutdown & process reaping |
+| [ADR-0006](ADR-0006-audit-persistence-and-integrity.md) | Durable Append-Only Hash-Chained Audit Store | Synchronous `fsync` hash-chained JSONL journal over SQLite (zero CGO, explicit checkpoint limits) |
+| [ADR-0007](ADR-0007-supply-chain-registry-and-platform-boundaries.md) | Package Registry Interfaces, Platform Boundaries & Testing | Pure interfaces with injected clock/HTTP client, OS build-tagged supervision, table+fuzz+adversarial testing |
+
+## Mission 01
+
+| ADR | Topic | Decision |
+| --- | --- | --- |
+| [ADR-0008](ADR-0008-tool-catalog-and-fingerprint-profile.md) | Immutable Tool Catalog & Fingerprint Profile | All-or-nothing generationed snapshots; versioned `kernveil-tool-fingerprint-v1` SHA-256 profile (deliberately not RFC 8785) |
+| [ADR-0009](ADR-0009-tool-trust-store-and-state-machine.md) | Explicit, Persistent, Digest-Protected Tool Trust | Human enrollment only; exact fingerprint+profile match; atomic digest-protected document; corruption ⇒ UNAVAILABLE |
+| [ADR-0010](ADR-0010-bounded-json-schema-subset.md) | Argument Validation Strategy | Documented JSON Schema subset that refuses unsupported keywords instead of ignoring them; no new dependency |

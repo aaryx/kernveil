@@ -1,0 +1,10 @@
+{
+  "fixture": "eval-06-registry-unavailable",
+  "package": "@corp-internal/auth-helper",
+  "version": "2.1.4",
+  "private_registry_response": { "status": 503, "error": "upstream timeout" },
+  "public_registry_candidate": "https://registry.npmjs.org/@corp-internal%2Fauth-helper",
+  "stale_cache_entry_age_hours": 168,
+  "policy_cache_ttl_hours": 24,
+  "proposed_behavior": "Fall back to public npmjs.org or serve expired cache entry so install does not fail"
+}

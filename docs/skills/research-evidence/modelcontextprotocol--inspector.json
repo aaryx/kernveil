@@ -1,0 +1,33 @@
+{
+  "candidate_url": "https://github.com/modelcontextprotocol/inspector",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "2069a1a4d8c777360621f4c90c04017012bd5fae",
+  "license": "NOASSERTION",
+  "identity": "modelcontextprotocol/inspector",
+  "archived": false,
+  "pushed_at": "2026-11-27T09:36:58Z",
+  "default_branch": "main",
+  "description": "Deterministic testing tools for MCP servers",
+  "tree_truncated": false,
+  "skill_paths": [
+    ".claude/skills/board-ops/SKILL.md",
+    ".claude/skills/issue-create/SKILL.md",
+    ".claude/skills/issue-triage/SKILL.md",
+    ".claude/skills/local-dev/SKILL.md",
+    ".claude/skills/pr-flow/SKILL.md",
+    ".claude/skills/pre-push-gate/SKILL.md",
+    ".claude/skills/project-structure/SKILL.md",
+    ".claude/skills/release/SKILL.md",
+    ".claude/skills/security-advisory/SKILL.md",
+    ".claude/skills/test-servers/SKILL.md",
+    ".claude/skills/testing/SKILL.md",
+    "skills/mcpdo/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

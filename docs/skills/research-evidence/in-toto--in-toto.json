@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/in-toto/in-toto",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "e352b43ad7cb8915d84c36d791aa61346152a0a3",
+  "license": "NOASSERTION",
+  "identity": "in-toto/in-toto",
+  "archived": false,
+  "pushed_at": "2026-08-27T21:33:28Z",
+  "default_branch": "develop",
+  "description": "in-toto is a framework to protect supply chain integrity.",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

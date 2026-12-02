@@ -1,0 +1,25 @@
+{
+  "candidate_url": "https://github.com/davideimola/appsec-skills",
+  "kind": "skill",
+  "classification": "REDUNDANT",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "26027d0af0dedf6f7716d852e1464783005ad721",
+  "license": "MIT",
+  "identity": "davideimola/appsec-skills",
+  "archived": false,
+  "pushed_at": "2026-11-25T04:35:01Z",
+  "default_branch": "main",
+  "description": null,
+  "tree_truncated": false,
+  "skill_paths": [
+    "skills/appsec-audit/SKILL.md",
+    "skills/appsec-ci/SKILL.md",
+    "skills/appsec-prove/SKILL.md",
+    "skills/appsec-setup/SKILL.md"
+  ],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Pending content comparison; not activated"
+}

@@ -1,0 +1,22 @@
+{
+  "candidate_url": "https://github.com/google/osv-scanner",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "e054e72fd1fba8f52ca08f4461dc5a5b4a371435",
+  "license": "Apache-2.0",
+  "identity": "google/osv-scanner",
+  "archived": false,
+  "pushed_at": "2026-11-28T20:56:56Z",
+  "default_branch": "main",
+  "description": "Vulnerability scanner written in Go which uses the data provided by https://osv.dev",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE",
+    "internal/scalibrextract/filesystem/vendored/testdata/thirdparty/zlib/LICENSE",
+    "internal/thirdparty/ar/COPYING"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

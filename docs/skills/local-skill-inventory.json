@@ -1,0 +1,4617 @@
+{
+  "root": "D:\\Project\\Skills",
+  "git_repositories": [],
+  "skill_count": 31,
+  "file_count": 2185,
+  "skipped_links": [],
+  "skills": [
+    {
+      "name": "animate",
+      "source_path": "D:\\Project\\Skills\\animate\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "animate",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Build an animation from scratch, making the decisions in the order that determines whether it feels right \u2014 should it animate at all, what purpose, which tool, which properties, which curve and duration, how it interrupts, how it exits. Writes the implementation. Use when asked to animate something, add motion, make a component feel alive, or build a transition. For critiquing existing motion use review-animations; for auditing a whole codebase use improve-animations.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "350e0f0d0f8b0d62b78959909d1d8d4ac8a0d69e5d9617fc24c54956cb0f6f2d",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "RECIPES.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate-expo",
+        "design",
+        "find-animation-opportunities",
+        "gestures",
+        "improve-animations",
+        "pick-ui-library",
+        "review-animations",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "animate-expo",
+      "source_path": "D:\\Project\\Skills\\animate-expo\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "animate-expo",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right \u2014 should it animate, which thread it runs on, which properties, spring or timing, how the gesture hands off, how it degrades. Writes the implementation with Reanimated, Gesture Handler, Expo Router and expo-haptics. Use when animating anything in an Expo app, adding gestures, sheets, screen transitions, press feedback or haptics, or fixing motion that stutters on device. For web animation use `animate`.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "7a3dd553e23e15959ce8b3ec8cd4c1605c0d2e576c3a484a13b989e0700a48dc",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "node",
+        "npm",
+        "npx"
+      ],
+      "supporting_files": [
+        "RECIPES.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "gestures"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "RECIPES.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "animation-performance",
+      "source_path": "D:\\Project\\Skills\\animation-performance\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "animation-performance",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Keep web animations inside the frame budget \u2014 animate composite-only properties, keep motion off the main thread when the page is busy, and find the cause when an animation drops frames. Covers the layout/paint/composite pipeline, cheaper property swaps, CSS vs WAAPI vs requestAnimationFrame, Motion's hardware-accelerated path, React re-rendering per frame, inherited CSS variable recalculation, blur cost, and when `will-change` actually helps. Use when an animation is janky, choppy, stutters, or drops frames; when choosing which property to animate; when deciding between CSS and JS animation on performance grounds; or when reaching for `will-change` or GPU layers. For choosing easing, duration, or whether to animate at all use animate; for reviewing motion as a whole use review-animations.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "071c9d9473870315b6fc3c0a9c769cb63979b62fd6e67bb8f7a2111b3385ce5c",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "animate-expo",
+        "design",
+        "gestures",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "animation-vocabulary",
+      "source_path": "D:\\Project\\Skills\\animation-vocabulary\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "animation-vocabulary",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Reverse-lookup glossary that turns a vague description of a web animation or motion effect into its exact term (\"the bouncy thing when a popover opens\" \u2192 Pop in; \"the iOS rubber-band scroll\" \u2192 Rubber-banding). Use when the user asks \"what's it called when\u2026\", or describes a motion effect without knowing its name and wants the right word to prompt an AI or designer with. For naming an effect, not designing or building one.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "bd473dae686e85f6f82799aa7ef2aa11d357ddf3625de000fd8f28ea747562a4",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "apple-design",
+      "source_path": "D:\\Project\\Skills\\apple-design\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "apple-design",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Apple's approach to interface design and fluid, physical motion, translated for the web. Use when building or reviewing gesture-driven UI, spring animations, drag/swipe/sheet interactions, momentum and interruptible transitions, translucent materials and depth, typography (optical sizing, tracking, leading), reduced-motion, or the design foundations (feedback, spatial consistency, restraint) behind Apple-style interfaces.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "bcab965ec01d05101b817714f8ccaf68632d1697b822f65718e811119a77c049",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "gestures",
+        "prototype",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "ask-sonner",
+      "source_path": "D:\\Project\\Skills\\ask-sonner\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "ask-sonner",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Guide to Sonner, the React toast library \u2014 install and wire up the Toaster, pick the right toast() call, promise and loading toasts, updating, dismissing and persisting toasts, styling, theming and icons, positioning and multiple toasters. Use when working with Sonner or troubleshooting it \u2014 toasts that don't appear, appear twice, lose their styles, ignore Tailwind classes, sit behind a modal, or don't follow dark mode.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "bc59ef252d11095cb7722be0ed6c0b882dcd4ae06cd64b3842709a89ab868c1a",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "API.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design",
+        "design-system"
+      ],
+      "security_concerns": [
+        "External publication capabilities"
+      ],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "awesome-design-md",
+      "source_path": "D:\\Project\\Skills\\awesome-design-md\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "awesome-design-md",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Curated collection of 84+ production DESIGN.md specifications from iconic developer-focused and consumer brands (Stripe, Linear, Apple, Vercel, Supabase, Airbnb, Figma, Raycast, Resend, PostHog, etc.). Use when styling, designing, or revamping an interface to match a specific brand's aesthetic, or when creating a cohesive DESIGN.md design system with real tokens, color palettes, typography scales, layout rules, and components.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "e1a3b273ea9c8c6af63f9c6d8da809dd752e3a0209486c42e7afb5ae4af186ea",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "README.md",
+        "design-md\\1win\\DESIGN.md",
+        "design-md\\1win\\README.md",
+        "design-md\\airbnb\\DESIGN.md",
+        "design-md\\airbnb\\README.md",
+        "design-md\\airtable\\DESIGN.md",
+        "design-md\\airtable\\README.md",
+        "design-md\\aljazeera\\DESIGN.md",
+        "design-md\\aljazeera\\README.md",
+        "design-md\\apple\\DESIGN.md",
+        "design-md\\apple\\README.md",
+        "design-md\\binance\\DESIGN.md",
+        "design-md\\binance\\README.md",
+        "design-md\\bmw\\DESIGN.md",
+        "design-md\\bmw\\README.md",
+        "design-md\\bmw-m\\DESIGN.md",
+        "design-md\\bmw-m\\README.md",
+        "design-md\\bugatti\\DESIGN.md",
+        "design-md\\bugatti\\README.md",
+        "design-md\\cal\\DESIGN.md",
+        "design-md\\cal\\README.md",
+        "design-md\\claude\\DESIGN.md",
+        "design-md\\claude\\README.md",
+        "design-md\\clay\\DESIGN.md",
+        "design-md\\clay\\README.md",
+        "design-md\\clickhouse\\DESIGN.md",
+        "design-md\\clickhouse\\README.md",
+        "design-md\\cohere\\DESIGN.md",
+        "design-md\\cohere\\README.md",
+        "design-md\\coinbase\\DESIGN.md",
+        "design-md\\coinbase\\README.md",
+        "design-md\\composio\\DESIGN.md",
+        "design-md\\composio\\README.md",
+        "design-md\\cursor\\DESIGN.md",
+        "design-md\\cursor\\README.md",
+        "design-md\\dell-1996\\DESIGN.md",
+        "design-md\\dell-1996\\README.md",
+        "design-md\\dji\\DESIGN.md",
+        "design-md\\dji\\README.md",
+        "design-md\\elevenlabs\\DESIGN.md",
+        "design-md\\elevenlabs\\README.md",
+        "design-md\\expo\\DESIGN.md",
+        "design-md\\expo\\README.md",
+        "design-md\\ferrari\\DESIGN.md",
+        "design-md\\ferrari\\README.md",
+        "design-md\\figma\\DESIGN.md",
+        "design-md\\figma\\README.md",
+        "design-md\\framer\\DESIGN.md",
+        "design-md\\framer\\README.md",
+        "design-md\\hashicorp\\DESIGN.md",
+        "design-md\\hashicorp\\README.md",
+        "design-md\\hp\\DESIGN.md",
+        "design-md\\hp\\README.md",
+        "design-md\\ibm\\DESIGN.md",
+        "design-md\\ibm\\README.md",
+        "design-md\\intercom\\DESIGN.md",
+        "design-md\\intercom\\README.md",
+        "design-md\\jobright\\DESIGN.md",
+        "design-md\\jobright\\README.md",
+        "design-md\\kraken\\DESIGN.md",
+        "design-md\\kraken\\README.md",
+        "design-md\\lamborghini\\DESIGN.md",
+        "design-md\\lamborghini\\README.md",
+        "design-md\\linear.app\\DESIGN.md",
+        "design-md\\linear.app\\README.md",
+        "design-md\\lovable\\DESIGN.md",
+        "design-md\\lovable\\README.md",
+        "design-md\\mastercard\\DESIGN.md",
+        "design-md\\mastercard\\README.md",
+        "design-md\\mercury\\DESIGN.md",
+        "design-md\\mercury\\README.md",
+        "design-md\\meta\\DESIGN.md",
+        "design-md\\meta\\README.md",
+        "design-md\\minimax\\DESIGN.md",
+        "design-md\\minimax\\README.md",
+        "design-md\\mintlify\\DESIGN.md",
+        "design-md\\mintlify\\README.md",
+        "design-md\\miro\\DESIGN.md",
+        "design-md\\miro\\README.md",
+        "design-md\\mistral.ai\\DESIGN.md",
+        "design-md\\mistral.ai\\README.md",
+        "design-md\\mongodb\\DESIGN.md",
+        "design-md\\mongodb\\README.md",
+        "design-md\\mydealz\\DESIGN.md",
+        "design-md\\mydealz\\README.md",
+        "design-md\\nerdwallet\\DESIGN.md",
+        "design-md\\nerdwallet\\README.md",
+        "design-md\\nike\\DESIGN.md",
+        "design-md\\nike\\README.md",
+        "design-md\\nintendo-2001\\DESIGN.md",
+        "design-md\\nintendo-2001\\README.md",
+        "design-md\\notion\\DESIGN.md",
+        "design-md\\notion\\README.md",
+        "design-md\\nvidia\\DESIGN.md",
+        "design-md\\nvidia\\README.md",
+        "design-md\\ollama\\DESIGN.md",
+        "design-md\\ollama\\README.md",
+        "design-md\\opencode.ai\\DESIGN.md",
+        "design-md\\opencode.ai\\README.md",
+        "design-md\\oracle\\DESIGN.md",
+        "design-md\\oracle\\README.md",
+        "design-md\\oura\\DESIGN.md",
+        "design-md\\oura\\README.md",
+        "design-md\\pinterest\\DESIGN.md",
+        "design-md\\pinterest\\README.md",
+        "design-md\\playstation\\DESIGN.md",
+        "design-md\\playstation\\README.md",
+        "design-md\\posthog\\DESIGN.md",
+        "design-md\\posthog\\README.md",
+        "design-md\\raycast\\DESIGN.md",
+        "design-md\\raycast\\README.md",
+        "design-md\\renault\\DESIGN.md",
+        "design-md\\renault\\README.md",
+        "design-md\\replicate\\DESIGN.md",
+        "design-md\\replicate\\README.md",
+        "design-md\\resend\\DESIGN.md",
+        "design-md\\resend\\README.md",
+        "design-md\\revolut\\DESIGN.md",
+        "design-md\\revolut\\README.md",
+        "design-md\\runwayml\\DESIGN.md",
+        "design-md\\runwayml\\README.md",
+        "design-md\\sanity\\DESIGN.md",
+        "design-md\\sanity\\README.md",
+        "design-md\\sap\\DESIGN.md",
+        "design-md\\sap\\README.md",
+        "design-md\\sentry\\DESIGN.md",
+        "design-md\\sentry\\README.md",
+        "design-md\\shopify\\DESIGN.md",
+        "design-md\\shopify\\README.md",
+        "design-md\\slack\\DESIGN.md",
+        "design-md\\spacex\\DESIGN.md",
+        "design-md\\spacex\\README.md",
+        "design-md\\spotify\\DESIGN.md",
+        "design-md\\spotify\\README.md",
+        "design-md\\starbucks\\DESIGN.md",
+        "design-md\\starbucks\\README.md",
+        "design-md\\stripe\\DESIGN.md",
+        "design-md\\stripe\\README.md",
+        "design-md\\supabase\\DESIGN.md",
+        "design-md\\supabase\\README.md",
+        "design-md\\superhuman\\DESIGN.md",
+        "design-md\\superhuman\\README.md",
+        "design-md\\tesla\\DESIGN.md",
+        "design-md\\tesla\\README.md",
+        "design-md\\theverge\\DESIGN.md",
+        "design-md\\theverge\\README.md",
+        "design-md\\together.ai\\DESIGN.md",
+        "design-md\\together.ai\\README.md",
+        "design-md\\uber\\DESIGN.md",
+        "design-md\\uber\\README.md",
+        "design-md\\vercel\\DESIGN.md",
+        "design-md\\vercel\\README.md",
+        "design-md\\vodafone\\DESIGN.md",
+        "design-md\\vodafone\\README.md",
+        "design-md\\voltagent\\DESIGN.md",
+        "design-md\\voltagent\\README.md",
+        "design-md\\warp\\DESIGN.md",
+        "design-md\\warp\\README.md",
+        "design-md\\webflow\\DESIGN.md",
+        "design-md\\webflow\\README.md",
+        "design-md\\wired\\DESIGN.md",
+        "design-md\\wired\\README.md",
+        "design-md\\wise\\DESIGN.md",
+        "design-md\\wise\\README.md",
+        "design-md\\x.ai\\DESIGN.md",
+        "design-md\\x.ai\\README.md",
+        "design-md\\zapier\\DESIGN.md",
+        "design-md\\zapier\\README.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\1win\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\airbnb\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\airtable\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\airtable\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\aljazeera\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\apple\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\binance\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\binance\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\bmw\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\bmw\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\bmw-m\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\bmw-m\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\bugatti\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\cal\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\claude\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\claude\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\clay\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\clickhouse\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\cohere\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\coinbase\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\coinbase\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\composio\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\composio\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\cursor\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\cursor\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\dell-1996\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\dji\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\elevenlabs\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\elevenlabs\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\expo\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\expo\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\ferrari\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\ferrari\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\figma\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\framer\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\hashicorp\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\hp\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\ibm\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\intercom\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\jobright\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\kraken\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\lamborghini\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\lamborghini\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\linear.app\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\lovable\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mastercard\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\mastercard\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mercury\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\meta\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\minimax\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mintlify\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\miro\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mistral.ai\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mongodb\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\mydealz\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\nerdwallet\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\nike\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\nintendo-2001\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\notion\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\nvidia\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\ollama\\DESIGN.md",
+          "flags": [
+            "download/execution pattern",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\ollama\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\opencode.ai\\DESIGN.md",
+          "flags": [
+            "download/execution pattern",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\opencode.ai\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\oracle\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\oura\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\pinterest\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\playstation\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\posthog\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\raycast\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\renault\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\replicate\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\resend\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\revolut\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\runwayml\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\sanity\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\sap\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\sentry\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\shopify\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\spacex\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\spotify\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\spotify\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\starbucks\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\starbucks\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\stripe\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\supabase\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\superhuman\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\tesla\\DESIGN.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "design-md\\tesla\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\theverge\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\together.ai\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\uber\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\vercel\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\vodafone\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\voltagent\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\warp\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\webflow\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\wired\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\wise\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\x.ai\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "design-md\\zapier\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "banner-design",
+      "source_path": "D:\\Project\\Skills\\banner-design\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "banner-design",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Design banners for social media, ads, website heroes, creative assets, and print. Multiple art direction options with optional generated or supplied visuals. Actions: design, create, generate banner. Platforms: Facebook, Twitter/X, LinkedIn, YouTube, Instagram, Google Display, website hero, print. Styles: minimalist, gradient, bold typography, photo-based, illustrated, geometric, retro, glassmorphism, 3D, neon, duotone, editorial, collage.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "7dcd32451ad9d68e79d5bd8ac5124c34e296c91ffccff8513ed4f084f97cfede",
+      "license": "MIT",
+      "required_tools": [],
+      "supporting_files": [
+        "references\\banner-sizes-and-styles.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "brand",
+      "source_path": "D:\\Project\\Skills\\brand\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "brand",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Brand voice, visual identity, messaging frameworks, asset management, brand consistency. Activate for branded content, tone of voice, marketing assets, brand compliance, style guides.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "84da888d23301534e5fdd3ae27a51323bfb75a446df13f0f242934c03eb0046a",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "node"
+      ],
+      "supporting_files": [
+        "references\\approval-checklist.md",
+        "references\\asset-organization.md",
+        "references\\brand-guideline-template.md",
+        "references\\color-palette-management.md",
+        "references\\consistency-checklist.md",
+        "references\\logo-usage-rules.md",
+        "references\\messaging-framework.md",
+        "references\\typography-specifications.md",
+        "references\\update.md",
+        "references\\visual-identity.md",
+        "references\\voice-framework.md",
+        "scripts\\extract-colors.cjs",
+        "scripts\\inject-brand-context.cjs",
+        "scripts\\sync-brand-to-tokens.cjs",
+        "scripts\\validate-asset.cjs",
+        "scripts\\tests\\test_sync_brand_to_tokens.py",
+        "templates\\brand-guidelines-starter.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\color-palette-management.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\typography-specifications.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_sync_brand_to_tokens.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "templates\\brand-guidelines-starter.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "break-ui",
+      "source_path": "D:\\Project\\Skills\\break-ui\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "break-ui",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Try to break a piece of UI by feeding it worst-case data \u2014 long names, unbreakable emails, one-letter names, missing fields, huge counts, zero items, long labels, non-Latin text, emoji, extreme numbers \u2014 then render it behind a \"Demo data / Worst case\" toggle and report everything that broke, with the fix for each. Use when the user asks to stress-test, break, or find edge cases in a component or screen, or to \"try the worst case\". For visual design critique use emil-design-eng; for motion use review-animations.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "c162e1a2f0ce720cc774b336089c7c4af01bb141bdca8dd7491b8727193ad11c",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "CATALOG.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design",
+        "emil-design-eng",
+        "prototype",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Optional adversarial UI/browser testing; not Go or MCP conformance",
+      "recommended_activation_status": "P2",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "CATALOG.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choreograph",
+      "source_path": "D:\\Project\\Skills\\choreograph\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "choreograph",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Coordinate several elements that animate together \u2014 decide what moves, in what order, how much they overlap, and what stays still \u2014 so a group reads as one intentional motion instead of a pile of separate animations. Use when building or fixing a staggered list, a hero entrance, a view swap inside a container, a multi-step flow, an element leaving while its siblings close the gap, a morph between rich states, or any interaction with several moving parts (icon + background + lines, panel + content, items flying into a target). Triggers on \u2014 stagger, staggerChildren, delayChildren, animation-delay, sequence, sequencing, orchestration, choreography, cascade, wave, timeline, \"one after another\", \"at the same time\", crossfade, popLayout, mode=\"wait\", AnimatePresence mode, hero entrance, list entrance, multi-step, step transition, morph, useAnimate, Promise.all animations, \"feels mechanical\", \"feels robotic\", \"too much going on\", \"feels slow to open\".",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "5de3f7d0fbdb411fb64027b3865fe2251b11c86ea2bd7a95549ecdeea70f2b09",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "RECIPES.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "find-animation-opportunities",
+        "remove-animations",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "design",
+      "source_path": "D:\\Project\\Skills\\design\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "design",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Comprehensive design skill: brand identity, design tokens, UI styling, logo generation (55 styles, Gemini, Atlas Cloud, or MuAPI AI), corporate identity program (50 deliverables, CIP mockups), HTML presentations (Chart.js), banner design (22 styles, social/ads/web/print), icon design (15 styles, SVG, Gemini 3.1 Pro), social photos (HTML\u2192screenshot, multi-platform). Actions: design logo, create CIP, generate mockups, build slides, design banner, generate icon, create social photos, social media images, brand identity, design system. Platforms: Facebook, Twitter, LinkedIn, YouTube, Instagram, Pinterest, TikTok, Threads, Google Ads.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "e6f0efb2e62479082d941a183b5e2c6afb16eef272df1dbb69eee8c503ed2034",
+      "license": "MIT",
+      "required_tools": [
+        "python",
+        "python3"
+      ],
+      "supporting_files": [
+        "data\\cip\\deliverables.csv",
+        "data\\cip\\industries.csv",
+        "data\\cip\\mockup-contexts.csv",
+        "data\\cip\\styles.csv",
+        "data\\icon\\styles.csv",
+        "data\\logo\\colors.csv",
+        "data\\logo\\industries.csv",
+        "data\\logo\\styles.csv",
+        "references\\banner-sizes-and-styles.md",
+        "references\\cip-deliverable-guide.md",
+        "references\\cip-design.md",
+        "references\\cip-prompt-engineering.md",
+        "references\\cip-style-guide.md",
+        "references\\design-routing.md",
+        "references\\icon-design.md",
+        "references\\logo-color-psychology.md",
+        "references\\logo-design.md",
+        "references\\logo-prompt-engineering.md",
+        "references\\logo-style-guide.md",
+        "references\\slides-copywriting-formulas.md",
+        "references\\slides-create.md",
+        "references\\slides-html-template.md",
+        "references\\slides-layout-patterns.md",
+        "references\\slides-strategies.md",
+        "references\\slides.md",
+        "references\\social-photos-design.md",
+        "scripts\\cip\\core.py",
+        "scripts\\cip\\generate.py",
+        "scripts\\cip\\render-html.py",
+        "scripts\\cip\\search.py",
+        "scripts\\icon\\generate.py",
+        "scripts\\logo\\core.py",
+        "scripts\\logo\\generate.py",
+        "scripts\\logo\\search.py",
+        "scripts\\logo\\tests\\test_generate.py",
+        "scripts\\tests\\test_cip_generate.py",
+        "scripts\\tests\\test_icon_generate.py"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design-system",
+        "slides",
+        "ui-styling",
+        "ui-ux-pro-max"
+      ],
+      "security_concerns": [
+        "Dependency installation instructions",
+        "Credential or browser-state handling",
+        "External publication capabilities"
+      ],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\cip-design.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "references\\icon-design.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "references\\logo-design.md",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\slides-html-template.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\social-photos-design.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\cip\\generate.py",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "scripts\\icon\\generate.py",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "scripts\\logo\\generate.py",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\logo\\tests\\test_generate.py",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_cip_generate.py",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_icon_generate.py",
+          "flags": [
+            "credential-related text"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "design-system",
+      "source_path": "D:\\Project\\Skills\\design-system\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "design-system",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Token architecture, component specifications, and slide generation. Three-layer tokens (primitive\u2192semantic\u2192component), CSS variables, spacing/typography scales, component specs, strategic slide creation. Use for design tokens, systematic design, brand-compliant presentations.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "b335d0e957a8241c28e5c2a6c3341fbedd6252a0f5356ccbb52e1ec84db3a00d",
+      "license": "MIT",
+      "required_tools": [
+        "node",
+        "npm",
+        "python"
+      ],
+      "supporting_files": [
+        "data\\slide-backgrounds.csv",
+        "data\\slide-charts.csv",
+        "data\\slide-color-logic.csv",
+        "data\\slide-copy.csv",
+        "data\\slide-layout-logic.csv",
+        "data\\slide-layouts.csv",
+        "data\\slide-strategies.csv",
+        "data\\slide-typography.csv",
+        "references\\component-specs.md",
+        "references\\component-tokens.md",
+        "references\\primitive-tokens.md",
+        "references\\semantic-tokens.md",
+        "references\\states-and-variants.md",
+        "references\\tailwind-integration.md",
+        "references\\token-architecture.md",
+        "scripts\\embed-tokens.cjs",
+        "scripts\\fetch-background.py",
+        "scripts\\generate-slide.py",
+        "scripts\\generate-tokens.cjs",
+        "scripts\\html-token-validator.py",
+        "scripts\\search-slides.py",
+        "scripts\\slide-token-validator.py",
+        "scripts\\slide_search_core.py",
+        "scripts\\validate-tokens.cjs",
+        "scripts\\tests\\test_utf8_io.py",
+        "scripts\\tests\\test_validate_tokens.py",
+        "templates\\design-tokens-starter.json"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design",
+        "slides",
+        "ui-styling"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "scripts\\fetch-background.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\generate-slide.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "templates\\design-tokens-starter.json",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "emil-design-eng",
+      "source_path": "D:\\Project\\Skills\\emil-design-eng\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "emil-design-eng",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "This skill encodes Emil Kowalski's philosophy on UI polish, component design, animation decisions, and the invisible details that make software feel great.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "f66556037b4c416dd23a5176303f00337b945343cfa70fee1f4c774fa856c7a9",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "npm"
+      ],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "gestures"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "find-animation-opportunities",
+      "source_path": "D:\\Project\\Skills\\find-animation-opportunities\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "find-animation-opportunities",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Search a codebase or UI for places that don't animate but should, and reject everything that shouldn't. Read-only; it proposes motion with exact values, it does not implement it. Use when the user asks \"what could be animated here?\" or wants to \"make this feel more alive\". For fixing existing animations, use improve-animations or review-animations instead.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "59646cf5cde38dd146334ae791501d335d049a57c436c0eb8b895b68db96fb70",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "improve-animations",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "gestures",
+      "source_path": "D:\\Project\\Skills\\gestures\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "gestures",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture \u2014 drawers, sheets, swipe-to-dismiss toasts and cards, drag-to-reorder, pull-to-refresh, hold-to-confirm \u2014 or when a gesture feels laggy, disconnected from the finger, jumps on release, or can't be caught mid-animation. Triggers on \u2014 gesture, drag, draggable, swipe, swipe to dismiss, fling, momentum, velocity, drawer, sheet, bottom sheet, snap points, Vaul, dragConstraints, dragElastic, dragMomentum, onDragEnd, whileDrag, useMotionValue, rubber-band, overscroll, pull to refresh, hold to delete, press and hold, touch-action, dismiss threshold, \"doesn't follow my finger\", \"jumps when I let go\", \"can't grab it mid-animation\".",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "bca58c26ad03b499548f40f3271e861b6516941d746fbd2c70d9e02c62e09eb1",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "animation-performance",
+        "pick-ui-library",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "impeccable",
+      "source_path": "D:\\Project\\Skills\\impeccable\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "impeccable",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface: websites, landing pages, dashboards, product UI, components, forms, settings, onboarding, empty states, and native iOS or Android screens. Handles UX review, hierarchy, layout, typography, color, motion, UX copy, accessibility, responsive behavior, edge cases, and capturing or documenting design systems (DESIGN.md, tokens). Also for making bland UI bolder, loud UI quieter, or ambitious visual effects. Not for backend-only or non-UI tasks.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "b93158704d429a08091b6550f8ac3fb3f820a73fff33c6e42dcc92909523cd1e",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "agents\\impeccable_asset_producer.toml",
+        "agents\\impeccable_documenter.toml",
+        "agents\\impeccable_finish_reviewer.toml",
+        "agents\\impeccable_manual_edit_applier.toml",
+        "agents\\openai.yaml",
+        "reference\\adapt.md",
+        "reference\\adapt.native.md",
+        "reference\\android.md",
+        "reference\\animate.md",
+        "reference\\audit.md",
+        "reference\\audit.native.md",
+        "reference\\bolder.md",
+        "reference\\clarify.md",
+        "reference\\colorize.md",
+        "reference\\component-review.md",
+        "reference\\craft-floor.md",
+        "reference\\craft.md",
+        "reference\\critique.md",
+        "reference\\delight.md",
+        "reference\\distill.md",
+        "reference\\doctor.md",
+        "reference\\document.md",
+        "reference\\extract.md",
+        "reference\\generate.md",
+        "reference\\harden.md",
+        "reference\\hooks.md",
+        "reference\\init.md",
+        "reference\\ios.md",
+        "reference\\layout.md",
+        "reference\\live-setup.md",
+        "reference\\live.md",
+        "reference\\mode-operate.md",
+        "reference\\mode-persuade.md",
+        "reference\\mode-read.md",
+        "reference\\new-work.md",
+        "reference\\onboard.md",
+        "reference\\operate.md",
+        "reference\\optimize.md",
+        "reference\\overdrive.md",
+        "reference\\polish.md",
+        "reference\\quieter.md",
+        "reference\\region-map.md",
+        "reference\\routing.md",
+        "reference\\shape.md",
+        "reference\\typeset.md",
+        "reference\\visualize.md",
+        "reference\\degraded\\asset-producer.md",
+        "reference\\degraded\\documenter.md",
+        "reference\\degraded\\finish-reviewer.md",
+        "reference\\degraded\\manual-edit-applier.md",
+        "scripts\\command-metadata.json",
+        "scripts\\engine-checksums.txt",
+        "scripts\\impeccable",
+        "scripts\\impeccable.cmd",
+        "scripts\\live-browser-dom.js",
+        "scripts\\live-browser-ignores.js",
+        "scripts\\live-browser-session.js",
+        "scripts\\live-browser.js",
+        "scripts\\modern-screenshot.umd.js",
+        "scripts\\VERSION",
+        "scripts\\data\\font-index-failures.json",
+        "scripts\\data\\font-index.json"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design"
+      ],
+      "security_concerns": [
+        "Automatic execution hooks require separate review",
+        "Setup downloads/executes binary on first use; unreviewed execution dependency"
+      ],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "QUARANTINED",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "reference\\critique.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "reference\\document.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "reference\\generate.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "reference\\live-setup.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "reference\\live.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "reference\\routing.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\impeccable.cmd",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\live-browser.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\modern-screenshot.umd.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\data\\font-index.json",
+          "flags": [
+            "credential-related text"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "improve-animations",
+      "source_path": "D:\\Project\\Skills\\improve-animations\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "improve-animations",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit and self-contained implementation plans for other agents (or cheaper models) to execute. Read-only on source code \u2014 it plans improvements, it does not apply them. Use when the user asks to \"improve the animations\", \"audit the motion\", \"make this app feel better\", or wants a roadmap of animation fixes rather than a review of a single diff.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "4c57bd88188834434022b8ea0ea47f361963db5746198a7ce752eaef9ac221db",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "AUDIT.md",
+        "PLAN-TEMPLATE.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "gestures",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "AUDIT.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mobile-native",
+      "source_path": "D:\\Project\\Skills\\mobile-native\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "mobile-native",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Make a web app feel native on a phone \u2014 the small CSS and meta-tag fixes that separate \"a website in a browser\" from something that feels installed. Covers sticky hover states, tap highlight flashes, the 100vh bug, inputs that zoom the page, laggy taps, pull-to-refresh hijacking scroll, content under the notch, long-press selecting button text, carousels that scroll the wrong way, mismatched status bars, and the rule that you test on real hardware. Use when a web app is being built for or reviewed on mobile, when something \"works in Chrome but feels wrong on my phone\", when building a PWA, a bottom sheet, a carousel, a full-screen layout, or any touch interaction. For motion itself use animate; for React Native use animate-expo.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "0952ba031c849ba11dcefa4755f178457b9bca6a794e9bb6fc725aa1c1cc0dea",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "animate-expo",
+        "brand",
+        "design",
+        "review-animations",
+        "slides"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "pick-ui-library",
+      "source_path": "D:\\Project\\Skills\\pick-ui-library\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "pick-ui-library",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [
+        "https://github.com/benjitaylor/liveline",
+        "https://github.com/lukeed/clsx",
+        "https://github.com/pacocoursey/next-themes",
+        "https://github.com/pmndrs/leva",
+        "https://github.com/vercel/satori"
+      ],
+      "description": "Pick the right library for a given frontend task from a curated, opinionated list \u2014 numbers, OTP inputs, charts, command menus, virtualization, drag and drop, toasts, state, styling, and more. Only runs when explicitly invoked; it does not trigger on its own.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "6a3532136cf7f2a82dcfd8f7edd84787739749d8a9c1a8081534ee549d284de4",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "playwright-cli",
+      "source_path": "D:\\Project\\Skills\\playwright-cli\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "playwright-cli",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Automate browser interactions, test web pages and work with Playwright tests.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "b07a6cbe4e5b638046fe0b9df0e84783cb9899f0aed3db1eef915601c3260a64",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "gh",
+        "npm",
+        "npx",
+        "playwright-cli"
+      ],
+      "supporting_files": [
+        "references\\element-attributes.md",
+        "references\\playwright-tests.md",
+        "references\\pr-attachments.md",
+        "references\\request-mocking.md",
+        "references\\running-code.md",
+        "references\\session-management.md",
+        "references\\storage-state.md",
+        "references\\test-generation.md",
+        "references\\tracing.md",
+        "references\\video-recording.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design"
+      ],
+      "security_concerns": [
+        "Dependency installation instructions",
+        "Credential or browser-state handling",
+        "External publication capabilities",
+        "Destructive operations present"
+      ],
+      "relevance": "Optional adversarial UI/browser testing; not Go or MCP conformance",
+      "recommended_activation_status": "P2",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\pr-attachments.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\request-mocking.md",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\running-code.md",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\session-management.md",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\storage-state.md",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\test-generation.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\tracing.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\video-recording.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prototype",
+      "source_path": "D:\\Project\\Skills\\prototype\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "prototype",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Build multiple genuinely different versions of a UI piece you describe, rendered behind a visual picker so you can flip through them live and promote the one that feels right. Only runs when explicitly invoked; it does not trigger on its own.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "c7e70974979da914e45040a3ce31865fb94e7faef09c2cf188d19881a46eda42",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "PICKER.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design",
+        "improve-animations",
+        "pick-ui-library",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "remove-animations",
+      "source_path": "D:\\Project\\Skills\\remove-animations\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "remove-animations",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Find the animations an interface doesn't need and remove them \u2014 motion on keyboard actions, high-frequency surfaces, functional data, and decoration with no purpose \u2014 then clean up what they leave behind. Edits code, but only to subtract; it never adds or retunes motion. Use when the user says the app \"feels slow\", \"has too much animation\", \"feels over-animated\", wants to \"tone down the motion\", or asks what animations to remove. For finding places that should animate, use find-animation-opportunities; for fixing animations that should stay, use improve-animations or review-animations.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "2931a063aa02b80e1b40c5f20a9748af095e8cddb2c58b0fe3a47e71ea61c701",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "find-animation-opportunities",
+        "improve-animations",
+        "review-animations"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "review-animations",
+      "source_path": "D:\\Project\\Skills\\review-animations\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "review-animations",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Reviews animation and motion code against a high craft bar derived from Emil Kowalski's design engineering philosophy. Default to flagging; approval is earned.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "7daf5ce2a323ab8b1e846e3071d39732c1a32004341ca9ca6589d58757c978d2",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "STANDARDS.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "design",
+        "gestures"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "STANDARDS.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "slides",
+      "source_path": "D:\\Project\\Skills\\slides\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "slides",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Create strategic HTML presentations with Chart.js, design tokens, responsive layouts, copywriting formulas, and contextual slide strategies.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "067a0d4a796713e0d2345eee313e51b12a1cc8310800c61c33ba73657fe98cd8",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [
+        "references\\copywriting-formulas.md",
+        "references\\create.md",
+        "references\\html-template.md",
+        "references\\layout-patterns.md",
+        "references\\slide-strategies.md"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\html-template.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "taste-skill",
+      "source_path": "D:\\Project\\Skills\\taste-skill\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "taste-skill",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "tasteskill 2.5.1, the anti-slop frontend skill. Builds professional company websites at the level of figma.com and x.ai: plain copy in a voice of its own, one system, one section per screen, equal edges, real photographs and real product UI (licensed stand-in photographs when the client has none; a product render only when the brief asks for 3D), a hero entrance and one or two dealt moments on every page, shader effects and scenes only on tech, gaming and software pages, quiet micro-interactions, and a checker and finish gate that enforce it in a real browser. Use this whenever you build, design, redesign, restyle, polish or review a landing page, company, product, shop, cafe, hotel, studio, SaaS, AI, developer-tool or game site, as static HTML/CSS or inside an existing React, Next.js, Vue, Svelte, Astro or Tailwind project, or when the user says a page looks generic, templated or \"AI-made\".",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "994d73f6ea1638595bfd27bdc883602828fe46891f5d074aadd4ebf90e856a54",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "node"
+      ],
+      "supporting_files": [
+        "assets\\starter.html",
+        "assets\\system.css",
+        "assets\\system.js",
+        "assets\\backgrounds\\backgrounds.css",
+        "assets\\backgrounds\\backgrounds.js",
+        "assets\\backgrounds\\check.html",
+        "assets\\backgrounds\\check.mjs",
+        "assets\\backgrounds\\demo.html",
+        "assets\\backgrounds\\index.json",
+        "assets\\backgrounds\\pick.mjs",
+        "assets\\components\\base.css",
+        "assets\\components\\index.html",
+        "assets\\components\\shared.js",
+        "assets\\components\\_lab.html",
+        "assets\\components\\fx-avatar\\component.css",
+        "assets\\components\\fx-avatar\\component.html",
+        "assets\\components\\fx-avatar\\component.js",
+        "assets\\components\\fx-avatar\\meta.json",
+        "assets\\components\\fx-band\\component.css",
+        "assets\\components\\fx-band\\component.html",
+        "assets\\components\\fx-band\\component.js",
+        "assets\\components\\fx-band\\meta.json",
+        "assets\\components\\fx-bars\\component.css",
+        "assets\\components\\fx-bars\\component.html",
+        "assets\\components\\fx-bars\\component.js",
+        "assets\\components\\fx-bars\\meta.json",
+        "assets\\components\\fx-button\\component.css",
+        "assets\\components\\fx-button\\component.html",
+        "assets\\components\\fx-button\\component.js",
+        "assets\\components\\fx-button\\meta.json",
+        "assets\\components\\fx-chart\\component.css",
+        "assets\\components\\fx-chart\\component.html",
+        "assets\\components\\fx-chart\\component.js",
+        "assets\\components\\fx-chart\\meta.json",
+        "assets\\components\\fx-dither-object\\component.css",
+        "assets\\components\\fx-dither-object\\component.html",
+        "assets\\components\\fx-dither-object\\component.js",
+        "assets\\components\\fx-dither-object\\meta.json",
+        "assets\\components\\fx-feature-card\\component.css",
+        "assets\\components\\fx-feature-card\\component.html",
+        "assets\\components\\fx-feature-card\\component.js",
+        "assets\\components\\fx-feature-card\\meta.json",
+        "assets\\components\\fx-globe\\component.css",
+        "assets\\components\\fx-globe\\component.html",
+        "assets\\components\\fx-globe\\component.js",
+        "assets\\components\\fx-globe\\meta.json",
+        "assets\\components\\fx-headline\\component.css",
+        "assets\\components\\fx-headline\\component.html",
+        "assets\\components\\fx-headline\\component.js",
+        "assets\\components\\fx-headline\\meta.json",
+        "assets\\components\\fx-icon-tiles\\component.css",
+        "assets\\components\\fx-icon-tiles\\component.html",
+        "assets\\components\\fx-icon-tiles\\component.js",
+        "assets\\components\\fx-icon-tiles\\meta.json",
+        "assets\\components\\fx-logos\\component.css",
+        "assets\\components\\fx-logos\\component.html",
+        "assets\\components\\fx-logos\\component.js",
+        "assets\\components\\fx-logos\\meta.json",
+        "assets\\components\\fx-map\\bake.mjs",
+        "assets\\components\\fx-map\\component.css",
+        "assets\\components\\fx-map\\component.html",
+        "assets\\components\\fx-map\\component.js",
+        "assets\\components\\fx-map\\meta.json",
+        "assets\\components\\fx-map\\sample-map.json",
+        "assets\\components\\fx-photo\\component.css",
+        "assets\\components\\fx-photo\\component.html",
+        "assets\\components\\fx-photo\\component.js",
+        "assets\\components\\fx-photo\\meeting-room.jpg",
+        "assets\\components\\fx-photo\\meta.json",
+        "assets\\components\\fx-pricing\\component.css",
+        "assets\\components\\fx-pricing\\component.html",
+        "assets\\components\\fx-pricing\\component.js",
+        "assets\\components\\fx-pricing\\meta.json",
+        "assets\\components\\fx-progress\\component.css",
+        "assets\\components\\fx-progress\\component.html",
+        "assets\\components\\fx-progress\\component.js",
+        "assets\\components\\fx-progress\\meta.json",
+        "assets\\components\\fx-prompt\\component.css",
+        "assets\\components\\fx-prompt\\component.html",
+        "assets\\components\\fx-prompt\\component.js",
+        "assets\\components\\fx-prompt\\meta.json",
+        "assets\\components\\fx-search\\component.css",
+        "assets\\components\\fx-search\\component.html",
+        "assets\\components\\fx-search\\component.js",
+        "assets\\components\\fx-search\\meta.json",
+        "assets\\components\\fx-spotlight\\component.css",
+        "assets\\components\\fx-spotlight\\component.html",
+        "assets\\components\\fx-spotlight\\component.js",
+        "assets\\components\\fx-spotlight\\meta.json",
+        "assets\\components\\fx-stat\\component.css",
+        "assets\\components\\fx-stat\\component.html",
+        "assets\\components\\fx-stat\\component.js",
+        "assets\\components\\fx-stat\\meta.json",
+        "assets\\components\\fx-tabs\\component.css",
+        "assets\\components\\fx-tabs\\component.html",
+        "assets\\components\\fx-tabs\\component.js",
+        "assets\\components\\fx-tabs\\meta.json",
+        "assets\\diagrams\\demo.html",
+        "assets\\diagrams\\diagram.css",
+        "assets\\diagrams\\diagram.js",
+        "assets\\diagrams\\lab.html",
+        "assets\\diagrams\\mount.js",
+        "assets\\diagrams\\presets.json",
+        "assets\\effects\\fx.js",
+        "assets\\effects\\gallery.html",
+        "assets\\effects\\index.json",
+        "assets\\effects\\lab.html",
+        "assets\\effects\\pick.js",
+        "assets\\effects\\README.md",
+        "assets\\effects\\ascii-shade\\effect.js",
+        "assets\\effects\\ascii-shade\\meta.json",
+        "assets\\effects\\aurora-curtains\\effect.js",
+        "assets\\effects\\aurora-curtains\\meta.json",
+        "assets\\effects\\bayer-dither\\effect.js",
+        "assets\\effects\\bayer-dither\\meta.json",
+        "assets\\effects\\caustics\\effect.js",
+        "assets\\effects\\caustics\\meta.json",
+        "assets\\effects\\contour-lines\\effect.js",
+        "assets\\effects\\contour-lines\\meta.json",
+        "assets\\effects\\dot-terrain\\effect.js",
+        "assets\\effects\\dot-terrain\\meta.json",
+        "assets\\effects\\dotted-globe\\effect.js",
+        "assets\\effects\\dotted-globe\\meta.json",
+        "assets\\effects\\duotone-grade\\effect.js",
+        "assets\\effects\\duotone-grade\\meta.json",
+        "assets\\effects\\edge-glow\\effect.js",
+        "assets\\effects\\edge-glow\\meta.json",
+        "assets\\effects\\film-light-leak\\effect.js",
+        "assets\\effects\\film-light-leak\\meta.json",
+        "assets\\effects\\fluted-glass\\effect.js",
+        "assets\\effects\\fluted-glass\\meta.json",
+        "assets\\effects\\god-rays\\effect.js",
+        "assets\\effects\\god-rays\\meta.json",
+        "assets\\effects\\gradient-mesh\\effect.js",
+        "assets\\effects\\gradient-mesh\\meta.json",
+        "assets\\effects\\grain-gradient\\effect.js",
+        "assets\\effects\\grain-gradient\\meta.json",
+        "assets\\effects\\grid-pulse\\effect.js",
+        "assets\\effects\\grid-pulse\\meta.json",
+        "assets\\effects\\halftone-screen\\effect.js",
+        "assets\\effects\\halftone-screen\\meta.json",
+        "assets\\effects\\line-engraving\\effect.js",
+        "assets\\effects\\line-engraving\\meta.json",
+        "assets\\effects\\orb-sphere\\effect.js",
+        "assets\\effects\\orb-sphere\\meta.json",
+        "assets\\effects\\painterly-landscape\\effect.js",
+        "assets\\effects\\painterly-landscape\\meta.json",
+        "assets\\effects\\prism-dispersion\\effect.js",
+        "assets\\effects\\prism-dispersion\\meta.json",
+        "assets\\effects\\ridgeline\\effect.js",
+        "assets\\effects\\ridgeline\\meta.json",
+        "assets\\effects\\ruled-grounds\\effect.js",
+        "assets\\effects\\ruled-grounds\\meta.json",
+        "assets\\effects\\silk-folds\\effect.js",
+        "assets\\effects\\silk-folds\\meta.json",
+        "assets\\effects\\soft-light-bars\\effect.js",
+        "assets\\effects\\soft-light-bars\\meta.json",
+        "assets\\effects\\spotlight-cone\\effect.js",
+        "assets\\effects\\spotlight-cone\\meta.json",
+        "assets\\icons\\demo.html",
+        "assets\\icons\\icon.css",
+        "assets\\icons\\index.json",
+        "assets\\icons\\demo\\adyen.svg",
+        "assets\\icons\\demo\\after-effects.svg",
+        "assets\\icons\\demo\\ai.svg",
+        "assets\\icons\\demo\\airbnb.svg",
+        "assets\\icons\\demo\\airbyte.svg",
+        "assets\\icons\\demo\\airflow.svg",
+        "assets\\icons\\demo\\airtable.svg",
+        "assets\\icons\\demo\\akamai.svg",
+        "assets\\icons\\demo\\algolia.svg",
+        "assets\\icons\\demo\\alpinejs.svg",
+        "assets\\icons\\demo\\amd.svg",
+        "assets\\icons\\demo\\amex.svg",
+        "assets\\icons\\demo\\amplitude.svg",
+        "assets\\icons\\demo\\android.svg",
+        "assets\\icons\\demo\\angular.svg",
+        "assets\\icons\\demo\\ansible.svg",
+        "assets\\icons\\demo\\anthropic.svg",
+        "assets\\icons\\demo\\app-store.svg",
+        "assets\\icons\\demo\\apple-pay.svg",
+        "assets\\icons\\demo\\apple.svg",
+        "assets\\icons\\demo\\arc.svg",
+        "assets\\icons\\demo\\archlinux.svg",
+        "assets\\icons\\demo\\arduino.svg",
+        "assets\\icons\\demo\\argo.svg",
+        "assets\\icons\\demo\\arm.svg",
+        "assets\\icons\\demo\\asana.svg",
+        "assets\\icons\\demo\\astro.svg",
+        "assets\\icons\\demo\\audio.svg",
+        "assets\\icons\\demo\\auth0.svg",
+        "assets\\icons\\demo\\aws.svg",
+        "assets\\icons\\demo\\azure.svg",
+        "assets\\icons\\demo\\babel.svg",
+        "assets\\icons\\demo\\basecamp.svg",
+        "assets\\icons\\demo\\baseten.svg",
+        "assets\\icons\\demo\\bash.svg",
+        "assets\\icons\\demo\\battle-net.svg",
+        "assets\\icons\\demo\\behance.svg",
+        "assets\\icons\\demo\\bitbucket.svg",
+        "assets\\icons\\demo\\bitcoin.svg",
+        "assets\\icons\\demo\\blender.svg",
+        "assets\\icons\\demo\\bluesky.svg",
+        "assets\\icons\\demo\\bootstrap.svg",
+        "assets\\icons\\demo\\box.svg",
+        "assets\\icons\\demo\\brave.svg",
+        "assets\\icons\\demo\\broadcom.svg",
+        "assets\\icons\\demo\\buildkite.svg",
+        "assets\\icons\\demo\\bun.svg",
+        "assets\\icons\\demo\\c-plusplus.svg",
+        "assets\\icons\\demo\\c-sharp.svg",
+        "assets\\icons\\demo\\calendly.svg",
+        "assets\\icons\\demo\\capacitorjs.svg",
+        "assets\\icons\\demo\\cardano.svg",
+        "assets\\icons\\demo\\cassandra.svg",
+        "assets\\icons\\demo\\cerebras.svg",
+        "assets\\icons\\demo\\cert.svg",
+        "assets\\icons\\demo\\chartjs.svg",
+        "assets\\icons\\demo\\chroma.svg",
+        "assets\\icons\\demo\\chrome.svg",
+        "assets\\icons\\demo\\circleci.svg",
+        "assets\\icons\\demo\\claude-code.svg",
+        "assets\\icons\\demo\\claude.svg",
+        "assets\\icons\\demo\\clerk.svg",
+        "assets\\icons\\demo\\clickup.svg",
+        "assets\\icons\\demo\\cline.svg",
+        "assets\\icons\\demo\\cloudflare-workers.svg",
+        "assets\\icons\\demo\\cloudflare.svg",
+        "assets\\icons\\demo\\coda.svg",
+        "assets\\icons\\demo\\codecademy.svg",
+        "assets\\icons\\demo\\codex.svg",
+        "assets\\icons\\demo\\cohere.svg",
+        "assets\\icons\\demo\\confluence.svg",
+        "assets\\icons\\demo\\consul.svg",
+        "assets\\icons\\demo\\contentful.svg",
+        "assets\\icons\\demo\\coreweave.svg",
+        "assets\\icons\\demo\\couchdb.svg",
+        "assets\\icons\\demo\\coursera.svg",
+        "assets\\icons\\demo\\crewai.svg",
+        "assets\\icons\\demo\\css.svg",
+        "assets\\icons\\demo\\curl.svg",
+        "assets\\icons\\demo\\curseforge.svg",
+        "assets\\icons\\demo\\cursor.svg",
+        "assets\\icons\\demo\\cypress.svg",
+        "assets\\icons\\demo\\d3.svg",
+        "assets\\icons\\demo\\dart.svg",
+        "assets\\icons\\demo\\dashlane.svg",
+        "assets\\icons\\demo\\databricks.svg",
+        "assets\\icons\\demo\\datadog.svg",
+        "assets\\icons\\demo\\datocms.svg",
+        "assets\\icons\\demo\\db.svg",
+        "assets\\icons\\demo\\dbt.svg",
+        "assets\\icons\\demo\\debian.svg",
+        "assets\\icons\\demo\\deepgram.svg",
+        "assets\\icons\\demo\\deepseek.svg",
+        "assets\\icons\\demo\\default.svg",
+        "assets\\icons\\demo\\deno.svg",
+        "assets\\icons\\demo\\dify.svg",
+        "assets\\icons\\demo\\digitalocean.svg",
+        "assets\\icons\\demo\\discord.svg",
+        "assets\\icons\\demo\\django.svg",
+        "assets\\icons\\demo\\docker.svg",
+        "assets\\icons\\demo\\docx.svg",
+        "assets\\icons\\demo\\dotnet.svg",
+        "assets\\icons\\demo\\dribbble.svg",
+        "assets\\icons\\demo\\drizzle-orm.svg",
+        "assets\\icons\\demo\\dropbox.svg",
+        "assets\\icons\\demo\\drupal.svg",
+        "assets\\icons\\demo\\dynatrace.svg",
+        "assets\\icons\\demo\\ea.svg",
+        "assets\\icons\\demo\\elasticsearch.svg",
+        "assets\\icons\\demo\\electron.svg",
+        "assets\\icons\\demo\\elevenlabs.svg",
+        "assets\\icons\\demo\\eml.svg",
+        "assets\\icons\\demo\\envoy.svg",
+        "assets\\icons\\demo\\epic-games.svg",
+        "assets\\icons\\demo\\epub.svg",
+        "assets\\icons\\demo\\esbuild.svg",
+        "assets\\icons\\demo\\eslint.svg",
+        "assets\\icons\\demo\\ethereum.svg",
+        "assets\\icons\\demo\\evernote.svg",
+        "assets\\icons\\demo\\expo.svg",
+        "assets\\icons\\demo\\express.svg",
+        "assets\\icons\\demo\\facebook.svg",
+        "assets\\icons\\demo\\fastapi.svg",
+        "assets\\icons\\demo\\fastify.svg",
+        "assets\\icons\\demo\\fastly.svg",
+        "assets\\icons\\demo\\fedora.svg",
+        "assets\\icons\\demo\\figma-file.svg",
+        "assets\\icons\\demo\\figma.svg",
+        "assets\\icons\\demo\\firebase.svg",
+        "assets\\icons\\demo\\firefox.svg",
+        "assets\\icons\\demo\\flask.svg",
+        "assets\\icons\\demo\\flutter.svg",
+        "assets\\icons\\demo\\fly.svg",
+        "assets\\icons\\demo\\font.svg",
+        "assets\\icons\\demo\\framer.svg",
+        "assets\\icons\\demo\\frontapp.svg",
+        "assets\\icons\\demo\\game-analytics.svg",
+        "assets\\icons\\demo\\gdoc.svg",
+        "assets\\icons\\demo\\gemini.svg",
+        "assets\\icons\\demo\\getyourguide.svg",
+        "assets\\icons\\demo\\ghost.svg",
+        "assets\\icons\\demo\\git.svg",
+        "assets\\icons\\demo\\github-actions.svg",
+        "assets\\icons\\demo\\github-copilot.svg",
+        "assets\\icons\\demo\\github.svg",
+        "assets\\icons\\demo\\gitlab.svg",
+        "assets\\icons\\demo\\gmail.svg",
+        "assets\\icons\\demo\\go.svg",
+        "assets\\icons\\demo\\godot.svg",
+        "assets\\icons\\demo\\gog.svg",
+        "assets\\icons\\demo\\google-ads.svg",
+        "assets\\icons\\demo\\google-analytics.svg",
+        "assets\\icons\\demo\\google-bard.svg",
+        "assets\\icons\\demo\\google-calendar.svg",
+        "assets\\icons\\demo\\google-chat.svg",
+        "assets\\icons\\demo\\google-chrome.svg",
+        "assets\\icons\\demo\\google-cloud.svg",
+        "assets\\icons\\demo\\google-docs.svg",
+        "assets\\icons\\demo\\google-drive.svg",
+        "assets\\icons\\demo\\google-forms.svg",
+        "assets\\icons\\demo\\google-keep.svg",
+        "assets\\icons\\demo\\google-maps.svg",
+        "assets\\icons\\demo\\google-meet.svg",
+        "assets\\icons\\demo\\google-pay.svg",
+        "assets\\icons\\demo\\google-photos.svg",
+        "assets\\icons\\demo\\google-play.svg",
+        "assets\\icons\\demo\\google-sheets.svg",
+        "assets\\icons\\demo\\google-slides.svg",
+        "assets\\icons\\demo\\google-tasks.svg",
+        "assets\\icons\\demo\\gradio.svg",
+        "assets\\icons\\demo\\grafana.svg",
+        "assets\\icons\\demo\\graphql.svg",
+        "assets\\icons\\demo\\grok.svg",
+        "assets\\icons\\demo\\groq.svg",
+        "assets\\icons\\demo\\grpc.svg",
+        "assets\\icons\\demo\\gsap.svg",
+        "assets\\icons\\demo\\gsheet.svg",
+        "assets\\icons\\demo\\gslides.svg",
+        "assets\\icons\\demo\\gusto.svg",
+        "assets\\icons\\demo\\hashicorp.svg",
+        "assets\\icons\\demo\\hashnode.svg",
+        "assets\\icons\\demo\\haskell.svg",
+        "assets\\icons\\demo\\heap.svg",
+        "assets\\icons\\demo\\helm.svg",
+        "assets\\icons\\demo\\helpscout.svg",
+        "assets\\icons\\demo\\heroku.svg",
+        "assets\\icons\\demo\\homebrew.svg",
+        "assets\\icons\\demo\\hono.svg",
+        "assets\\icons\\demo\\hotjar.svg",
+        "assets\\icons\\demo\\html.svg",
+        "assets\\icons\\demo\\htmx.svg",
+        "assets\\icons\\demo\\httpie.svg",
+        "assets\\icons\\demo\\hubspot.svg",
+        "assets\\icons\\demo\\hugging-face.svg",
+        "assets\\icons\\demo\\ibm.svg",
+        "assets\\icons\\demo\\icons-credits.json",
+        "assets\\icons\\demo\\illustrator.svg",
+        "assets\\icons\\demo\\image.svg",
+        "assets\\icons\\demo\\indesign.svg",
+        "assets\\icons\\demo\\influxdb.svg",
+        "assets\\icons\\demo\\insomnia.svg",
+        "assets\\icons\\demo\\instagram.svg",
+        "assets\\icons\\demo\\intel.svg",
+        "assets\\icons\\demo\\intellij-idea.svg",
+        "assets\\icons\\demo\\intercom.svg",
+        "assets\\icons\\demo\\invision.svg",
+        "assets\\icons\\demo\\ios.svg",
+        "assets\\icons\\demo\\itch-io.svg",
+        "assets\\icons\\demo\\java.svg",
+        "assets\\icons\\demo\\javascript.svg",
+        "assets\\icons\\demo\\jenkins.svg",
+        "assets\\icons\\demo\\jest.svg",
+        "assets\\icons\\demo\\jetbrains.svg",
+        "assets\\icons\\demo\\jfrog.svg",
+        "assets\\icons\\demo\\jira.svg",
+        "assets\\icons\\demo\\joomla.svg",
+        "assets\\icons\\demo\\js.svg",
+        "assets\\icons\\demo\\json.svg",
+        "assets\\icons\\demo\\jupyter.svg",
+        "assets\\icons\\demo\\kafka.svg",
+        "assets\\icons\\demo\\keynote.svg",
+        "assets\\icons\\demo\\khan_academy.svg",
+        "assets\\icons\\demo\\kiro.svg",
+        "assets\\icons\\demo\\kong.svg",
+        "assets\\icons\\demo\\kotlin.svg",
+        "assets\\icons\\demo\\kraken.svg",
+        "assets\\icons\\demo\\kubernetes.svg",
+        "assets\\icons\\demo\\lancedb.svg",
+        "assets\\icons\\demo\\langchain.svg",
+        "assets\\icons\\demo\\langfuse.svg",
+        "assets\\icons\\demo\\laravel.svg",
+        "assets\\icons\\demo\\linear.svg",
+        "assets\\icons\\demo\\linkedin.svg",
+        "assets\\icons\\demo\\linkerd.svg",
+        "assets\\icons\\demo\\linode.svg",
+        "assets\\icons\\demo\\linux-tux.svg",
+        "assets\\icons\\demo\\livekit.svg",
+        "assets\\icons\\demo\\log.svg",
+        "assets\\icons\\demo\\looker.svg",
+        "assets\\icons\\demo\\loom.svg",
+        "assets\\icons\\demo\\lovable.svg",
+        "assets\\icons\\demo\\lua.svg",
+        "assets\\icons\\demo\\mailchimp.svg",
+        "assets\\icons\\demo\\mailgun.svg",
+        "assets\\icons\\demo\\mariadb.svg",
+        "assets\\icons\\demo\\mastercard.svg",
+        "assets\\icons\\demo\\mastodon.svg",
+        "assets\\icons\\demo\\material-ui.svg",
+        "assets\\icons\\demo\\mcp.svg",
+        "assets\\icons\\demo\\md.svg",
+        "assets\\icons\\demo\\medium.svg",
+        "assets\\icons\\demo\\medusa.svg",
+        "assets\\icons\\demo\\meilisearch.svg",
+        "assets\\icons\\demo\\mem0.svg",
+        "assets\\icons\\demo\\messenger.svg",
+        "assets\\icons\\demo\\meta.svg",
+        "assets\\icons\\demo\\metabase.svg",
+        "assets\\icons\\demo\\metamask.svg",
+        "assets\\icons\\demo\\micron.svg",
+        "assets\\icons\\demo\\microsoft-edge.svg",
+        "assets\\icons\\demo\\midjourney.svg",
+        "assets\\icons\\demo\\milvus.svg",
+        "assets\\icons\\demo\\miro.svg",
+        "assets\\icons\\demo\\mistral.svg",
+        "assets\\icons\\demo\\mixpanel.svg",
+        "assets\\icons\\demo\\mocha.svg",
+        "assets\\icons\\demo\\modrinth.svg",
+        "assets\\icons\\demo\\monday.svg",
+        "assets\\icons\\demo\\mongodb.svg",
+        "assets\\icons\\demo\\mysql.svg",
+        "assets\\icons\\demo\\n8n.svg",
+        "assets\\icons\\demo\\nats.svg",
+        "assets\\icons\\demo\\neo4j.svg",
+        "assets\\icons\\demo\\neon.svg",
+        "assets\\icons\\demo\\neovim.svg",
+        "assets\\icons\\demo\\nestjs.svg",
+        "assets\\icons\\demo\\netflix.svg",
+        "assets\\icons\\demo\\netlify.svg",
+        "assets\\icons\\demo\\new-relic.svg",
+        "assets\\icons\\demo\\nextjs.svg",
+        "assets\\icons\\demo\\nginx.svg",
+        "assets\\icons\\demo\\ngrok.svg",
+        "assets\\icons\\demo\\nodejs.svg",
+        "assets\\icons\\demo\\nomad.svg",
+        "assets\\icons\\demo\\notion.svg",
+        "assets\\icons\\demo\\npm.svg",
+        "assets\\icons\\demo\\nuxt.svg",
+        "assets\\icons\\demo\\nvidia.svg",
+        "assets\\icons\\demo\\nx.svg",
+        "assets\\icons\\demo\\obsidian.svg",
+        "assets\\icons\\demo\\odp.svg",
+        "assets\\icons\\demo\\ods.svg",
+        "assets\\icons\\demo\\odt.svg",
+        "assets\\icons\\demo\\okta.svg",
+        "assets\\icons\\demo\\ollama.svg",
+        "assets\\icons\\demo\\onedrive.svg",
+        "assets\\icons\\demo\\openai.svg",
+        "assets\\icons\\demo\\openapi.svg",
+        "assets\\icons\\demo\\opengl.svg",
+        "assets\\icons\\demo\\openrouter.svg",
+        "assets\\icons\\demo\\opensearch.svg",
+        "assets\\icons\\demo\\openshift.svg",
+        "assets\\icons\\demo\\openstack.svg",
+        "assets\\icons\\demo\\opentelemetry.svg",
+        "assets\\icons\\demo\\opera.svg",
+        "assets\\icons\\demo\\opsgenie.svg",
+        "assets\\icons\\demo\\oracle.svg",
+        "assets\\icons\\demo\\p5js.svg",
+        "assets\\icons\\demo\\packer.svg",
+        "assets\\icons\\demo\\pagerduty.svg",
+        "assets\\icons\\demo\\payload.svg",
+        "assets\\icons\\demo\\paypal.svg",
+        "assets\\icons\\demo\\pdf.svg",
+        "assets\\icons\\demo\\penpot.svg",
+        "assets\\icons\\demo\\perplexity.svg",
+        "assets\\icons\\demo\\phoenix.svg",
+        "assets\\icons\\demo\\photoshop.svg",
+        "assets\\icons\\demo\\php.svg",
+        "assets\\icons\\demo\\pinecone.svg",
+        "assets\\icons\\demo\\pinterest.svg",
+        "assets\\icons\\demo\\pipecat.svg",
+        "assets\\icons\\demo\\pixijs.svg",
+        "assets\\icons\\demo\\planetscale.svg",
+        "assets\\icons\\demo\\playstation.svg",
+        "assets\\icons\\demo\\playwright.svg",
+        "assets\\icons\\demo\\pluralsight.svg",
+        "assets\\icons\\demo\\pnpm.svg",
+        "assets\\icons\\demo\\postgres.svg",
+        "assets\\icons\\demo\\posthog.svg",
+        "assets\\icons\\demo\\postman.svg",
+        "assets\\icons\\demo\\power-bi.svg",
+        "assets\\icons\\demo\\pptx.svg",
+        "assets\\icons\\demo\\premiere.svg",
+        "assets\\icons\\demo\\prettier.svg",
+        "assets\\icons\\demo\\prisma.svg",
+        "assets\\icons\\demo\\producthunt.svg",
+        "assets\\icons\\demo\\prometheus.svg",
+        "assets\\icons\\demo\\psd.svg",
+        "assets\\icons\\demo\\pulumi.svg",
+        "assets\\icons\\demo\\puppeteer.svg",
+        "assets\\icons\\demo\\py.svg",
+        "assets\\icons\\demo\\pycharm.svg",
+        "assets\\icons\\demo\\python.svg",
+        "assets\\icons\\demo\\pytorch.svg",
+        "assets\\icons\\demo\\qdrant.svg",
+        "assets\\icons\\demo\\qualcomm.svg",
+        "assets\\icons\\demo\\quickbooks.svg",
+        "assets\\icons\\demo\\qwik.svg",
+        "assets\\icons\\demo\\rabbitmq.svg",
+        "assets\\icons\\demo\\rails.svg",
+        "assets\\icons\\demo\\railway.svg",
+        "assets\\icons\\demo\\rancher.svg",
+        "assets\\icons\\demo\\raspberry-pi.svg",
+        "assets\\icons\\demo\\react.svg",
+        "assets\\icons\\demo\\reddit.svg",
+        "assets\\icons\\demo\\redhat.svg",
+        "assets\\icons\\demo\\redis.svg",
+        "assets\\icons\\demo\\remix.svg",
+        "assets\\icons\\demo\\resend.svg",
+        "assets\\icons\\demo\\retell.svg",
+        "assets\\icons\\demo\\retool.svg",
+        "assets\\icons\\demo\\revolut.svg",
+        "assets\\icons\\demo\\riot-games.svg",
+        "assets\\icons\\demo\\risc-v.svg",
+        "assets\\icons\\demo\\roblox.svg",
+        "assets\\icons\\demo\\rockstar.svg",
+        "assets\\icons\\demo\\rocky-linux.svg",
+        "assets\\icons\\demo\\rollbar.svg",
+        "assets\\icons\\demo\\ruby.svg",
+        "assets\\icons\\demo\\rudderstack.svg",
+        "assets\\icons\\demo\\rust.svg",
+        "assets\\icons\\demo\\safari.svg",
+        "assets\\icons\\demo\\salesforce.svg",
+        "assets\\icons\\demo\\samsung.svg",
+        "assets\\icons\\demo\\sanity.svg",
+        "assets\\icons\\demo\\scala.svg",
+        "assets\\icons\\demo\\segment.svg",
+        "assets\\icons\\demo\\selenium.svg",
+        "assets\\icons\\demo\\sendgrid.svg",
+        "assets\\icons\\demo\\sentry.svg",
+        "assets\\icons\\demo\\shopify.svg",
+        "assets\\icons\\demo\\signal.svg",
+        "assets\\icons\\demo\\singlestore.svg",
+        "assets\\icons\\demo\\sk-hynix.svg",
+        "assets\\icons\\demo\\sketch-file.svg",
+        "assets\\icons\\demo\\sketch.svg",
+        "assets\\icons\\demo\\slack.svg",
+        "assets\\icons\\demo\\snowflake.svg",
+        "assets\\icons\\demo\\snyk.svg",
+        "assets\\icons\\demo\\solidjs.svg",
+        "assets\\icons\\demo\\sonarqube.svg",
+        "assets\\icons\\demo\\soundcloud.svg",
+        "assets\\icons\\demo\\sparkpost.svg",
+        "assets\\icons\\demo\\splunk.svg",
+        "assets\\icons\\demo\\spotify.svg",
+        "assets\\icons\\demo\\spring.svg",
+        "assets\\icons\\demo\\sql.svg",
+        "assets\\icons\\demo\\sqlite.svg",
+        "assets\\icons\\demo\\square.svg",
+        "assets\\icons\\demo\\squarespace.svg",
+        "assets\\icons\\demo\\stability-ai.svg",
+        "assets\\icons\\demo\\stackoverflow.svg",
+        "assets\\icons\\demo\\steam.svg",
+        "assets\\icons\\demo\\storyblok.svg",
+        "assets\\icons\\demo\\storybook.svg",
+        "assets\\icons\\demo\\strapi.svg",
+        "assets\\icons\\demo\\streamlit.svg",
+        "assets\\icons\\demo\\stripe.svg",
+        "assets\\icons\\demo\\stytch.svg",
+        "assets\\icons\\demo\\supabase.svg",
+        "assets\\icons\\demo\\surrealdb.svg",
+        "assets\\icons\\demo\\svelte-kit.svg",
+        "assets\\icons\\demo\\svelte.svg",
+        "assets\\icons\\demo\\svg.svg",
+        "assets\\icons\\demo\\swagger.svg",
+        "assets\\icons\\demo\\swift.svg",
+        "assets\\icons\\demo\\tableau.svg",
+        "assets\\icons\\demo\\tailscale.svg",
+        "assets\\icons\\demo\\tailwindcss.svg",
+        "assets\\icons\\demo\\tauri.svg",
+        "assets\\icons\\demo\\teamcity.svg",
+        "assets\\icons\\demo\\teams.svg",
+        "assets\\icons\\demo\\telegram.svg",
+        "assets\\icons\\demo\\tensorflow.svg",
+        "assets\\icons\\demo\\terraform.svg",
+        "assets\\icons\\demo\\testing-library.svg",
+        "assets\\icons\\demo\\threads.svg",
+        "assets\\icons\\demo\\threejs.svg",
+        "assets\\icons\\demo\\tidal.svg",
+        "assets\\icons\\demo\\tiktok.svg",
+        "assets\\icons\\demo\\todoist.svg",
+        "assets\\icons\\demo\\togetherai.svg",
+        "assets\\icons\\demo\\traefik-proxy.svg",
+        "assets\\icons\\demo\\trello.svg",
+        "assets\\icons\\demo\\trpc.svg",
+        "assets\\icons\\demo\\ts.svg",
+        "assets\\icons\\demo\\tsmc.svg",
+        "assets\\icons\\demo\\tumblr.svg",
+        "assets\\icons\\demo\\turborepo.svg",
+        "assets\\icons\\demo\\twilio.svg",
+        "assets\\icons\\demo\\twitch.svg",
+        "assets\\icons\\demo\\txt.svg",
+        "assets\\icons\\demo\\typeform.svg",
+        "assets\\icons\\demo\\typescript.svg",
+        "assets\\icons\\demo\\typesense.svg",
+        "assets\\icons\\demo\\ubisoft.svg",
+        "assets\\icons\\demo\\ubuntu.svg",
+        "assets\\icons\\demo\\udemy.svg",
+        "assets\\icons\\demo\\ui-accessibility.svg",
+        "assets\\icons\\demo\\ui-activity.svg",
+        "assets\\icons\\demo\\ui-alarm-clock.svg",
+        "assets\\icons\\demo\\ui-align-left.svg",
+        "assets\\icons\\demo\\ui-antenna.svg",
+        "assets\\icons\\demo\\ui-aperture.svg",
+        "assets\\icons\\demo\\ui-app-window.svg",
+        "assets\\icons\\demo\\ui-archive.svg",
+        "assets\\icons\\demo\\ui-arrow-down-right.svg",
+        "assets\\icons\\demo\\ui-arrow-down.svg",
+        "assets\\icons\\demo\\ui-arrow-left-right.svg",
+        "assets\\icons\\demo\\ui-arrow-left.svg",
+        "assets\\icons\\demo\\ui-arrow-right.svg",
+        "assets\\icons\\demo\\ui-arrow-up-down.svg",
+        "assets\\icons\\demo\\ui-arrow-up-right.svg",
+        "assets\\icons\\demo\\ui-arrow-up.svg",
+        "assets\\icons\\demo\\ui-at-sign.svg",
+        "assets\\icons\\demo\\ui-atom.svg",
+        "assets\\icons\\demo\\ui-audio-lines.svg",
+        "assets\\icons\\demo\\ui-award.svg",
+        "assets\\icons\\demo\\ui-baby.svg",
+        "assets\\icons\\demo\\ui-badge-alert.svg",
+        "assets\\icons\\demo\\ui-badge-check.svg",
+        "assets\\icons\\demo\\ui-badge-percent.svg",
+        "assets\\icons\\demo\\ui-ban.svg",
+        "assets\\icons\\demo\\ui-banknote-arrow-up.svg",
+        "assets\\icons\\demo\\ui-banknote.svg",
+        "assets\\icons\\demo\\ui-bar-chart-3.svg",
+        "assets\\icons\\demo\\ui-barcode.svg",
+        "assets\\icons\\demo\\ui-bath.svg",
+        "assets\\icons\\demo\\ui-battery-full.svg",
+        "assets\\icons\\demo\\ui-bed-double.svg",
+        "assets\\icons\\demo\\ui-beer.svg",
+        "assets\\icons\\demo\\ui-bell-ring.svg",
+        "assets\\icons\\demo\\ui-bell.svg",
+        "assets\\icons\\demo\\ui-bike.svg",
+        "assets\\icons\\demo\\ui-binary.svg",
+        "assets\\icons\\demo\\ui-blocks.svg",
+        "assets\\icons\\demo\\ui-bluetooth.svg",
+        "assets\\icons\\demo\\ui-bold.svg",
+        "assets\\icons\\demo\\ui-book-open.svg",
+        "assets\\icons\\demo\\ui-bookmark.svg",
+        "assets\\icons\\demo\\ui-bot.svg",
+        "assets\\icons\\demo\\ui-box.svg",
+        "assets\\icons\\demo\\ui-boxes.svg",
+        "assets\\icons\\demo\\ui-braces.svg",
+        "assets\\icons\\demo\\ui-brackets.svg",
+        "assets\\icons\\demo\\ui-brain.svg",
+        "assets\\icons\\demo\\ui-brush.svg",
+        "assets\\icons\\demo\\ui-bug-off.svg",
+        "assets\\icons\\demo\\ui-bug.svg",
+        "assets\\icons\\demo\\ui-building-2.svg",
+        "assets\\icons\\demo\\ui-building.svg",
+        "assets\\icons\\demo\\ui-bus.svg",
+        "assets\\icons\\demo\\ui-cable.svg",
+        "assets\\icons\\demo\\ui-cake.svg",
+        "assets\\icons\\demo\\ui-calendar-check.svg",
+        "assets\\icons\\demo\\ui-calendar-clock.svg",
+        "assets\\icons\\demo\\ui-calendar-days.svg",
+        "assets\\icons\\demo\\ui-calendar.svg",
+        "assets\\icons\\demo\\ui-camera-off.svg",
+        "assets\\icons\\demo\\ui-camera.svg",
+        "assets\\icons\\demo\\ui-captions.svg",
+        "assets\\icons\\demo\\ui-car.svg",
+        "assets\\icons\\demo\\ui-castle.svg",
+        "assets\\icons\\demo\\ui-chart-area.svg",
+        "assets\\icons\\demo\\ui-chart-bar.svg",
+        "assets\\icons\\demo\\ui-chart-column.svg",
+        "assets\\icons\\demo\\ui-chart-gantt.svg",
+        "assets\\icons\\demo\\ui-chart-line.svg",
+        "assets\\icons\\demo\\ui-chart-no-axes-column.svg",
+        "assets\\icons\\demo\\ui-chart-pie.svg",
+        "assets\\icons\\demo\\ui-chart-spline.svg",
+        "assets\\icons\\demo\\ui-check-check.svg",
+        "assets\\icons\\demo\\ui-check.svg",
+        "assets\\icons\\demo\\ui-chevron-down.svg",
+        "assets\\icons\\demo\\ui-chevron-left.svg",
+        "assets\\icons\\demo\\ui-chevron-right.svg",
+        "assets\\icons\\demo\\ui-chevron-up.svg",
+        "assets\\icons\\demo\\ui-chevrons-up-down.svg",
+        "assets\\icons\\demo\\ui-church.svg",
+        "assets\\icons\\demo\\ui-circle-alert.svg",
+        "assets\\icons\\demo\\ui-circle-check-big.svg",
+        "assets\\icons\\demo\\ui-circle-check.svg",
+        "assets\\icons\\demo\\ui-circle-dollar-sign.svg",
+        "assets\\icons\\demo\\ui-circle-dot.svg",
+        "assets\\icons\\demo\\ui-circle-play.svg",
+        "assets\\icons\\demo\\ui-circle-question-mark.svg",
+        "assets\\icons\\demo\\ui-circle-user-round.svg",
+        "assets\\icons\\demo\\ui-circle-x.svg",
+        "assets\\icons\\demo\\ui-circuit-board.svg",
+        "assets\\icons\\demo\\ui-clapperboard.svg",
+        "assets\\icons\\demo\\ui-clipboard-check.svg",
+        "assets\\icons\\demo\\ui-clipboard-copy.svg",
+        "assets\\icons\\demo\\ui-clipboard-list.svg",
+        "assets\\icons\\demo\\ui-clipboard-paste.svg",
+        "assets\\icons\\demo\\ui-clock-3.svg",
+        "assets\\icons\\demo\\ui-clock.svg",
+        "assets\\icons\\demo\\ui-cloud-sun.svg",
+        "assets\\icons\\demo\\ui-cloud.svg",
+        "assets\\icons\\demo\\ui-code-xml.svg",
+        "assets\\icons\\demo\\ui-code.svg",
+        "assets\\icons\\demo\\ui-coffee.svg",
+        "assets\\icons\\demo\\ui-coins.svg",
+        "assets\\icons\\demo\\ui-columns-2.svg",
+        "assets\\icons\\demo\\ui-columns-3.svg",
+        "assets\\icons\\demo\\ui-compass.svg",
+        "assets\\icons\\demo\\ui-component.svg",
+        "assets\\icons\\demo\\ui-contact-round.svg",
+        "assets\\icons\\demo\\ui-contact.svg",
+        "assets\\icons\\demo\\ui-container.svg",
+        "assets\\icons\\demo\\ui-copy.svg",
+        "assets\\icons\\demo\\ui-corner-down-right.svg",
+        "assets\\icons\\demo\\ui-cpu.svg",
+        "assets\\icons\\demo\\ui-credit-card.svg",
+        "assets\\icons\\demo\\ui-croissant.svg",
+        "assets\\icons\\demo\\ui-crosshair.svg",
+        "assets\\icons\\demo\\ui-crown.svg",
+        "assets\\icons\\demo\\ui-cuboid.svg",
+        "assets\\icons\\demo\\ui-cup-soda.svg",
+        "assets\\icons\\demo\\ui-database.svg",
+        "assets\\icons\\demo\\ui-dices.svg",
+        "assets\\icons\\demo\\ui-download.svg",
+        "assets\\icons\\demo\\ui-dumbbell.svg",
+        "assets\\icons\\demo\\ui-ellipsis.svg",
+        "assets\\icons\\demo\\ui-ethernet-port.svg",
+        "assets\\icons\\demo\\ui-external-link.svg",
+        "assets\\icons\\demo\\ui-eye-off.svg",
+        "assets\\icons\\demo\\ui-eye.svg",
+        "assets\\icons\\demo\\ui-factory.svg",
+        "assets\\icons\\demo\\ui-file-audio.svg",
+        "assets\\icons\\demo\\ui-file-chart-column.svg",
+        "assets\\icons\\demo\\ui-file-check.svg",
+        "assets\\icons\\demo\\ui-file-code.svg",
+        "assets\\icons\\demo\\ui-file-down.svg",
+        "assets\\icons\\demo\\ui-file-image.svg",
+        "assets\\icons\\demo\\ui-file-json.svg",
+        "assets\\icons\\demo\\ui-file-lock.svg",
+        "assets\\icons\\demo\\ui-file-play.svg",
+        "assets\\icons\\demo\\ui-file-plus.svg",
+        "assets\\icons\\demo\\ui-file-search.svg",
+        "assets\\icons\\demo\\ui-file-spreadsheet.svg",
+        "assets\\icons\\demo\\ui-file-text.svg",
+        "assets\\icons\\demo\\ui-file-up.svg",
+        "assets\\icons\\demo\\ui-file.svg",
+        "assets\\icons\\demo\\ui-files.svg",
+        "assets\\icons\\demo\\ui-film.svg",
+        "assets\\icons\\demo\\ui-filter.svg",
+        "assets\\icons\\demo\\ui-fingerprint-pattern.svg",
+        "assets\\icons\\demo\\ui-flag.svg",
+        "assets\\icons\\demo\\ui-flame.svg",
+        "assets\\icons\\demo\\ui-flask-conical.svg",
+        "assets\\icons\\demo\\ui-flower-2.svg",
+        "assets\\icons\\demo\\ui-folder-git-2.svg",
+        "assets\\icons\\demo\\ui-folder-open.svg",
+        "assets\\icons\\demo\\ui-folder-plus.svg",
+        "assets\\icons\\demo\\ui-folder-sync.svg",
+        "assets\\icons\\demo\\ui-folder.svg",
+        "assets\\icons\\demo\\ui-frame.svg",
+        "assets\\icons\\demo\\ui-fullscreen.svg",
+        "assets\\icons\\demo\\ui-gamepad-2.svg",
+        "assets\\icons\\demo\\ui-gauge.svg",
+        "assets\\icons\\demo\\ui-gem.svg",
+        "assets\\icons\\demo\\ui-ghost.svg",
+        "assets\\icons\\demo\\ui-gift.svg",
+        "assets\\icons\\demo\\ui-git-branch.svg",
+        "assets\\icons\\demo\\ui-git-commit-horizontal.svg",
+        "assets\\icons\\demo\\ui-git-compare.svg",
+        "assets\\icons\\demo\\ui-git-fork.svg",
+        "assets\\icons\\demo\\ui-git-merge.svg",
+        "assets\\icons\\demo\\ui-git-pull-request.svg",
+        "assets\\icons\\demo\\ui-globe.svg",
+        "assets\\icons\\demo\\ui-graduation-cap.svg",
+        "assets\\icons\\demo\\ui-grid-2x2.svg",
+        "assets\\icons\\demo\\ui-grip-vertical.svg",
+        "assets\\icons\\demo\\ui-hammer.svg",
+        "assets\\icons\\demo\\ui-hand-coins.svg",
+        "assets\\icons\\demo\\ui-hand-heart.svg",
+        "assets\\icons\\demo\\ui-hand-metal.svg",
+        "assets\\icons\\demo\\ui-hand.svg",
+        "assets\\icons\\demo\\ui-handshake.svg",
+        "assets\\icons\\demo\\ui-hard-drive.svg",
+        "assets\\icons\\demo\\ui-hard-hat.svg",
+        "assets\\icons\\demo\\ui-hash.svg",
+        "assets\\icons\\demo\\ui-heading-1.svg",
+        "assets\\icons\\demo\\ui-headphones.svg",
+        "assets\\icons\\demo\\ui-heart-crack.svg",
+        "assets\\icons\\demo\\ui-heart-handshake.svg",
+        "assets\\icons\\demo\\ui-heart-pulse.svg",
+        "assets\\icons\\demo\\ui-heart.svg",
+        "assets\\icons\\demo\\ui-history.svg",
+        "assets\\icons\\demo\\ui-hotel.svg",
+        "assets\\icons\\demo\\ui-hourglass.svg",
+        "assets\\icons\\demo\\ui-house.svg",
+        "assets\\icons\\demo\\ui-ice-cream-cone.svg",
+        "assets\\icons\\demo\\ui-image.svg",
+        "assets\\icons\\demo\\ui-images.svg",
+        "assets\\icons\\demo\\ui-inbox.svg",
+        "assets\\icons\\demo\\ui-infinity.svg",
+        "assets\\icons\\demo\\ui-info.svg",
+        "assets\\icons\\demo\\ui-italic.svg",
+        "assets\\icons\\demo\\ui-joystick.svg",
+        "assets\\icons\\demo\\ui-key-round.svg",
+        "assets\\icons\\demo\\ui-key-square.svg",
+        "assets\\icons\\demo\\ui-key.svg",
+        "assets\\icons\\demo\\ui-keyboard.svg",
+        "assets\\icons\\demo\\ui-lamp.svg",
+        "assets\\icons\\demo\\ui-landmark.svg",
+        "assets\\icons\\demo\\ui-languages.svg",
+        "assets\\icons\\demo\\ui-laptop.svg",
+        "assets\\icons\\demo\\ui-laugh.svg",
+        "assets\\icons\\demo\\ui-layers.svg",
+        "assets\\icons\\demo\\ui-layout-dashboard.svg",
+        "assets\\icons\\demo\\ui-layout-grid.svg",
+        "assets\\icons\\demo\\ui-layout-panel-left.svg",
+        "assets\\icons\\demo\\ui-layout-template.svg",
+        "assets\\icons\\demo\\ui-leaf.svg",
+        "assets\\icons\\demo\\ui-library.svg",
+        "assets\\icons\\demo\\ui-life-buoy.svg",
+        "assets\\icons\\demo\\ui-lightbulb.svg",
+        "assets\\icons\\demo\\ui-line-chart.svg",
+        "assets\\icons\\demo\\ui-link-2.svg",
+        "assets\\icons\\demo\\ui-link.svg",
+        "assets\\icons\\demo\\ui-list-checks.svg",
+        "assets\\icons\\demo\\ui-list-ordered.svg",
+        "assets\\icons\\demo\\ui-list-todo.svg",
+        "assets\\icons\\demo\\ui-list.svg",
+        "assets\\icons\\demo\\ui-loader-circle.svg",
+        "assets\\icons\\demo\\ui-loader.svg",
+        "assets\\icons\\demo\\ui-locate.svg",
+        "assets\\icons\\demo\\ui-lock-keyhole.svg",
+        "assets\\icons\\demo\\ui-lock-open.svg",
+        "assets\\icons\\demo\\ui-lock.svg",
+        "assets\\icons\\demo\\ui-log-in.svg",
+        "assets\\icons\\demo\\ui-log-out.svg",
+        "assets\\icons\\demo\\ui-mail-check.svg",
+        "assets\\icons\\demo\\ui-mail-open.svg",
+        "assets\\icons\\demo\\ui-mail.svg",
+        "assets\\icons\\demo\\ui-map-pin.svg",
+        "assets\\icons\\demo\\ui-map.svg",
+        "assets\\icons\\demo\\ui-maximize-2.svg",
+        "assets\\icons\\demo\\ui-maximize.svg",
+        "assets\\icons\\demo\\ui-medal.svg",
+        "assets\\icons\\demo\\ui-megaphone.svg",
+        "assets\\icons\\demo\\ui-memory-stick.svg",
+        "assets\\icons\\demo\\ui-menu.svg",
+        "assets\\icons\\demo\\ui-merge.svg",
+        "assets\\icons\\demo\\ui-message-circle.svg",
+        "assets\\icons\\demo\\ui-message-square-more.svg",
+        "assets\\icons\\demo\\ui-message-square-text.svg",
+        "assets\\icons\\demo\\ui-message-square.svg",
+        "assets\\icons\\demo\\ui-messages-square.svg",
+        "assets\\icons\\demo\\ui-mic-vocal.svg",
+        "assets\\icons\\demo\\ui-mic.svg",
+        "assets\\icons\\demo\\ui-microchip.svg",
+        "assets\\icons\\demo\\ui-minimize.svg",
+        "assets\\icons\\demo\\ui-minus.svg",
+        "assets\\icons\\demo\\ui-monitor.svg",
+        "assets\\icons\\demo\\ui-moon.svg",
+        "assets\\icons\\demo\\ui-mountain.svg",
+        "assets\\icons\\demo\\ui-mouse-pointer-2.svg",
+        "assets\\icons\\demo\\ui-mouse-pointer-click.svg",
+        "assets\\icons\\demo\\ui-mouse.svg",
+        "assets\\icons\\demo\\ui-move-right.svg",
+        "assets\\icons\\demo\\ui-music-2.svg",
+        "assets\\icons\\demo\\ui-music.svg",
+        "assets\\icons\\demo\\ui-navigation.svg",
+        "assets\\icons\\demo\\ui-network.svg",
+        "assets\\icons\\demo\\ui-newspaper.svg",
+        "assets\\icons\\demo\\ui-notebook-pen.svg",
+        "assets\\icons\\demo\\ui-notebook.svg",
+        "assets\\icons\\demo\\ui-octagon-alert.svg",
+        "assets\\icons\\demo\\ui-orbit.svg",
+        "assets\\icons\\demo\\ui-package-check.svg",
+        "assets\\icons\\demo\\ui-package-open.svg",
+        "assets\\icons\\demo\\ui-package.svg",
+        "assets\\icons\\demo\\ui-palette.svg",
+        "assets\\icons\\demo\\ui-panel-left.svg",
+        "assets\\icons\\demo\\ui-panel-top.svg",
+        "assets\\icons\\demo\\ui-paperclip.svg",
+        "assets\\icons\\demo\\ui-pause.svg",
+        "assets\\icons\\demo\\ui-pen-line.svg",
+        "assets\\icons\\demo\\ui-pencil.svg",
+        "assets\\icons\\demo\\ui-percent.svg",
+        "assets\\icons\\demo\\ui-phone.svg",
+        "assets\\icons\\demo\\ui-pie-chart.svg",
+        "assets\\icons\\demo\\ui-piggy-bank.svg",
+        "assets\\icons\\demo\\ui-pilcrow.svg",
+        "assets\\icons\\demo\\ui-pizza.svg",
+        "assets\\icons\\demo\\ui-plane.svg",
+        "assets\\icons\\demo\\ui-play.svg",
+        "assets\\icons\\demo\\ui-plug-zap.svg",
+        "assets\\icons\\demo\\ui-plug.svg",
+        "assets\\icons\\demo\\ui-plus.svg",
+        "assets\\icons\\demo\\ui-podcast.svg",
+        "assets\\icons\\demo\\ui-pointer.svg",
+        "assets\\icons\\demo\\ui-printer.svg",
+        "assets\\icons\\demo\\ui-puzzle.svg",
+        "assets\\icons\\demo\\ui-qr-code.svg",
+        "assets\\icons\\demo\\ui-quote.svg",
+        "assets\\icons\\demo\\ui-radar.svg",
+        "assets\\icons\\demo\\ui-radio.svg",
+        "assets\\icons\\demo\\ui-receipt-text.svg",
+        "assets\\icons\\demo\\ui-receipt.svg",
+        "assets\\icons\\demo\\ui-refresh-cw.svg",
+        "assets\\icons\\demo\\ui-regex.svg",
+        "assets\\icons\\demo\\ui-repeat.svg",
+        "assets\\icons\\demo\\ui-rocket.svg",
+        "assets\\icons\\demo\\ui-rotate-ccw.svg",
+        "assets\\icons\\demo\\ui-route-off.svg",
+        "assets\\icons\\demo\\ui-route.svg",
+        "assets\\icons\\demo\\ui-router.svg",
+        "assets\\icons\\demo\\ui-rows-3.svg",
+        "assets\\icons\\demo\\ui-rss.svg",
+        "assets\\icons\\demo\\ui-ruler.svg",
+        "assets\\icons\\demo\\ui-salad.svg",
+        "assets\\icons\\demo\\ui-sandwich.svg",
+        "assets\\icons\\demo\\ui-satellite.svg",
+        "assets\\icons\\demo\\ui-scale.svg",
+        "assets\\icons\\demo\\ui-scan-barcode.svg",
+        "assets\\icons\\demo\\ui-scan-eye.svg",
+        "assets\\icons\\demo\\ui-scan-face.svg",
+        "assets\\icons\\demo\\ui-scan-line.svg",
+        "assets\\icons\\demo\\ui-scan-search.svg",
+        "assets\\icons\\demo\\ui-scan-text.svg",
+        "assets\\icons\\demo\\ui-scan.svg",
+        "assets\\icons\\demo\\ui-school.svg",
+        "assets\\icons\\demo\\ui-search.svg",
+        "assets\\icons\\demo\\ui-send-horizontal.svg",
+        "assets\\icons\\demo\\ui-send.svg",
+        "assets\\icons\\demo\\ui-server.svg",
+        "assets\\icons\\demo\\ui-settings.svg",
+        "assets\\icons\\demo\\ui-shapes.svg",
+        "assets\\icons\\demo\\ui-share-2.svg",
+        "assets\\icons\\demo\\ui-shield-alert.svg",
+        "assets\\icons\\demo\\ui-shield-check.svg",
+        "assets\\icons\\demo\\ui-shield-ellipsis.svg",
+        "assets\\icons\\demo\\ui-shield-x.svg",
+        "assets\\icons\\demo\\ui-shield.svg",
+        "assets\\icons\\demo\\ui-ship.svg",
+        "assets\\icons\\demo\\ui-shopping-bag.svg",
+        "assets\\icons\\demo\\ui-shopping-cart.svg",
+        "assets\\icons\\demo\\ui-shovel.svg",
+        "assets\\icons\\demo\\ui-shuffle.svg",
+        "assets\\icons\\demo\\ui-signal.svg",
+        "assets\\icons\\demo\\ui-signpost.svg",
+        "assets\\icons\\demo\\ui-siren.svg",
+        "assets\\icons\\demo\\ui-skip-forward.svg",
+        "assets\\icons\\demo\\ui-skull.svg",
+        "assets\\icons\\demo\\ui-sliders-horizontal.svg",
+        "assets\\icons\\demo\\ui-smartphone.svg",
+        "assets\\icons\\demo\\ui-smile.svg",
+        "assets\\icons\\demo\\ui-snowflake.svg",
+        "assets\\icons\\demo\\ui-sofa.svg",
+        "assets\\icons\\demo\\ui-soup.svg",
+        "assets\\icons\\demo\\ui-sparkles.svg",
+        "assets\\icons\\demo\\ui-speaker.svg",
+        "assets\\icons\\demo\\ui-spell-check.svg",
+        "assets\\icons\\demo\\ui-spline.svg",
+        "assets\\icons\\demo\\ui-split.svg",
+        "assets\\icons\\demo\\ui-square-check.svg",
+        "assets\\icons\\demo\\ui-square-function.svg",
+        "assets\\icons\\demo\\ui-square-stack.svg",
+        "assets\\icons\\demo\\ui-square-terminal.svg",
+        "assets\\icons\\demo\\ui-star.svg",
+        "assets\\icons\\demo\\ui-stethoscope.svg",
+        "assets\\icons\\demo\\ui-store.svg",
+        "assets\\icons\\demo\\ui-sun.svg",
+        "assets\\icons\\demo\\ui-sunrise.svg",
+        "assets\\icons\\demo\\ui-sword.svg",
+        "assets\\icons\\demo\\ui-swords.svg",
+        "assets\\icons\\demo\\ui-table.svg",
+        "assets\\icons\\demo\\ui-tablet.svg",
+        "assets\\icons\\demo\\ui-tag.svg",
+        "assets\\icons\\demo\\ui-tags.svg",
+        "assets\\icons\\demo\\ui-target.svg",
+        "assets\\icons\\demo\\ui-telescope.svg",
+        "assets\\icons\\demo\\ui-tent.svg",
+        "assets\\icons\\demo\\ui-terminal.svg",
+        "assets\\icons\\demo\\ui-test-tube.svg",
+        "assets\\icons\\demo\\ui-text-cursor-input.svg",
+        "assets\\icons\\demo\\ui-text-quote.svg",
+        "assets\\icons\\demo\\ui-thermometer.svg",
+        "assets\\icons\\demo\\ui-thumbs-up.svg",
+        "assets\\icons\\demo\\ui-ticket.svg",
+        "assets\\icons\\demo\\ui-timer.svg",
+        "assets\\icons\\demo\\ui-toggle-left.svg",
+        "assets\\icons\\demo\\ui-toggle-right.svg",
+        "assets\\icons\\demo\\ui-tractor.svg",
+        "assets\\icons\\demo\\ui-train-front.svg",
+        "assets\\icons\\demo\\ui-trash-2.svg",
+        "assets\\icons\\demo\\ui-trees.svg",
+        "assets\\icons\\demo\\ui-trending-down.svg",
+        "assets\\icons\\demo\\ui-trending-up.svg",
+        "assets\\icons\\demo\\ui-triangle-alert.svg",
+        "assets\\icons\\demo\\ui-trophy.svg",
+        "assets\\icons\\demo\\ui-truck.svg",
+        "assets\\icons\\demo\\ui-tv.svg",
+        "assets\\icons\\demo\\ui-type.svg",
+        "assets\\icons\\demo\\ui-umbrella.svg",
+        "assets\\icons\\demo\\ui-underline.svg",
+        "assets\\icons\\demo\\ui-unplug.svg",
+        "assets\\icons\\demo\\ui-upload.svg",
+        "assets\\icons\\demo\\ui-usb.svg",
+        "assets\\icons\\demo\\ui-user-check.svg",
+        "assets\\icons\\demo\\ui-user-cog.svg",
+        "assets\\icons\\demo\\ui-user-plus.svg",
+        "assets\\icons\\demo\\ui-user-round-plus.svg",
+        "assets\\icons\\demo\\ui-user-search.svg",
+        "assets\\icons\\demo\\ui-user.svg",
+        "assets\\icons\\demo\\ui-users-round.svg",
+        "assets\\icons\\demo\\ui-users.svg",
+        "assets\\icons\\demo\\ui-utensils.svg",
+        "assets\\icons\\demo\\ui-variable.svg",
+        "assets\\icons\\demo\\ui-video-off.svg",
+        "assets\\icons\\demo\\ui-video.svg",
+        "assets\\icons\\demo\\ui-volume-2.svg",
+        "assets\\icons\\demo\\ui-wallet-cards.svg",
+        "assets\\icons\\demo\\ui-wallet.svg",
+        "assets\\icons\\demo\\ui-wand-sparkles.svg",
+        "assets\\icons\\demo\\ui-warehouse.svg",
+        "assets\\icons\\demo\\ui-watch.svg",
+        "assets\\icons\\demo\\ui-waves.svg",
+        "assets\\icons\\demo\\ui-waypoints.svg",
+        "assets\\icons\\demo\\ui-webhook.svg",
+        "assets\\icons\\demo\\ui-wifi.svg",
+        "assets\\icons\\demo\\ui-wind.svg",
+        "assets\\icons\\demo\\ui-wine.svg",
+        "assets\\icons\\demo\\ui-workflow.svg",
+        "assets\\icons\\demo\\ui-wrench.svg",
+        "assets\\icons\\demo\\ui-x.svg",
+        "assets\\icons\\demo\\ui-zap.svg",
+        "assets\\icons\\demo\\unity.svg",
+        "assets\\icons\\demo\\unrealengine.svg",
+        "assets\\icons\\demo\\upstash.svg",
+        "assets\\icons\\demo\\v0.svg",
+        "assets\\icons\\demo\\vagrant.svg",
+        "assets\\icons\\demo\\valve.svg",
+        "assets\\icons\\demo\\vapi.svg",
+        "assets\\icons\\demo\\vault.svg",
+        "assets\\icons\\demo\\vercel.svg",
+        "assets\\icons\\demo\\video.svg",
+        "assets\\icons\\demo\\vim.svg",
+        "assets\\icons\\demo\\vimeo.svg",
+        "assets\\icons\\demo\\visa.svg",
+        "assets\\icons\\demo\\visual-studio-code.svg",
+        "assets\\icons\\demo\\vitejs.svg",
+        "assets\\icons\\demo\\vitest.svg",
+        "assets\\icons\\demo\\vmware.svg",
+        "assets\\icons\\demo\\vue.svg",
+        "assets\\icons\\demo\\vulkan.svg",
+        "assets\\icons\\demo\\vultr.svg",
+        "assets\\icons\\demo\\wandb.svg",
+        "assets\\icons\\demo\\weaviate.svg",
+        "assets\\icons\\demo\\webassembly.svg",
+        "assets\\icons\\demo\\webflow.svg",
+        "assets\\icons\\demo\\webgpu.svg",
+        "assets\\icons\\demo\\webpack.svg",
+        "assets\\icons\\demo\\webrtc.svg",
+        "assets\\icons\\demo\\websocket.svg",
+        "assets\\icons\\demo\\webstorm.svg",
+        "assets\\icons\\demo\\whatsapp.svg",
+        "assets\\icons\\demo\\windows.svg",
+        "assets\\icons\\demo\\wix.svg",
+        "assets\\icons\\demo\\woocommerce.svg",
+        "assets\\icons\\demo\\wordpress.svg",
+        "assets\\icons\\demo\\workos.svg",
+        "assets\\icons\\demo\\x.svg",
+        "assets\\icons\\demo\\xcode.svg",
+        "assets\\icons\\demo\\xero.svg",
+        "assets\\icons\\demo\\xlsx.svg",
+        "assets\\icons\\demo\\xml.svg",
+        "assets\\icons\\demo\\yaml.svg",
+        "assets\\icons\\demo\\yarn.svg",
+        "assets\\icons\\demo\\youtube.svg",
+        "assets\\icons\\demo\\zapier.svg",
+        "assets\\icons\\demo\\zendesk.svg",
+        "assets\\icons\\demo\\zeplin.svg",
+        "assets\\icons\\demo\\zig.svg",
+        "assets\\icons\\demo\\zip.svg",
+        "assets\\icons\\demo\\zoom.svg",
+        "assets\\layout\\check.mjs",
+        "assets\\layout\\deal.mjs",
+        "assets\\layout\\demo.css",
+        "assets\\layout\\fonts.html",
+        "assets\\layout\\hero-centred.html",
+        "assets\\layout\\hero-collage.html",
+        "assets\\layout\\hero-editorial.html",
+        "assets\\layout\\hero-film.html",
+        "assets\\layout\\hero-photo.html",
+        "assets\\layout\\hero-place.html",
+        "assets\\layout\\hero-product.html",
+        "assets\\layout\\hero-split.html",
+        "assets\\layout\\hero-statement.html",
+        "assets\\layout\\hero-triptych.html",
+        "assets\\layout\\hero-word.html",
+        "assets\\layout\\heroes.json",
+        "assets\\layout\\layout-check.js",
+        "assets\\layout\\layout.css",
+        "assets\\layout\\layout.js",
+        "assets\\layout\\img\\credits.json",
+        "assets\\layout\\img\\photo-1068.jpg",
+        "assets\\layout\\img\\photo-1081.jpg",
+        "assets\\layout\\img\\photo-465.jpg",
+        "assets\\layout\\img\\photo-559.jpg",
+        "assets\\layout\\img\\photo-855.jpg",
+        "assets\\layout\\img\\photo-887.jpg",
+        "assets\\layout\\img\\photo-949.jpg",
+        "assets\\layout\\img\\photo-954.jpg",
+        "assets\\layout\\img\\photo-beans-hand.jpg",
+        "assets\\layout\\img\\photo-c166.jpg",
+        "assets\\layout\\img\\photo-c400.jpg",
+        "assets\\layout\\img\\photo-c7.jpg",
+        "assets\\layout\\img\\photo-c70.jpg",
+        "assets\\layout\\img\\photo-c8.jpg",
+        "assets\\layout\\img\\photo-c823.jpg",
+        "assets\\layout\\img\\photo-c96.jpg",
+        "assets\\layout\\img\\photo-d534.jpg",
+        "assets\\layout\\img\\photo-d540.jpg",
+        "assets\\layout\\img\\photo-d88.jpg",
+        "assets\\layout\\img\\photo-m61660576.jpg",
+        "assets\\layout\\img\\photo-m61757972.jpg",
+        "assets\\moments\\gallery.html",
+        "assets\\moments\\index.json",
+        "assets\\moments\\lib.js",
+        "assets\\moments\\moments.js",
+        "assets\\moments\\closing-lift\\demo.html",
+        "assets\\moments\\closing-lift\\meta.json",
+        "assets\\moments\\closing-lift\\moment.css",
+        "assets\\moments\\closing-lift\\moment.js",
+        "assets\\moments\\counter-rolls\\demo.html",
+        "assets\\moments\\counter-rolls\\meta.json",
+        "assets\\moments\\counter-rolls\\moment.css",
+        "assets\\moments\\counter-rolls\\moment.js",
+        "assets\\moments\\cursor-spotlight\\demo.html",
+        "assets\\moments\\cursor-spotlight\\meta.json",
+        "assets\\moments\\cursor-spotlight\\moment.css",
+        "assets\\moments\\cursor-spotlight\\moment.js",
+        "assets\\moments\\giant-type-pass\\demo.html",
+        "assets\\moments\\giant-type-pass\\meta.json",
+        "assets\\moments\\giant-type-pass\\moment.css",
+        "assets\\moments\\giant-type-pass\\moment.js",
+        "assets\\moments\\headline-arrives\\demo.html",
+        "assets\\moments\\headline-arrives\\meta.json",
+        "assets\\moments\\headline-arrives\\moment.css",
+        "assets\\moments\\headline-arrives\\moment.js",
+        "assets\\moments\\iris-opens\\demo.html",
+        "assets\\moments\\iris-opens\\meta.json",
+        "assets\\moments\\iris-opens\\moment.css",
+        "assets\\moments\\iris-opens\\moment.js",
+        "assets\\moments\\letters-assemble\\demo.html",
+        "assets\\moments\\letters-assemble\\meta.json",
+        "assets\\moments\\letters-assemble\\moment.css",
+        "assets\\moments\\letters-assemble\\moment.js",
+        "assets\\moments\\line-carries-colour\\demo.html",
+        "assets\\moments\\line-carries-colour\\meta.json",
+        "assets\\moments\\line-carries-colour\\moment.css",
+        "assets\\moments\\line-carries-colour\\moment.js",
+        "assets\\moments\\lines-rise\\demo.html",
+        "assets\\moments\\lines-rise\\meta.json",
+        "assets\\moments\\lines-rise\\moment.css",
+        "assets\\moments\\lines-rise\\moment.js",
+        "assets\\moments\\liquid-hover\\demo.html",
+        "assets\\moments\\liquid-hover\\meta.json",
+        "assets\\moments\\liquid-hover\\moment.css",
+        "assets\\moments\\liquid-hover\\moment.js",
+        "assets\\moments\\liquid-type\\demo.html",
+        "assets\\moments\\liquid-type\\meta.json",
+        "assets\\moments\\liquid-type\\moment.css",
+        "assets\\moments\\liquid-type\\moment.js",
+        "assets\\moments\\marquee-row\\demo.html",
+        "assets\\moments\\marquee-row\\meta.json",
+        "assets\\moments\\marquee-row\\moment.css",
+        "assets\\moments\\marquee-row\\moment.js",
+        "assets\\moments\\photo-chapters\\demo.html",
+        "assets\\moments\\photo-chapters\\meta.json",
+        "assets\\moments\\photo-chapters\\moment.css",
+        "assets\\moments\\photo-chapters\\moment.js",
+        "assets\\moments\\picture-develops\\demo-film.html",
+        "assets\\moments\\picture-develops\\demo.html",
+        "assets\\moments\\picture-develops\\meta.json",
+        "assets\\moments\\picture-develops\\moment.css",
+        "assets\\moments\\picture-develops\\moment.js",
+        "assets\\moments\\pinned-chapters\\demo.html",
+        "assets\\moments\\pinned-chapters\\meta.json",
+        "assets\\moments\\pinned-chapters\\moment.css",
+        "assets\\moments\\pinned-chapters\\moment.js",
+        "assets\\moments\\window-parallax\\demo.html",
+        "assets\\moments\\window-parallax\\meta.json",
+        "assets\\moments\\window-parallax\\moment.css",
+        "assets\\moments\\window-parallax\\moment.js",
+        "assets\\moments\\word-highlight\\demo.html",
+        "assets\\moments\\word-highlight\\meta.json",
+        "assets\\moments\\word-highlight\\moment.css",
+        "assets\\moments\\word-highlight\\moment.js",
+        "assets\\moments\\word-rotate\\demo.html",
+        "assets\\moments\\word-rotate\\meta.json",
+        "assets\\moments\\word-rotate\\moment.css",
+        "assets\\moments\\word-rotate\\moment.js",
+        "assets\\moments\\_demo\\credits.json",
+        "assets\\moments\\_demo\\demo.css",
+        "assets\\moments\\_demo\\in-card.html",
+        "assets\\moments\\_demo\\in-page-service.html",
+        "assets\\moments\\_demo\\in-page.html",
+        "assets\\moments\\_demo\\photo-1049-tall.jpg",
+        "assets\\moments\\_demo\\photo-1049.jpg",
+        "assets\\moments\\_demo\\photo-1081.jpg",
+        "assets\\moments\\_demo\\photo-640.jpg",
+        "assets\\moments\\_demo\\photo-702-tall.jpg",
+        "assets\\moments\\_demo\\photo-702.jpg",
+        "assets\\moments\\_demo\\photo-855.jpg",
+        "assets\\moments\\_demo\\photo-887.jpg",
+        "assets\\motion\\demo.html",
+        "assets\\motion\\meta.json",
+        "assets\\motion\\motion.css",
+        "assets\\motion\\motion.js",
+        "assets\\motion\\_hover-test.html",
+        "assets\\objects\\index.html",
+        "assets\\objects\\dither-sequence\\demo.html",
+        "assets\\objects\\dither-sequence\\meta.json",
+        "assets\\objects\\dither-sequence\\object.js",
+        "assets\\objects\\dot-object\\demo.html",
+        "assets\\objects\\dot-object\\meta.json",
+        "assets\\objects\\dot-object\\object.js",
+        "assets\\objects\\exploded-layers\\demo.html",
+        "assets\\objects\\exploded-layers\\meta.json",
+        "assets\\objects\\exploded-layers\\object.js",
+        "assets\\objects\\photo-dither\\demo.html",
+        "assets\\objects\\photo-dither\\meta.json",
+        "assets\\objects\\photo-dither\\object.js",
+        "assets\\objects\\photo-engraving\\demo.html",
+        "assets\\objects\\photo-engraving\\meta.json",
+        "assets\\objects\\photo-engraving\\object.js",
+        "assets\\objects\\photo-halftone\\demo.html",
+        "assets\\objects\\photo-halftone\\meta.json",
+        "assets\\objects\\photo-halftone\\object.js",
+        "assets\\objects\\photo-kit\\demo.css",
+        "assets\\objects\\photo-kit\\demo.js",
+        "assets\\objects\\photo-kit\\photo.js",
+        "assets\\objects\\photo-kit\\photos.json",
+        "assets\\objects\\photo-kit\\README.md",
+        "assets\\objects\\photo-kit\\photos\\concrete.jpg",
+        "assets\\objects\\photo-kit\\photos\\lamp.jpg",
+        "assets\\objects\\photo-kit\\photos\\platform.jpg",
+        "assets\\objects\\photo-kit\\photos\\room.jpg",
+        "assets\\objects\\print-cards\\demo.html",
+        "assets\\objects\\print-cards\\fallback-dark.png",
+        "assets\\objects\\print-cards\\fallback-render-dark.png",
+        "assets\\objects\\print-cards\\fallback-render.png",
+        "assets\\objects\\print-cards\\fallback.png",
+        "assets\\objects\\print-cards\\meta.json",
+        "assets\\objects\\print-cards\\object.js",
+        "assets\\objects\\print-cup\\demo.html",
+        "assets\\objects\\print-cup\\fallback-dark.png",
+        "assets\\objects\\print-cup\\fallback-render-dark.png",
+        "assets\\objects\\print-cup\\fallback-render.png",
+        "assets\\objects\\print-cup\\fallback.png",
+        "assets\\objects\\print-cup\\meta.json",
+        "assets\\objects\\print-cup\\object.js",
+        "assets\\objects\\print-globe\\demo.html",
+        "assets\\objects\\print-globe\\fallback-dark.png",
+        "assets\\objects\\print-globe\\fallback-render-dark.png",
+        "assets\\objects\\print-globe\\fallback-render-sea-dark.png",
+        "assets\\objects\\print-globe\\fallback-render-sea.png",
+        "assets\\objects\\print-globe\\fallback-render.png",
+        "assets\\objects\\print-globe\\fallback-sea-dark.png",
+        "assets\\objects\\print-globe\\fallback-sea.png",
+        "assets\\objects\\print-globe\\fallback.png",
+        "assets\\objects\\print-globe\\land.js",
+        "assets\\objects\\print-globe\\meta.json",
+        "assets\\objects\\print-globe\\object.js",
+        "assets\\objects\\print-lamp\\demo.html",
+        "assets\\objects\\print-lamp\\fallback-dark.png",
+        "assets\\objects\\print-lamp\\fallback-render-dark.png",
+        "assets\\objects\\print-lamp\\fallback-render.png",
+        "assets\\objects\\print-lamp\\fallback.png",
+        "assets\\objects\\print-lamp\\meta.json",
+        "assets\\objects\\print-lamp\\object.js",
+        "assets\\objects\\print-wheel\\demo.html",
+        "assets\\objects\\print-wheel\\fallback-dark.png",
+        "assets\\objects\\print-wheel\\fallback-render-dark.png",
+        "assets\\objects\\print-wheel\\fallback-render.png",
+        "assets\\objects\\print-wheel\\fallback.png",
+        "assets\\objects\\print-wheel\\meta.json",
+        "assets\\objects\\print-wheel\\object.js",
+        "assets\\objects\\product-render\\auto.js",
+        "assets\\objects\\product-render\\build.js",
+        "assets\\objects\\product-render\\demo.html",
+        "assets\\objects\\product-render\\make-posters.html",
+        "assets\\objects\\product-render\\make-posters.mjs",
+        "assets\\objects\\product-render\\README.md",
+        "assets\\objects\\product-render\\views.html",
+        "assets\\objects\\product-render\\specs\\city-bike.fallback-dark.png",
+        "assets\\objects\\product-render\\specs\\city-bike.fallback-render-dark.png",
+        "assets\\objects\\product-render\\specs\\city-bike.fallback-render.png",
+        "assets\\objects\\product-render\\specs\\city-bike.fallback.png",
+        "assets\\objects\\product-render\\specs\\city-bike.json",
+        "assets\\objects\\product-render\\specs\\desk-lamp.fallback-dark.png",
+        "assets\\objects\\product-render\\specs\\desk-lamp.fallback-render-dark.png",
+        "assets\\objects\\product-render\\specs\\desk-lamp.fallback-render.png",
+        "assets\\objects\\product-render\\specs\\desk-lamp.fallback.png",
+        "assets\\objects\\product-render\\specs\\desk-lamp.json",
+        "assets\\objects\\product-render\\specs\\robot-arm.fallback-dark.png",
+        "assets\\objects\\product-render\\specs\\robot-arm.fallback-render-dark.png",
+        "assets\\objects\\product-render\\specs\\robot-arm.fallback-render.png",
+        "assets\\objects\\product-render\\specs\\robot-arm.fallback.png",
+        "assets\\objects\\product-render\\specs\\robot-arm.json",
+        "assets\\objects\\product-turntable\\demo.html",
+        "assets\\objects\\product-turntable\\fallback-camera-dark.png",
+        "assets\\objects\\product-turntable\\fallback-camera-light.png",
+        "assets\\objects\\product-turntable\\fallback-chair-dark.png",
+        "assets\\objects\\product-turntable\\fallback-chair-light.png",
+        "assets\\objects\\product-turntable\\fallback-cup-dark.png",
+        "assets\\objects\\product-turntable\\fallback-cup-light.png",
+        "assets\\objects\\product-turntable\\fallback-speaker-dark.png",
+        "assets\\objects\\product-turntable\\fallback-speaker-light.png",
+        "assets\\objects\\product-turntable\\make-fallbacks.html",
+        "assets\\objects\\product-turntable\\meta.json",
+        "assets\\objects\\product-turntable\\object.js",
+        "assets\\objects\\split-reveal\\demo.html",
+        "assets\\objects\\split-reveal\\meta.json",
+        "assets\\objects\\split-reveal\\object.js",
+        "assets\\objects\\_print-core\\auto.js",
+        "assets\\objects\\_print-core\\blank-ground.html",
+        "assets\\objects\\_print-core\\cards.html",
+        "assets\\objects\\_print-core\\demo.css",
+        "assets\\objects\\_print-core\\demo.js",
+        "assets\\objects\\_print-core\\index.json",
+        "assets\\objects\\_print-core\\lint-glsl.mjs",
+        "assets\\objects\\_print-core\\make-fallbacks.html",
+        "assets\\objects\\_print-core\\print3d.js",
+        "assets\\objects\\_print-core\\README.md",
+        "assets\\objects\\_scenes\\auto.js",
+        "assets\\objects\\_scenes\\demo.css",
+        "assets\\objects\\_scenes\\demo.js",
+        "assets\\objects\\_scenes\\index.json",
+        "assets\\objects\\_scenes\\kit.js",
+        "assets\\objects\\_scenes\\lint-glsl.mjs",
+        "assets\\objects\\_scenes\\README.md",
+        "assets\\photos\\photos.json",
+        "assets\\photos\\img\\m108358720-1200.webp",
+        "assets\\photos\\img\\m108358720-2400.webp",
+        "assets\\photos\\img\\m111881197-1200.webp",
+        "assets\\photos\\img\\m111881197-2400.webp",
+        "assets\\photos\\img\\m11317510-1200.webp",
+        "assets\\photos\\img\\m11317510-2400.webp",
+        "assets\\photos\\img\\m113462760-1200.webp",
+        "assets\\photos\\img\\m113462760-1800.webp",
+        "assets\\photos\\img\\m113462760-2400.webp",
+        "assets\\photos\\img\\m117663639-1200.webp",
+        "assets\\photos\\img\\m117663639-2400.webp",
+        "assets\\photos\\img\\m130857602-1200.webp",
+        "assets\\photos\\img\\m130857602-1800.webp",
+        "assets\\photos\\img\\m130857602-2400.webp",
+        "assets\\photos\\img\\m138226685-1200.webp",
+        "assets\\photos\\img\\m138226685-1800.webp",
+        "assets\\photos\\img\\m138226685-2400.webp",
+        "assets\\photos\\img\\m138226686-1200.webp",
+        "assets\\photos\\img\\m138226686-1800.webp",
+        "assets\\photos\\img\\m138226686-2400.webp",
+        "assets\\photos\\img\\m138547195-1200.webp",
+        "assets\\photos\\img\\m138547195-2400.webp",
+        "assets\\photos\\img\\m147143894-1200.webp",
+        "assets\\photos\\img\\m147143894-1800.webp",
+        "assets\\photos\\img\\m147143894-2400.webp",
+        "assets\\photos\\img\\m147143898-1200.webp",
+        "assets\\photos\\img\\m147143898-2400.webp",
+        "assets\\photos\\img\\m155271467-1200.webp",
+        "assets\\photos\\img\\m155271467-2400.webp",
+        "assets\\photos\\img\\m162973523-1200.webp",
+        "assets\\photos\\img\\m162973523-2400.webp",
+        "assets\\photos\\img\\m164989354-1200.webp",
+        "assets\\photos\\img\\m164989354-2400.webp",
+        "assets\\photos\\img\\m175976897-1200.webp",
+        "assets\\photos\\img\\m175976897-2400.webp",
+        "assets\\photos\\img\\m179564041-1200.webp",
+        "assets\\photos\\img\\m179564041-1800.webp",
+        "assets\\photos\\img\\m179564041-2400.webp",
+        "assets\\photos\\img\\m183016636-1200.webp",
+        "assets\\photos\\img\\m183016636-2400.webp",
+        "assets\\photos\\img\\m187311853-1200.webp",
+        "assets\\photos\\img\\m187311853-2400.webp",
+        "assets\\photos\\img\\m19113721-1200.webp",
+        "assets\\photos\\img\\m19113721-1800.webp",
+        "assets\\photos\\img\\m19113721-2400.webp",
+        "assets\\photos\\img\\m19113729-1200.webp",
+        "assets\\photos\\img\\m19113729-2400.webp",
+        "assets\\photos\\img\\m21913761-1200.webp",
+        "assets\\photos\\img\\m21913761-2400.webp",
+        "assets\\photos\\img\\m28989985-1200.webp",
+        "assets\\photos\\img\\m28989985-2400.webp",
+        "assets\\photos\\img\\m33603558-1200.webp",
+        "assets\\photos\\img\\m33603558-2400.webp",
+        "assets\\photos\\img\\m33603672-1200.webp",
+        "assets\\photos\\img\\m33603672-1800.webp",
+        "assets\\photos\\img\\m33603672-2400.webp",
+        "assets\\photos\\img\\m37164269-1200.webp",
+        "assets\\photos\\img\\m37164269-2400.webp",
+        "assets\\photos\\img\\m40088587-1200.webp",
+        "assets\\photos\\img\\m40088587-1600.webp",
+        "assets\\photos\\img\\m41582884-1200.webp",
+        "assets\\photos\\img\\m41582884-2400.webp",
+        "assets\\photos\\img\\m44931831-1200.webp",
+        "assets\\photos\\img\\m44931831-2400.webp",
+        "assets\\photos\\img\\m94781083-1200.webp",
+        "assets\\photos\\img\\m94781083-2400.webp",
+        "assets\\scenes\\index.json",
+        "assets\\scenes\\lib.js",
+        "assets\\scenes\\print.js",
+        "assets\\scenes\\scenes.css",
+        "assets\\scenes\\scenes.js",
+        "assets\\scenes\\descend-through-weather\\demo.html",
+        "assets\\scenes\\descend-through-weather\\meta.json",
+        "assets\\scenes\\descend-through-weather\\scene.css",
+        "assets\\scenes\\descend-through-weather\\scene.js",
+        "assets\\scenes\\dot-becomes-the-full-stop\\demo.html",
+        "assets\\scenes\\dot-becomes-the-full-stop\\meta.json",
+        "assets\\scenes\\dot-becomes-the-full-stop\\scene.css",
+        "assets\\scenes\\dot-becomes-the-full-stop\\scene.js",
+        "assets\\scenes\\fixed-hero-object\\demo.html",
+        "assets\\scenes\\fixed-hero-object\\meta.json",
+        "assets\\scenes\\fixed-hero-object\\scene.css",
+        "assets\\scenes\\fixed-hero-object\\scene.js",
+        "assets\\scenes\\fly-into-the-shape\\demo.html",
+        "assets\\scenes\\fly-into-the-shape\\meta.json",
+        "assets\\scenes\\fly-into-the-shape\\scene.css",
+        "assets\\scenes\\fly-into-the-shape\\scene.js",
+        "assets\\scenes\\letter-bar-floods-the-ground\\demo.html",
+        "assets\\scenes\\letter-bar-floods-the-ground\\meta.json",
+        "assets\\scenes\\letter-bar-floods-the-ground\\scene.css",
+        "assets\\scenes\\letter-bar-floods-the-ground\\scene.js",
+        "assets\\scenes\\letter-physics\\demo.html",
+        "assets\\scenes\\letter-physics\\meta.json",
+        "assets\\scenes\\letter-physics\\scene.css",
+        "assets\\scenes\\letter-physics\\scene.js",
+        "assets\\scenes\\object-through-giant-type\\demo.html",
+        "assets\\scenes\\object-through-giant-type\\meta.json",
+        "assets\\scenes\\object-through-giant-type\\scene.css",
+        "assets\\scenes\\object-through-giant-type\\scene.js",
+        "assets\\scenes\\parts-lock-into-the-whole\\demo.html",
+        "assets\\scenes\\parts-lock-into-the-whole\\meta.json",
+        "assets\\scenes\\parts-lock-into-the-whole\\scene.css",
+        "assets\\scenes\\parts-lock-into-the-whole\\scene.js",
+        "assets\\scenes\\powers-of-ten-pullback\\demo.html",
+        "assets\\scenes\\powers-of-ten-pullback\\meta.json",
+        "assets\\scenes\\powers-of-ten-pullback\\scene.css",
+        "assets\\scenes\\powers-of-ten-pullback\\scene.js",
+        "assets\\scenes\\product-assembles-into-its-action\\demo.html",
+        "assets\\scenes\\product-assembles-into-its-action\\meta.json",
+        "assets\\scenes\\product-assembles-into-its-action\\scene.css",
+        "assets\\scenes\\product-assembles-into-its-action\\scene.js",
+        "assets\\scenes\\shaped-window-over-fixed-world\\demo.html",
+        "assets\\scenes\\shaped-window-over-fixed-world\\meta.json",
+        "assets\\scenes\\shaped-window-over-fixed-world\\scene.css",
+        "assets\\scenes\\shaped-window-over-fixed-world\\scene.js",
+        "assets\\scenes\\_demo\\cards.png",
+        "assets\\scenes\\_demo\\concrete.jpg",
+        "assets\\scenes\\_demo\\credits.json",
+        "assets\\scenes\\_demo\\demo.css",
+        "assets\\scenes\\_demo\\globe.png",
+        "assets\\scenes\\_demo\\make-object.html",
+        "assets\\scenes\\_demo\\make-still.html",
+        "assets\\scenes\\_demo\\photo-507.jpg",
+        "assets\\scenes\\_demo\\photo-809.jpg",
+        "assets\\scenes\\_demo\\photo-c391.jpg",
+        "assets\\scenes\\_demo\\photo-c393.jpg",
+        "assets\\scenes\\_demo\\shoot.mjs",
+        "assets\\ui\\base.css",
+        "assets\\ui\\cards.css",
+        "assets\\ui\\cards.html",
+        "assets\\ui\\index.html",
+        "assets\\ui\\index.json",
+        "assets\\ui\\ui.js",
+        "assets\\ui\\apps\\fragment.css",
+        "assets\\ui\\apps\\fragment.html",
+        "assets\\ui\\apps\\fragment.js",
+        "assets\\ui\\apps\\meta.json",
+        "assets\\ui\\calendar\\fragment.css",
+        "assets\\ui\\calendar\\fragment.html",
+        "assets\\ui\\calendar\\fragment.js",
+        "assets\\ui\\calendar\\meta.json",
+        "assets\\ui\\chat\\fragment.css",
+        "assets\\ui\\chat\\fragment.html",
+        "assets\\ui\\chat\\fragment.js",
+        "assets\\ui\\chat\\meta.json",
+        "assets\\ui\\checklist\\fragment.css",
+        "assets\\ui\\checklist\\fragment.html",
+        "assets\\ui\\checklist\\fragment.js",
+        "assets\\ui\\checklist\\meta.json",
+        "assets\\ui\\code\\fragment.css",
+        "assets\\ui\\code\\fragment.html",
+        "assets\\ui\\code\\fragment.js",
+        "assets\\ui\\code\\meta.json",
+        "assets\\ui\\cursor\\fragment.css",
+        "assets\\ui\\cursor\\fragment.html",
+        "assets\\ui\\cursor\\fragment.js",
+        "assets\\ui\\cursor\\meta.json",
+        "assets\\ui\\diff-review\\fragment.css",
+        "assets\\ui\\diff-review\\fragment.html",
+        "assets\\ui\\diff-review\\fragment.js",
+        "assets\\ui\\diff-review\\meta.json",
+        "assets\\ui\\doc\\fragment.css",
+        "assets\\ui\\doc\\fragment.html",
+        "assets\\ui\\doc\\fragment.js",
+        "assets\\ui\\doc\\meta.json",
+        "assets\\ui\\files\\fragment.css",
+        "assets\\ui\\files\\fragment.html",
+        "assets\\ui\\files\\fragment.js",
+        "assets\\ui\\files\\meta.json",
+        "assets\\ui\\icons\\asana.svg",
+        "assets\\ui\\icons\\calendly.svg",
+        "assets\\ui\\icons\\confluence.svg",
+        "assets\\ui\\icons\\docker.svg",
+        "assets\\ui\\icons\\dropbox.svg",
+        "assets\\ui\\icons\\figma.svg",
+        "assets\\ui\\icons\\git.svg",
+        "assets\\ui\\icons\\github.svg",
+        "assets\\ui\\icons\\gitlab.svg",
+        "assets\\ui\\icons\\gmail.svg",
+        "assets\\ui\\icons\\google-docs.svg",
+        "assets\\ui\\icons\\google-drive.svg",
+        "assets\\ui\\icons\\icons-credits.json",
+        "assets\\ui\\icons\\intercom.svg",
+        "assets\\ui\\icons\\jira.svg",
+        "assets\\ui\\icons\\kubernetes.svg",
+        "assets\\ui\\icons\\linear.svg",
+        "assets\\ui\\icons\\mastercard.svg",
+        "assets\\ui\\icons\\md.svg",
+        "assets\\ui\\icons\\messenger.svg",
+        "assets\\ui\\icons\\nodejs.svg",
+        "assets\\ui\\icons\\notion.svg",
+        "assets\\ui\\icons\\npm.svg",
+        "assets\\ui\\icons\\shopify.svg",
+        "assets\\ui\\icons\\si-mastercard.svg",
+        "assets\\ui\\icons\\slack.svg",
+        "assets\\ui\\icons\\typescript.svg",
+        "assets\\ui\\icons\\vercel.svg",
+        "assets\\ui\\icons\\visa.svg",
+        "assets\\ui\\icons\\whatsapp.svg",
+        "assets\\ui\\icons\\zendesk.svg",
+        "assets\\ui\\integrations\\fragment.css",
+        "assets\\ui\\integrations\\fragment.html",
+        "assets\\ui\\integrations\\fragment.js",
+        "assets\\ui\\integrations\\meta.json",
+        "assets\\ui\\notify\\fragment.css",
+        "assets\\ui\\notify\\fragment.html",
+        "assets\\ui\\notify\\fragment.js",
+        "assets\\ui\\notify\\meta.json",
+        "assets\\ui\\pipeline-board\\fragment.css",
+        "assets\\ui\\pipeline-board\\fragment.html",
+        "assets\\ui\\pipeline-board\\fragment.js",
+        "assets\\ui\\pipeline-board\\meta.json",
+        "assets\\ui\\search\\fragment.css",
+        "assets\\ui\\search\\fragment.html",
+        "assets\\ui\\search\\fragment.js",
+        "assets\\ui\\search\\meta.json",
+        "assets\\ui\\slider\\fragment.css",
+        "assets\\ui\\slider\\fragment.html",
+        "assets\\ui\\slider\\fragment.js",
+        "assets\\ui\\slider\\meta.json",
+        "assets\\ui\\stat\\fragment.css",
+        "assets\\ui\\stat\\fragment.html",
+        "assets\\ui\\stat\\fragment.js",
+        "assets\\ui\\stat\\meta.json",
+        "assets\\ui\\terminal-run\\fragment.css",
+        "assets\\ui\\terminal-run\\fragment.html",
+        "assets\\ui\\terminal-run\\fragment.js",
+        "assets\\ui\\terminal-run\\meta.json",
+        "assets\\ui\\toggles\\fragment.css",
+        "assets\\ui\\toggles\\fragment.html",
+        "assets\\ui\\toggles\\fragment.js",
+        "assets\\ui\\toggles\\meta.json",
+        "assets\\ui\\voice\\fragment.css",
+        "assets\\ui\\voice\\fragment.html",
+        "assets\\ui\\voice\\fragment.js",
+        "assets\\ui\\voice\\meta.json",
+        "assets\\ui\\window\\fragment.css",
+        "assets\\ui\\window\\fragment.html",
+        "assets\\ui\\window\\fragment.js",
+        "assets\\ui\\window\\meta.json",
+        "assets\\ui\\_lab\\build-index.mjs",
+        "assets\\ui\\_lab\\loops.html",
+        "assets\\ui\\_lab\\object-card.html",
+        "assets\\ui\\_lab\\selftest.html",
+        "library\\palettes.json",
+        "library\\type.json",
+        "references\\backgrounds.md",
+        "references\\cards.md",
+        "references\\copy-moves.md",
+        "references\\copy-registers.md",
+        "references\\copy-tells.md",
+        "references\\copy-voice.md",
+        "references\\copy.md",
+        "references\\diagrams.md",
+        "references\\effects-creative.md",
+        "references\\effects-objects.md",
+        "references\\effects-usage.md",
+        "references\\gate.md",
+        "references\\icons.md",
+        "references\\layout-v4.md",
+        "references\\moments.md",
+        "references\\motion.md",
+        "references\\perf.md",
+        "references\\photos.md",
+        "references\\scenes.md",
+        "references\\sections-library.md",
+        "references\\sections.md",
+        "references\\system.md",
+        "scripts\\consistency.mjs",
+        "scripts\\copy-lint.mjs",
+        "scripts\\effects.mjs",
+        "scripts\\fx-gallery.template.html",
+        "scripts\\fx-lab.template.html",
+        "scripts\\gate.mjs",
+        "scripts\\icons.mjs",
+        "scripts\\moments.mjs",
+        "scripts\\perf.mjs",
+        "scripts\\photos.mjs",
+        "scripts\\shoot.mjs",
+        "scripts\\start.mjs"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design"
+      ],
+      "security_concerns": [
+        "Automatic execution hooks require separate review"
+      ],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "QUARANTINED",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "assets\\system.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\backgrounds\\check.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\shared.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\fx-chart\\component.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\fx-dither-object\\component.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\fx-map\\bake.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\fx-map\\component.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\components\\fx-photo\\meta.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\diagrams\\diagram.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\fx.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\pick.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\README.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\contour-lines\\effect.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\halftone-screen\\effect.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\line-engraving\\effect.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\painterly-landscape\\effect.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\effects\\ruled-grounds\\effect.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\icons\\demo\\icons-credits.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\layout\\check.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\layout\\img\\credits.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\moments\\liquid-type\\moment.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\moments\\_demo\\credits.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\dither-sequence\\meta.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\dither-sequence\\object.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\dot-object\\meta.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\dot-object\\object.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\exploded-layers\\meta.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\exploded-layers\\object.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\photo-kit\\demo.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\photo-kit\\photos.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\product-render\\build.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\product-render\\make-posters.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\split-reveal\\meta.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\split-reveal\\object.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\_print-core\\demo.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\_print-core\\print3d.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\objects\\_scenes\\kit.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\photos\\photos.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\scenes\\_demo\\credits.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\scenes\\_demo\\shoot.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\ui\\ui.js",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "assets\\ui\\icons\\icons-credits.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\copy-voice.md",
+          "flags": [
+            "credential-related text"
+          ]
+        },
+        {
+          "path": "references\\copy.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\effects-creative.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\gate.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\consistency.mjs",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\effects.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\gate.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\icons.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\moments.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\perf.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\photos.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\shoot.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\start.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ui-styling",
+      "source_path": "D:\\Project\\Skills\\ui-styling\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "ui-styling",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Create beautiful, accessible user interfaces with shadcn/ui components (built on Radix UI + Tailwind), Tailwind CSS utility-first styling, and canvas-based visual designs. Use when building user interfaces, implementing design systems, creating responsive layouts, adding accessible components (dialogs, dropdowns, forms, tables), customizing themes and colors, implementing dark mode, generating visual designs and posters, or establishing consistent styling patterns across applications.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "42cc78e19287fdc0e6fb738ca3ee46cbe9e5bdbc18a817f3aa9b80918434e047",
+      "license": "MIT",
+      "required_tools": [
+        "npm",
+        "npx",
+        "python"
+      ],
+      "supporting_files": [
+        "LICENSE.txt",
+        "canvas-fonts\\ArsenalSC-OFL.txt",
+        "canvas-fonts\\ArsenalSC-Regular.ttf",
+        "canvas-fonts\\BigShoulders-Bold.ttf",
+        "canvas-fonts\\BigShoulders-OFL.txt",
+        "canvas-fonts\\BigShoulders-Regular.ttf",
+        "canvas-fonts\\Boldonse-OFL.txt",
+        "canvas-fonts\\Boldonse-Regular.ttf",
+        "canvas-fonts\\BricolageGrotesque-Bold.ttf",
+        "canvas-fonts\\BricolageGrotesque-OFL.txt",
+        "canvas-fonts\\BricolageGrotesque-Regular.ttf",
+        "canvas-fonts\\CrimsonPro-Bold.ttf",
+        "canvas-fonts\\CrimsonPro-Italic.ttf",
+        "canvas-fonts\\CrimsonPro-OFL.txt",
+        "canvas-fonts\\CrimsonPro-Regular.ttf",
+        "canvas-fonts\\DMMono-OFL.txt",
+        "canvas-fonts\\DMMono-Regular.ttf",
+        "canvas-fonts\\EricaOne-OFL.txt",
+        "canvas-fonts\\EricaOne-Regular.ttf",
+        "canvas-fonts\\GeistMono-Bold.ttf",
+        "canvas-fonts\\GeistMono-OFL.txt",
+        "canvas-fonts\\GeistMono-Regular.ttf",
+        "canvas-fonts\\Gloock-OFL.txt",
+        "canvas-fonts\\Gloock-Regular.ttf",
+        "canvas-fonts\\IBMPlexMono-Bold.ttf",
+        "canvas-fonts\\IBMPlexMono-OFL.txt",
+        "canvas-fonts\\IBMPlexMono-Regular.ttf",
+        "canvas-fonts\\IBMPlexSerif-Bold.ttf",
+        "canvas-fonts\\IBMPlexSerif-BoldItalic.ttf",
+        "canvas-fonts\\IBMPlexSerif-Italic.ttf",
+        "canvas-fonts\\IBMPlexSerif-Regular.ttf",
+        "canvas-fonts\\InstrumentSans-Bold.ttf",
+        "canvas-fonts\\InstrumentSans-BoldItalic.ttf",
+        "canvas-fonts\\InstrumentSans-Italic.ttf",
+        "canvas-fonts\\InstrumentSans-OFL.txt",
+        "canvas-fonts\\InstrumentSans-Regular.ttf",
+        "canvas-fonts\\InstrumentSerif-Italic.ttf",
+        "canvas-fonts\\InstrumentSerif-Regular.ttf",
+        "canvas-fonts\\Italiana-OFL.txt",
+        "canvas-fonts\\Italiana-Regular.ttf",
+        "canvas-fonts\\JetBrainsMono-Bold.ttf",
+        "canvas-fonts\\JetBrainsMono-OFL.txt",
+        "canvas-fonts\\JetBrainsMono-Regular.ttf",
+        "canvas-fonts\\Jura-Light.ttf",
+        "canvas-fonts\\Jura-Medium.ttf",
+        "canvas-fonts\\Jura-OFL.txt",
+        "canvas-fonts\\LibreBaskerville-OFL.txt",
+        "canvas-fonts\\LibreBaskerville-Regular.ttf",
+        "canvas-fonts\\Lora-Bold.ttf",
+        "canvas-fonts\\Lora-BoldItalic.ttf",
+        "canvas-fonts\\Lora-Italic.ttf",
+        "canvas-fonts\\Lora-OFL.txt",
+        "canvas-fonts\\Lora-Regular.ttf",
+        "canvas-fonts\\NationalPark-Bold.ttf",
+        "canvas-fonts\\NationalPark-OFL.txt",
+        "canvas-fonts\\NationalPark-Regular.ttf",
+        "canvas-fonts\\NothingYouCouldDo-OFL.txt",
+        "canvas-fonts\\NothingYouCouldDo-Regular.ttf",
+        "canvas-fonts\\Outfit-Bold.ttf",
+        "canvas-fonts\\Outfit-OFL.txt",
+        "canvas-fonts\\Outfit-Regular.ttf",
+        "canvas-fonts\\PixelifySans-Medium.ttf",
+        "canvas-fonts\\PixelifySans-OFL.txt",
+        "canvas-fonts\\PoiretOne-OFL.txt",
+        "canvas-fonts\\PoiretOne-Regular.ttf",
+        "canvas-fonts\\RedHatMono-Bold.ttf",
+        "canvas-fonts\\RedHatMono-OFL.txt",
+        "canvas-fonts\\RedHatMono-Regular.ttf",
+        "canvas-fonts\\Silkscreen-OFL.txt",
+        "canvas-fonts\\Silkscreen-Regular.ttf",
+        "canvas-fonts\\SmoochSans-Medium.ttf",
+        "canvas-fonts\\SmoochSans-OFL.txt",
+        "canvas-fonts\\Tektur-Medium.ttf",
+        "canvas-fonts\\Tektur-OFL.txt",
+        "canvas-fonts\\Tektur-Regular.ttf",
+        "canvas-fonts\\WorkSans-Bold.ttf",
+        "canvas-fonts\\WorkSans-BoldItalic.ttf",
+        "canvas-fonts\\WorkSans-Italic.ttf",
+        "canvas-fonts\\WorkSans-OFL.txt",
+        "canvas-fonts\\WorkSans-Regular.ttf",
+        "canvas-fonts\\YoungSerif-OFL.txt",
+        "canvas-fonts\\YoungSerif-Regular.ttf",
+        "references\\canvas-design-system.md",
+        "references\\shadcn-accessibility.md",
+        "references\\shadcn-components.md",
+        "references\\shadcn-theming.md",
+        "references\\tailwind-customization.md",
+        "references\\tailwind-responsive.md",
+        "references\\tailwind-utilities.md",
+        "scripts\\.coverage",
+        "scripts\\requirements.txt",
+        "scripts\\shadcn_add.py",
+        "scripts\\tailwind_config_gen.py",
+        "scripts\\tests\\coverage-ui.json",
+        "scripts\\tests\\requirements.txt",
+        "scripts\\tests\\test_shadcn_add.py",
+        "scripts\\tests\\test_tailwind_config_gen.py"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "brand",
+        "design",
+        "design-system"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\shadcn-components.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\shadcn-theming.md",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "source_path": "D:\\Project\\Skills\\ui-ux-pro-max\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "ui-ux-pro-max",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 192 product palettes and reasoning profiles, 74 font pairings, 120 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "43d1c5add9a2bcad87bce49cef5159f77fd6252bf78f1f2d98e50600d7861f7d",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "python",
+        "python3"
+      ],
+      "supporting_files": [
+        "data\\app-interface.csv",
+        "data\\catalog-summary.json",
+        "data\\charts.csv",
+        "data\\colors.csv",
+        "data\\data-provenance.json",
+        "data\\google-font-licenses.json",
+        "data\\google-fonts.csv",
+        "data\\icons.csv",
+        "data\\landing.csv",
+        "data\\motion.csv",
+        "data\\phosphor-icons-upstream.json",
+        "data\\products.csv",
+        "data\\react-performance.csv",
+        "data\\styles.csv",
+        "data\\typography.csv",
+        "data\\ui-reasoning.csv",
+        "data\\ux-guidelines.csv",
+        "data\\stacks\\angular.csv",
+        "data\\stacks\\astro.csv",
+        "data\\stacks\\avalonia.csv",
+        "data\\stacks\\flutter.csv",
+        "data\\stacks\\html-tailwind.csv",
+        "data\\stacks\\javafx.csv",
+        "data\\stacks\\jetpack-compose.csv",
+        "data\\stacks\\laravel.csv",
+        "data\\stacks\\nextjs.csv",
+        "data\\stacks\\nuxt-ui.csv",
+        "data\\stacks\\nuxtjs.csv",
+        "data\\stacks\\react-native.csv",
+        "data\\stacks\\react.csv",
+        "data\\stacks\\shadcn.csv",
+        "data\\stacks\\svelte.csv",
+        "data\\stacks\\swiftui.csv",
+        "data\\stacks\\threejs.csv",
+        "data\\stacks\\uno.csv",
+        "data\\stacks\\uwp.csv",
+        "data\\stacks\\vue.csv",
+        "data\\stacks\\winui.csv",
+        "data\\stacks\\wpf.csv",
+        "references\\pro-rules.md",
+        "references\\quick-reference.md",
+        "scripts\\core.py",
+        "scripts\\design_system.py",
+        "scripts\\reasoning_contract.py",
+        "scripts\\search.py",
+        "scripts\\validate_data.py",
+        "scripts\\tests\\test_catalog_refresh.py",
+        "scripts\\tests\\test_catalog_summary_line_endings.py",
+        "scripts\\tests\\test_core.py",
+        "scripts\\tests\\test_core_data_quality.py",
+        "scripts\\tests\\test_data_contracts.py",
+        "scripts\\tests\\test_design_system_mode.py",
+        "scripts\\tests\\test_design_system_stack.py",
+        "scripts\\tests\\test_ime_composition.py",
+        "scripts\\tests\\test_native_desktop_stack_freshness.py",
+        "scripts\\tests\\test_relevance_evaluator.py",
+        "scripts\\tests\\test_rtl_support.py",
+        "scripts\\tests\\test_skill_script_paths.py",
+        "scripts\\tests\\test_style_taxonomy.py",
+        "scripts\\tests\\test_text_layout_resilience.py",
+        "scripts\\tests\\test_web_stack_freshness.py",
+        "scripts\\tests\\fixtures\\relevance-baseline.json",
+        "scripts\\tests\\fixtures\\relevance-cases.json",
+        "scripts\\tests\\fixtures\\relevance-thresholds.json",
+        "scripts\\tests\\fixtures\\catalogs\\google-api.json",
+        "scripts\\tests\\fixtures\\catalogs\\google-catalog.json",
+        "scripts\\tests\\fixtures\\catalogs\\google-existing.csv",
+        "scripts\\tests\\fixtures\\catalogs\\google-metadata.json",
+        "scripts\\tests\\fixtures\\catalogs\\google-overrides.json",
+        "scripts\\tests\\fixtures\\catalogs\\icons-curated.csv",
+        "scripts\\tests\\fixtures\\catalogs\\phosphor-core.json",
+        "scripts\\tests\\fixtures\\catalogs\\phosphor-package.json",
+        "scripts\\tests\\fixtures\\catalogs\\phosphor-react-exports.json",
+        "scripts\\tests\\fixtures\\catalogs\\phosphor-react-package.json",
+        "scripts\\__pycache__\\core.cpython-314.pyc",
+        "scripts\\__pycache__\\design_system.cpython-314.pyc",
+        "scripts\\__pycache__\\reasoning_contract.cpython-314.pyc"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "choreograph",
+        "design",
+        "design-system"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "data\\data-provenance.json",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "data\\google-font-licenses.json",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "data\\phosphor-icons-upstream.json",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\validate_data.py",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_catalog_refresh.py",
+          "flags": [
+            "credential-related text",
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_core_data_quality.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_data_contracts.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\test_web_stack_freshness.py",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\tests\\fixtures\\catalogs\\google-api.json",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unslop",
+      "source_path": "D:\\Project\\Skills\\unslop\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "unslop",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Turns vibecoded, AI-looking UI into a designed interface with its own character. Finds a direction from the product itself, then fixes spacing, color, icons, copy, type, layout, details, visuals and motion in that order, and can generate a real hero visual with an image tool when one is available. Use when the user asks to unslop, polish, clean up or redesign a screen so it stops looking AI-generated, or when a UI shows the usual tells like purple gradients, glows, gradient text, emoji labels, \"New \u2728\" badges, glossy blobs, uppercase tracked labels, pulsing elements or uneven spacing. Works on React, Tailwind, HTML and CSS, for dashboards, apps and landing pages.",
+      "engineering_domain": "UI/browser engineering",
+      "applicable_languages": [
+        "JavaScript",
+        "TypeScript",
+        "CSS",
+        "HTML"
+      ],
+      "source_revision": null,
+      "source_sha256": "204dd280726e337f85d315ddcda2f7c7b2d7abbacee4134c8eed240030f01912",
+      "license": "CC-BY-4.0",
+      "required_tools": [
+        "node"
+      ],
+      "supporting_files": [
+        "agents\\openai.yaml",
+        "references\\effects.md",
+        "references\\refs.md",
+        "references\\signs.md",
+        "references\\tokens.md",
+        "references\\visuals.md",
+        "references\\refs\\beacon-engraving.webp",
+        "references\\refs\\meadow-3d.webp",
+        "references\\refs\\story-dashboard-frames.webp",
+        "references\\refs\\unslop-dashboard-after.webp",
+        "references\\refs\\unslop-hero-after.webp",
+        "scripts\\snapshot.mjs",
+        "scripts\\story.mjs"
+      ],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "animate",
+        "brand",
+        "design"
+      ],
+      "security_concerns": [],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": [
+        {
+          "path": "references\\effects.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\refs.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\signs.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\tokens.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "references\\visuals.md",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\snapshot.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        },
+        {
+          "path": "scripts\\story.mjs",
+          "flags": [
+            "network/link references"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unslop-writing",
+      "source_path": "D:\\Project\\Skills\\unslop-writing\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "unslop-writing",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "Cut AI tells and clich\u00e9s from any text, prose, communication, documentation, marketing copy, or comments. Removes fake enthusiasm, sycophantic chatbot tone, superficial -ing clauses, AI vocabulary ('delve', 'tapestry', 'crucial', 'testament'), em-dash overuse, and passive voice. Use whenever editing or reviewing text to make it sound human, concrete, direct, and authentic.",
+      "engineering_domain": "Documentation",
+      "applicable_languages": [],
+      "source_revision": null,
+      "source_sha256": "77c3f05857a67b1a3bd3e45e32dd2217c764e0474daecf828c0c4b93c79240b3",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "unslop"
+      ],
+      "security_concerns": [],
+      "relevance": "Optional documentation editing",
+      "recommended_activation_status": "P2",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    },
+    {
+      "name": "write-swift",
+      "source_path": "D:\\Project\\Skills\\write-swift\\SKILL.md",
+      "repository_name": null,
+      "collection_folder": "write-swift",
+      "upstream_repository_url": null,
+      "upstream_links_unverified": [],
+      "description": "How to write modern Swift well \u2014 modeling with value types, Swift 6 data-race safety and approachable concurrency (@concurrent, main-actor-by-default, actors, task groups), protocols and generics (some vs any), API design, performance and ARC, Swift Testing, macros, and the modern language features agents don't know about yet. Use when writing, reviewing, or migrating Swift, or when a concurrency error, a hang, a data race, a retain cycle, or a performance problem needs fixing.",
+      "engineering_domain": "Swift engineering",
+      "applicable_languages": [
+        "Swift"
+      ],
+      "source_revision": null,
+      "source_sha256": "7ff7bdc61fe95535b2be82af72e5e948599b72ccf189a6ac9038c6297bd934f5",
+      "license": "UNVERIFIED: no license found in skill folder",
+      "required_tools": [
+        "node"
+      ],
+      "supporting_files": [],
+      "external_dependencies": "Review tool commands and supporting files before any use; not installed",
+      "skill_dependencies": [
+        "design"
+      ],
+      "security_concerns": [
+        "External publication capabilities"
+      ],
+      "relevance": "Outside runtime security platform scope",
+      "recommended_activation_status": "P3",
+      "activation_decision": "Excluded: scope or provenance/license verification needed",
+      "review_status": "Full definition read by inventory scanner; metadata/headings and relevant content manually examined; supporting text statically screened, not exhaustively audited",
+      "maintenance": "Unknown: no Git metadata; timestamps do not establish upstream maintenance",
+      "supporting_text_scan": []
+    }
+  ],
+  "duplicate_definitions": []
+}

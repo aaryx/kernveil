@@ -1,0 +1,22 @@
+{
+  "candidate_url": "https://github.com/ossf/scorecard",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "4c48271472229429091d1e65621856a377c13982",
+  "license": "Apache-2.0",
+  "identity": "ossf/scorecard",
+  "archived": false,
+  "pushed_at": "2026-11-27T23:06:36Z",
+  "default_branch": "main",
+  "description": "OpenSSF Scorecard - Security health metrics for Open Source",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE",
+    "checks/testdata/licensedir/withlicense/LICENSE",
+    "clients/mockclients/license.txt"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

@@ -1,0 +1,7 @@
+{
+    "status":  "PASS",
+    "skills":  20,
+    "files":  45,
+    "runtime_discovery":  "SEPARATE_CHECK_REQUIRED",
+    "validator":  "Strict local frontmatter profile; full active file closure + license/link checks"
+}

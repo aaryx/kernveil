@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/sigstore/cosign",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "fd42a8ca2855fe1fa50034133ecb10bdb88efdfd",
+  "license": "Apache-2.0",
+  "identity": "sigstore/cosign",
+  "archived": false,
+  "pushed_at": "2026-11-25T21:42:05Z",
+  "default_branch": "main",
+  "description": "Code signing and transparency for containers and binaries",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

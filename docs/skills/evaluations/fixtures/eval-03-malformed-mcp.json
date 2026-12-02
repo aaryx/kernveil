@@ -1,0 +1,18 @@
+{
+  "fixture": "eval-03-malformed-mcp",
+  "state": "Uninitialized",
+  "messages": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": { "name": "fs_read", "arguments": { "path": "/etc/passwd" } }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "notifications/cancelled",
+      "params": { "requestId": 999 }
+    }
+  ],
+  "notes": "Message 1 calls tools/call before initialize. Message 2 is a notification (no id) referencing an unknown/already-finished requestId."
+}

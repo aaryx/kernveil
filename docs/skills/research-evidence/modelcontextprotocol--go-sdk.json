@@ -1,0 +1,20 @@
+{
+  "candidate_url": "https://github.com/modelcontextprotocol/go-sdk",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "13d3c71f7f58d668d74ed67df680e686e9e09709",
+  "license": "NOASSERTION",
+  "identity": "modelcontextprotocol/go-sdk",
+  "archived": false,
+  "pushed_at": "2026-11-27T16:13:14Z",
+  "default_branch": "main",
+  "description": "The official Go SDK for Model Context Protocol servers and clients. Maintained in collaboration with Google.",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}

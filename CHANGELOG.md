@@ -1,0 +1,140 @@
+# Changelog
+
+## Unreleased — Mission 03 (Secure Execution Runtime)
+
+### Added
+- **Confined execution** (`internal/sandbox`): real kernel boundary on `linux/amd64` — Landlock LSM
+  (ABI ≥ 3) for filesystem, six namespaces (user, pid, mount, network, ipc, uts), credential drop,
+  `no_new_privs`, seccomp-BPF denylist v1 and rlimits. No external module; `syscall` and `/proc` only.
+- **Strict profile model** (`profile.go`, `builtin.go`): schema version 1, duplicate/unknown key
+  rejection, thirteen mandatory controls, canonical digest, environment allowlist with pinned values,
+  credential-directory and `/` root rejection, builtin `strict-offline` generator.
+- **Two-phase attested launcher** (`launcher_linux.go`, `handshake_linux.go`, `stage2_linux.go`):
+  stage 2 applies controls and self-probes; the supervisor independently verifies `/proc` status,
+  namespace inodes and the profile digest, then sends a single ACK byte before `exec`.
+- **Session records** (`session.go`): per-launch evidence (boundary, exit code, leftovers, kernel
+  release), ownership checks, `session list|inspect|stop`.
+- **Audit outcomes**: `sandbox_authorized`, `sandbox_dispatched`, `sandbox_exited`, `sandbox_failed`,
+  `sandbox_denied` in the existing hash-chained journal.
+- **CLI**: `sandbox doctor|validate|explain|init`, `run`, `session list|inspect|stop`; version
+  `0.3.0-mission03`. Unsupported platforms exit `2` with an explicit missing-control list — no silent
+  downgrade.
+- **Verification**: 25 native-kernel tests, 19 fuzz targets (`FuzzProfileDecode` is new), 5/5 mutation
+  kills, 100-launch endurance run, benchmarked profile path, scripted CLI acceptance with real exit
+  codes.
+
+### Fixed
+- seccomp program layout that denied every syscall (workloads died with `SIGTRAP`).
+- Profile digest instability across encode/decode, which broke attestation comparison.
+- Host environment overriding policy-pinned variables such as `PATH`/`HOME`.
+- Launcher executing the symlink-resolved binary, which broke multi-call binaries (`/bin/sh`).
+- Landlock `TRUNCATE` over-grant on read-only and exec roots.
+- Windows path containment that rejected forward-slash writable roots.
+- Supervisor state directory created after the denial probes (first launch failed with `ENOENT`).
+- Supervisor `/proc` capability cross-check had no test; mutation testing exposed it and a unit test
+  now covers it.
+
+### Documented
+- `allowed_executables` authorises resolved binaries, so multi-call binaries authorise their applets
+  (NOT ENFORCED); `/proc` is not granted by generated profiles; network isolation is namespace-only
+  (no in-boundary policy); no cgroup budgets.
+- All kernel evidence is from a WSL2 kernel; native Linux and real `pip`/`npm` mediation are NOT RUN.
+
+## Unreleased — Mission 02 (Software Supply-Chain Firewall)
+
+### Added
+- **Package identity** (`internal/pkgid`): PEP 503 / npm-specific normalization, exact-version
+  classification, explicit registry binding, purl; unsupported constraints/sources classified.
+- **Artifact integrity** (`internal/artifact`): SHA-256/512 and SRI parsing, streaming verification,
+  strongest-algorithm result, content-addressed store with re-verification, host-restricted HTTPS
+  fetcher.
+- **Dependency graphs** (`internal/depgraph`): npm lock v1/v2/v3 and hash-pinned requirements,
+  explicit closure/pinned-set semantics, cycle/duplicate/oversize/depth handling.
+- **Advisories** (`internal/vuln`): OSV provider, stated-severity-only policy, withdrawn handling.
+- **Provenance** (`internal/provenance`): fail-closed provider interface, `UnsupportedProvider`
+  default, local Ed25519 DSSE/in-toto profile with subject-digest binding.
+- **Supply-chain policy** (`internal/supplypolicy`): strict schema, deny precedence, separate age
+  rules, digest/provenance/vulnerability/source/closure/script/freshness requirements.
+- **Immutable plans** (`internal/installplan`): digest/plan ID, ≤24 h lifetime, policy and input
+  binding, strict `Decode`, `ValidateStrict`.
+- **Installer mediation** (`internal/installer`): `npm ci` and hash-pinned wheel-only `pip install`,
+  fixed argv/no shell, pre-dispatch + dispatch + completion audit, denial matrix.
+- **Metadata cache** (`internal/cache`): TTL/stale/hard expiry, entry integrity, corruption state,
+  eviction, concurrent access.
+- **SBOM** (`internal/sbom`): CycloneDX 1.5 from verified plans with `RESOLVED_NOT_INSTALLED` scope.
+- **CLI**: `package inspect|verify|explain`, `dependency scan|graph`, `artifact verify|store`,
+  `provenance verify`, `install plan|verify|apply`, `sbom export`, `cache status|verify`; version
+  `0.2.0-mission02`.
+- Mission 02 audit outcomes for package lookup/denial, artifact verification, plan creation.
+- 9 new fuzz targets (2,482,831 executions), a Mission 02 mutation harness (10/10 detected), policy
+  latency/endurance tests, and benchmarks for policy, hashing, plan digest and lock parsing.
+- Contracts, threat model, research, evidence reports, closure report and Mission 03 handoff.
+
+### Fixed
+- PyPI version-specific artifact probe no longer fails metadata retrieval when the endpoint is
+  unavailable; the gap is recorded and never authorizes.
+- Added strict bounded installation-plan decoding.
+
+### Known limitations
+- No Sigstore/SLSA verification; provenance default is unsupported.
+- No MCP install mediation; installer boundary is the mediated invocation only.
+- Real `npm`/`pip` execution not verified; coverage 78.5% overall.
+
+## Unreleased — Mission 01 (MCP Tool Integrity, Trust and Granular Authorization)
+
+### Added
+- **Tool catalog** (`internal/catalog`): immutable generationed snapshots, bounded size, duplicate
+  rejection, all-or-nothing publish, retained previous generation on failure.
+- **Versioned tool fingerprints** (`internal/fingerprint`): `kernveil-tool-fingerprint-v1`, SHA-256
+  over a canonical profile that binds configured server identity, description, input/output
+  schemas, annotations, unknown members, and presence flags. Documented as narrower than RFC 8785.
+- **Persistent tool trust** (`internal/tooltrust`): `UNKNOWN`/`DISCOVERED`/`TRUSTED`/`CHANGED`/
+  `REVOKED`/`UNAVAILABLE`, digest-protected atomic document, in-session reload for out-of-band
+  revocation, corruption fails closed.
+- **Argument schema validation** (`internal/schema`): bounded JSON Schema subset with work budget;
+  unsupported keywords refuse the schema instead of being ignored.
+- **Capability firewall** (`internal/capability`): explicit direction-aware matrix; unsupported
+  methods fail with `-32601`; capability negotiation never grants authority.
+- **Authorization record** in the gateway binding session, request id, server, tool, fingerprint,
+  catalog generation, policy version, and decision reason.
+- **CLI**: `tools list|inspect|fingerprint`, `trust list|enroll|revoke`, `policy simulate`
+  (simulation results are explicitly marked and cannot authorize dispatch).
+- **Audit schema v2**: fingerprint, catalog generation, trust state, discovery/trust/capability/
+  schema evidence; v1 records still verify; pure `DecodeRecord` for high-throughput fuzzing.
+- **Separate package age and version age** semantics in the supply-chain gatekeeper, with distinct
+  reason codes (`PACKAGE_TOO_RECENT`, `VERSION_TOO_RECENT`, `METADATA_INCOMPLETE`).
+- Benchmarks for parsing, fingerprinting, schema validation, policy, catalog lookup, trust lookup,
+  durable audit append, and end-to-end mediation; a per-request latency-percentile test.
+- Opt-in 10,000-operation endurance workload and a mutation-testing harness
+  (`scripts/dev/mission01-mutation-tests.ps1`).
+- Documentation: server identity contract, tool trust state machine, argument validation contract,
+  protocol conformance, tool integrity/persistence/policy evidence, fuzzing/mutation/performance/
+  endurance reports, client compatibility guides, ADR-0008..0010.
+
+### Changed
+- `tools/call` now resolves an authoritative catalog entry and denies removed tools
+  (`TOOL_NOT_IN_CATALOG`) instead of falling back to stale session state.
+- Trust-dependent policy requires exact fingerprint **and** profile version equality.
+- Session drift is cleared only by explicit re-enrollment of the current fingerprint.
+- DENY rules using `denied_keys`, `denied_substrings`, or `allowed_keys_only` are rejected at
+  configuration validation (inverted semantics); positive matchers remain supported.
+- Strict JSON trailing-data detection now rejects any non-EOF second decode result.
+
+### Fixed
+- CLI discovery response id correlation (all `tools list`/`inspect` runs previously timed out).
+- Trust-invalidation audit evidence was never emitted on metadata change.
+- Re-enrollment could not restore authority while a session drift mark persisted.
+- Removed tools remained dispatchable from stale session state.
+- Inverted DENY-rule constraints could silently deny unrelated calls.
+- Trailing bytes after a JSON value could be accepted instead of rejected.
+
+Full list with severity and evidence: `docs/verification/defect-register.md`.
+
+## Mission 00.1
+- Toolchain bootstrap, compilation recovery, race-tested verification, adversarial hardening,
+  fuzz campaign, six mutation checks, 1,000-call endurance, live CLI acceptance. See
+  `docs/verification/mission-00.1-closure-report.md`.
+
+## Mission 00
+- Foundation: strict config, deterministic policy, stdio MCP gateway, hash-chained audit,
+  PyPI/npm metadata gatekeeper, CLI, tests, CI workflow.

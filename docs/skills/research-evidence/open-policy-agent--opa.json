@@ -1,0 +1,23 @@
+{
+  "candidate_url": "https://github.com/open-policy-agent/opa",
+  "kind": "reference",
+  "classification": "REJECTED",
+  "acquisition_decision": "Not acquired",
+  "local_source": null,
+  "commit_sha": "58d46831e4c419a710ae729756e84f5a0706e1a1",
+  "license": "Apache-2.0",
+  "identity": "open-policy-agent/opa",
+  "archived": false,
+  "pushed_at": "2026-11-28T03:41:53Z",
+  "default_branch": "main",
+  "description": "Open Policy Agent (OPA) is an open source, general-purpose policy engine.",
+  "tree_truncated": false,
+  "skill_paths": [],
+  "license_paths": [
+    "LICENSE",
+    "internal/edittree/bitvector/license.txt",
+    "internal/methodlesstemplate/LICENSE",
+    "internal/semver/LICENSE"
+  ],
+  "reason": "Consult remotely; cloning implementation is unnecessary for preparation"
+}
