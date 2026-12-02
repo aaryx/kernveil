@@ -1,14 +1,31 @@
+# Local toolchains, caches, build artifacts, and research clones
 .research/
 .tools/
 .artifacts/
 .gocache/
+.freebuff/
 coverage.out
+dist/
+build/
+
+# Compiled executables, test binaries, profiles, and VM disk images
 *.exe
-/kernveil
-/kernveil.exe
-/mockmcp
-/mockmcp.exe
 *.test
 *.prof
 *.out
+*.vhdx
+*.vmdk
+*.qcow2
+/kernveil
+/mockmcp
+/confinedmcp
+
+# Local runtime state, audit journals, and secrets
+.kernveil/
 .kernveil-audit/
+.kernveil-trust/
+.kernveil-sessions/
+.env
+.env.*
+__pycache__/
+node_modules/

@@ -1,0 +1,27 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in KERNVEIL (do NOT report security vulnerabilities here)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security notice:** Do **not** submit security vulnerabilities, sandbox escapes, or exploit payloads in public issues. See `SECURITY.md` for private vulnerability reporting.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description
+      description: Clear description of the defect and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps & Environment
+      description: Commands, synthetic config/profile (redacted), OS/architecture, kernel version, and `kernveil version`.
+      value: |
+        - `kernveil version`:
+        - OS / Kernel (`uname -a` or `kernveil sandbox doctor --json` for Linux):
+        - Exact command & output:
+    validations:
+      required: true

@@ -10,9 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  build-test-verify:
-    name: Build, Test, Race, Fuzz Replay (Linux)
+  linux-build-test-fuzz-govuln:
+    name: Build, Test (-race), Fuzz & Vuln Scan (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -25,19 +26,28 @@ jobs:
 
       - name: Verify formatting (gofmt)
         run: |
-          unformatted="$(gofmt -l .)"
+          unformatted="$(gofmt -l cmd internal testdata tests)"
           if [ -n "$unformatted" ]; then
             echo "Unformatted files:"
             echo "$unformatted"
             exit 1
           fi
 
-      - name: Build and Vet
+      - name: Build, Cross-Build, and Vet
         run: |
           go build ./...
           go vet ./...
+          GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=darwin GOARCH=amd64 go build ./...
 
-      - name: Run Unit, Integration, and Adversarial Tests with Race Detector
+      - name: Build Confined MCP Fixture
+        run: |
+          mkdir -p .artifacts/ci-bin
+          go build -o .artifacts/ci-bin/confinedmcp ./testdata/confinedmcp
+
+      - name: Run Full Test Suite with Race Detector
+        env:
+          KERNVEIL_CONFINEDMCP_BIN: ${{ github.workspace }}/.artifacts/ci-bin/confinedmcp
         run: go test -race -count=1 -coverprofile=coverage.out ./...
 
       - name: Bounded Fuzz Smoke Replay
@@ -47,17 +57,83 @@ jobs:
           go test -run='^$' -fuzz='^FuzzAuditVerifyLine$' -fuzztime=10s ./internal/audit
           go test -run='^$' -fuzz='^FuzzPolicyEvaluate$' -fuzztime=10s ./internal/policy
           go test -run='^$' -fuzz='^FuzzNormalizePackageName$' -fuzztime=10s ./internal/registry
+          go test -run='^$' -fuzz='^FuzzProfileDecode$' -fuzztime=10s ./internal/sandbox
+          go test -run='^$' -fuzz='^FuzzValidateHostContext$' -fuzztime=10s ./internal/sandbox
+          go test -run='^$' -fuzz='^FuzzDecodeSessionRecord$' -fuzztime=10s ./internal/sandbox
+          go test -run='^$' -fuzz='^FuzzSpecValidate$' -fuzztime=10s ./internal/runtimeexec
 
-      - name: Security Static & Vulnerability Checks (govulncheck)
+      - name: Security Vulnerability Check (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 
-  skill-integrity:
-    name: Verify Skill Manifest Integrity
+  linux-kernel-enforcement:
+    name: Linux Kernel Confinement & Confined MCP Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Run PowerShell skill verification
+      - name: Setup Go
+        uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Build CLI and Confined MCP Test Binary
+        run: |
+          mkdir -p .artifacts/ci-bin
+          go build -o .artifacts/ci-bin/kernveil ./cmd/kernveil
+          go build -o .artifacts/ci-bin/confinedmcp ./testdata/confinedmcp
+
+      - name: Probe Kernel Capabilities and Fail on Unsupported or Skipped Enforcement
+        env:
+          KERNVEIL_CONFINEDMCP_BIN: ${{ github.workspace }}/.artifacts/ci-bin/confinedmcp
+        run: |
+          ./.artifacts/ci-bin/kernveil sandbox doctor --json | tee doctor.json
+          grep -q '"confined_supported": true' doctor.json
+          go test -v -count=1 ./internal/sandbox ./internal/runtimeexec ./internal/installer ./tests/integration | tee kernel-tests.log
+          for req in \
+            TestLaunchEstablishesAttestedBoundary \
+            TestNetworkNamespaceHasNoConnectivity \
+            TestSeccompDeniesDocumentedSyscallInWorkload \
+            TestStartConfined_InteractiveStdioAndStderrBackpressure \
+            TestModeConfined_EndToEndOnLinux \
+            TestMediator_RealConfinedRunnerOnLinux \
+            TestConfinedMCPGateway_EndToEnd; do
+            grep -q -- "--- PASS: $req" kernel-tests.log || {
+              echo "ERROR: Required kernel enforcement test did not PASS (skipped or failed): $req"
+              exit 1
+            }
+          done
+
+  windows-portable-race:
+    name: Portable Unit & Integration Suite (-race, Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Go
+        uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Build, Vet, and Run Windows Race Suite
+        run: |
+          go build ./...
+          go vet ./...
+          go test -race -count=1 ./...
+
+  skill-integrity:
+    name: Verify Workspace Skill Manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Verify active workspace skills manifest
         shell: pwsh
         run: pwsh -NoProfile -File scripts/skills/verify.ps1

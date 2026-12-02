@@ -35,7 +35,7 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Output '=== 5. Statement Coverage Profile ==='
-    $covPkg = './cmd/kernveil,./internal/artifact,./internal/audit,./internal/cache,./internal/capability,./internal/catalog,./internal/cli,./internal/config,./internal/depgraph,./internal/execution,./internal/fingerprint,./internal/gateway,./internal/identity,./internal/installer,./internal/installplan,./internal/pkgid,./internal/policy,./internal/protocol,./internal/provenance,./internal/registry,./internal/sbom,./internal/schema,./internal/supplychain,./internal/supplypolicy,./internal/tooltrust,./internal/vuln'
+    $covPkg = './cmd/kernveil,./internal/artifact,./internal/audit,./internal/cache,./internal/capability,./internal/catalog,./internal/cli,./internal/config,./internal/depgraph,./internal/execution,./internal/fingerprint,./internal/gateway,./internal/identity,./internal/installer,./internal/installplan,./internal/pkgid,./internal/policy,./internal/protocol,./internal/provenance,./internal/registry,./internal/runtimeexec,./internal/sandbox,./internal/sbom,./internal/schema,./internal/supplychain,./internal/supplypolicy,./internal/tooltrust,./internal/vuln'
     & $goWrapper test -count=1 -timeout=180s "-coverpkg=$covPkg" '-coverprofile=coverage.out' ./...
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & $goWrapper tool cover '-func=coverage.out' | Select-Object -Last 1

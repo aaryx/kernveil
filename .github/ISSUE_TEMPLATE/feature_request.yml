@@ -1,0 +1,19 @@
+name: Feature or Hardening Request
+description: Propose an engineering enhancement aligned with KERNVEIL security invariants
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What security boundary, protocol guarantee, or workflow problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design & Invariants
+      description: Outline architectural impact, fail-closed guarantees, and zero-runtime-ML compatibility.
+    validations:
+      required: true
