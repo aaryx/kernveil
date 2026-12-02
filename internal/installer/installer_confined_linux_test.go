@@ -100,6 +100,11 @@ func TestMediator_RealConfinedRunnerOnLinux(t *testing.T) {
 		}
 	}
 
+	execRoots := []string{"/bin", "/usr/bin"}
+	if echoDir := filepath.Dir(echoResolved); echoDir != "/bin" && echoDir != "/usr/bin" {
+		execRoots = append(execRoots, echoDir)
+	}
+
 	prof := sandbox.Profile{
 		SchemaVersion:      sandbox.ProfileSchemaVersion,
 		Name:               "confined-installer-harness",
@@ -109,7 +114,7 @@ func TestMediator_RealConfinedRunnerOnLinux(t *testing.T) {
 		WriteRoots:         []string{nodeMods},
 		ReadFiles:          []string{"/dev/null", "/dev/urandom", "/dev/zero"},
 		WriteFiles:         []string{"/dev/null"},
-		ExecRoots:          []string{"/bin", "/usr/bin"},
+		ExecRoots:          execRoots,
 		AllowedExecutables: []string{echoResolved},
 		EnvAllowlist:       []string{"PATH", "LANG"},
 		EnvFixed:           map[string]string{"PATH": "/bin:/usr/bin", "HOME": targetDir},

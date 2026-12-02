@@ -172,8 +172,3 @@ incurred by, or claims asserted against, such Contributor by reason
 of your acceptance of any such warranty or additional liability.
 
 END OF TERMS AND CONDITIONS
-
-Note on Third-Party Development Skills:
-Reviewed development skills under `.agents/skills/` retain their separate
-upstream licenses and attribution notices (MIT and CC-BY-SA-4.0) as recorded
-in `skills.lock.json` and each skill's `LICENSE` and `ATTRIBUTION.md`.

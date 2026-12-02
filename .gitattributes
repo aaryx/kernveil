@@ -1,0 +1,2 @@
+# Preserve exact locked bytes (CRLF/LF) of skills checked against SHA-256 in skills.lock.json
+.agents/skills/** -text
