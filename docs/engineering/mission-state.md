@@ -63,3 +63,17 @@
 - **Open gaps:** D-02-03 coverage, D-02-04 real installer execution, D-02-05 Sigstore, D-02-06
   similarity scoring, D-02-07 MCP integration, D-02-08 scanner matrix. D-01-07 closed as intentional
   cryptographic domain separation.
+
+
+---
+
+## Mission 03.1 State (`0.3.1-mission03.1`)
+
+- **Version:** `0.3.1-mission03.1`
+- **Unified Runtime:** `internal/runtimeexec` mediates both `ModeUnconfined` and `ModeConfined` processes with no silent downgrade.
+- **Confined MCP & Installer:** `proxy --profile`, `tools list|inspect --profile`, and `install apply --profile` verified end-to-end on Windows (`fail-closed` refusal) and `docker-desktop` WSL2 `Linux 6.6.87.2-microsoft-standard-WSL2 x86_64` (`PASS`).
+- **Verification Snapshot:**
+  - Windows `verify.ps1`: `gofmt`, `build`, `vet`, `linux/darwin/windows` cross-builds, `-race` (`29` packages), `75.6%` cross-package coverage, `govulncheck` clean (`No vulnerabilities found`), `scripts/skills/verify.ps1` (`20` skills, `45` files), `scripts/skills/test-utilities.ps1` (`32/32`).
+  - Linux (`docker-desktop` WSL2): `sandbox.test` (`0` skips in kernel gates), `sandbox-cov.test` `55.5%` (`0` excluded), `runtimeexec` `67.4%`, `installer` `85.6%`, `cli` `58.3%`, `integration.test` (`TestConfinedMCPGateway_EndToEnd`), `1,000`-launch endurance (`55.22s`, mean `55ms`), `BenchmarkConfinedLaunch` (`23.31–23.69 ms/op`).
+  - Mutations: `6/6` `M031-01`..`M031-06` `CAUGHT (KILLED)`; Fuzzing: `9/9` targets, `0` crashes (`10s` each).
+  - Remaining `NOT RUN`: conventional distribution Linux kernel, real upstream `pip`/`npm` execution (absent in `docker-desktop`), `gosec`/`golangci-lint`/`gitleaks`/`osv-scanner`/`semgrep` (not installed locally).
