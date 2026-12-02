@@ -45,6 +45,9 @@ func Stage2Main() int {
 }
 
 func stage2() error {
+	syscall.CloseOnExec(stage2ConfigFD)
+	syscall.CloseOnExec(stage2StatusFD)
+	syscall.CloseOnExec(stage2AckFD)
 	cfgFile := os.NewFile(stage2ConfigFD, "config")
 	statusFile := os.NewFile(stage2StatusFD, "status")
 	ackFile := os.NewFile(stage2AckFD, "ack")
@@ -137,6 +140,7 @@ func stage2() error {
 
 	ev := BoundaryEvidence{
 		SchemaVersion: 1,
+		SessionID:     spec.SessionID,
 		LandlockABI:   abi,
 		HandledAccess: handled,
 		SeccompMode:   mode,

@@ -39,6 +39,7 @@ const confinedUID = 65534
 // does not trust it blindly: it cross-checks /proc before releasing the ACK.
 type BoundaryEvidence struct {
 	SchemaVersion int               `json:"schema_version"`
+	SessionID     string            `json:"session_id"`
 	LandlockABI   int               `json:"landlock_abi"`
 	HandledAccess uint64            `json:"handled_access"`
 	SeccompMode   int               `json:"seccomp_mode"`
@@ -58,6 +59,7 @@ type BoundaryEvidence struct {
 // launchSpec is the trusted payload handed to stage 2 over a private pipe. It is never passed on
 // the command line, because argv is world-readable through /proc/<pid>/cmdline.
 type launchSpec struct {
+	SessionID     string  `json:"session_id"`
 	Profile       Profile `json:"profile"`
 	ProfileDigest string  `json:"profile_digest"`
 	// Executable is the path the caller asked to run and the path that is exec'd, so argv[0]
@@ -80,8 +82,11 @@ type Request struct {
 	Args          []string
 	HostEnviron   []string
 	AuditPath     string
+	AuditJournal  *audit.Journal
 	StateDir      string
 	ProtectedDirs []string
+	HostContext   *HostContext
+	ShutdownGrace time.Duration
 }
 
 // Result is the deterministic outcome of a confined execution.
@@ -140,7 +145,8 @@ func hashArgs(args []string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Prepare validates a request against the live environment without executing anything.
+// Prepare validates a request against structural rules, supervisor host context, and
+// live kernel capabilities without executing anything.
 func Prepare(req Request) (Profile, error) {
 	p := req.Profile
 	if err := p.Validate(); err != nil {
@@ -152,14 +158,22 @@ func Prepare(req Request) (Profile, error) {
 	if !SeccompAvailable() {
 		return p, fmt.Errorf("%w: seccomp filter mode unavailable", ErrCapabilityUnavailable)
 	}
-	protected := append([]string{}, req.ProtectedDirs...)
-	if req.AuditPath != "" {
-		protected = append(protected, filepath.Dir(req.AuditPath))
+	var hc HostContext
+	if req.HostContext != nil {
+		hc = *req.HostContext
+		if hc.AuditDir == "" && req.AuditPath != "" {
+			hc.AuditDir = normalizeProtectedDir(dirIfFile(req.AuditPath))
+		}
+		if hc.StateDir == "" && req.StateDir != "" {
+			hc.StateDir = normalizeProtectedDir(req.StateDir)
+		}
+		if len(req.ProtectedDirs) > 0 {
+			hc.ProtectedDirs = append(hc.ProtectedDirs, normalizeProtectedList(req.ProtectedDirs)...)
+		}
+	} else {
+		hc = ResolveHostContext(req.AuditPath, req.StateDir, nil, nil, nil, req.ProtectedDirs)
 	}
-	if req.StateDir != "" {
-		protected = append(protected, req.StateDir)
-	}
-	if err := p.ViolatesProtectedPath(protected); err != nil {
+	if err := ValidateHostContext(p, hc); err != nil {
 		return p, err
 	}
 	if len(p.WriteRoots) == 0 && p.TmpDir != "" {
@@ -214,13 +228,10 @@ type runOutcome struct {
 	canceled bool
 }
 
-// Launch establishes the kernel boundary and then runs the workload inside it.
-//
-// Ordering contract: profile validation, executable authorization, protected-path checks,
-// durable pre-dispatch audit, clone with namespaces, credential drop, stage-2 Landlock +
-// seccomp + rlimits, boundary self-probes, supervisor /proc attestation, ACK, exec. The
-// workload never runs before every mandatory step succeeded.
-func Launch(ctx context.Context, req Request) Result {
+// prepareLaunch validates profile, host context, kernel capabilities, executable binding,
+// pre-dispatch audit journal, state directory, and launchSpec for both blocking Launch
+// and streaming StartConfined.
+func prepareLaunch(ctx context.Context, req Request) (Result, launchSpec, *audit.Journal, bool, bool) {
 	res := Result{
 		SchemaVersion: 1,
 		ProfileName:   req.Profile.Name,
@@ -235,10 +246,9 @@ func Launch(ctx context.Context, req Request) Result {
 		res.State = StateFailed
 		res.ReasonCode = ReasonConfinementFailed
 		res.Detail = "session id generation failed"
-		return res
+		return res, launchSpec{}, nil, false, false
 	}
 	res.SessionID = sessionID
-	start := time.Now()
 
 	profile, err := Prepare(req)
 	if err != nil {
@@ -253,12 +263,12 @@ func Launch(ctx context.Context, req Request) Result {
 			switch ve.Field {
 			case "executable":
 				res.ReasonCode = ReasonDeniedExecutable
-			case "write_roots", "write_files":
+			case "write_roots", "write_files", "read_roots", "read_files":
 				res.ReasonCode = ReasonDeniedProtectedPath
 			}
 		}
 		recordSession(req, res, nil)
-		return res
+		return res, launchSpec{}, nil, false, false
 	}
 	res.ProfileDigest = profile.Digest()
 	res.State = StateValidated
@@ -269,28 +279,31 @@ func Launch(ctx context.Context, req Request) Result {
 		res.ReasonCode = ReasonDeniedExecutable
 		res.Detail = xerr.Error()
 		recordSession(req, res, nil)
-		return res
+		return res, launchSpec{}, nil, false, false
 	}
 	if !profile.AuthorizesExecutable(exe) {
 		res.State = StateFailed
 		res.ReasonCode = ReasonDeniedExecutable
 		res.Detail = fmt.Sprintf("%q (resolved %q) is not authorized by allowed_executables", req.Executable, exe)
 		recordSession(req, res, nil)
-		return res
+		return res, launchSpec{}, nil, false, false
 	}
-	// The workload is reported and launched by the requested path; authorization was applied to
-	// its resolved object.
 	res.Executable = req.Executable
 
-	journal, jerr := openAudit(req.AuditPath)
-	if jerr != nil {
-		res.State = StateFailed
-		res.ReasonCode = ReasonDeniedAudit
-		res.Detail = jerr.Error()
-		recordSession(req, res, nil)
-		return res
+	journal := req.AuditJournal
+	ownJournal := false
+	if journal == nil {
+		var jerr error
+		journal, jerr = openAudit(req.AuditPath)
+		if jerr != nil {
+			res.State = StateFailed
+			res.ReasonCode = ReasonDeniedAudit
+			res.Detail = jerr.Error()
+			recordSession(req, res, nil)
+			return res, launchSpec{}, nil, false, false
+		}
+		ownJournal = true
 	}
-	defer func() { _ = journal.Close() }()
 
 	if _, aerr := journal.Append(ctx, audit.EventInput{
 		SessionID:      res.SessionID,
@@ -310,26 +323,33 @@ func Launch(ctx context.Context, req Request) Result {
 			"required_controls": strings.Join(profile.RequiredControls, ","),
 		},
 	}); aerr != nil {
+		if ownJournal {
+			_ = journal.Close()
+		}
 		res.State = StateFailed
 		res.ReasonCode = ReasonDeniedAudit
 		res.Detail = "mandatory pre-dispatch audit failed: " + aerr.Error()
 		recordSession(req, res, nil)
-		return res
+		return res, launchSpec{}, nil, false, false
 	}
 
 	// The protected-state probes assert that the workload is denied these paths. They must exist
 	// first, otherwise the probe would fail with ENOENT instead of EACCES and mask a real gap.
 	if req.StateDir != "." {
 		if err := os.MkdirAll(filepath.Join(req.StateDir, "sessions"), 0o700); err != nil {
+			if ownJournal {
+				_ = journal.Close()
+			}
 			res.State = StateFailed
 			res.ReasonCode = ReasonConfinementFailed
 			res.Detail = "create session state directory: " + err.Error()
 			recordSession(req, res, nil)
-			return res
+			return res, launchSpec{}, nil, false, false
 		}
 	}
 
 	spec := launchSpec{
+		SessionID:          res.SessionID,
 		Profile:            profile,
 		ProfileDigest:      profile.Digest(),
 		Executable:         req.Executable,
@@ -355,7 +375,28 @@ func Launch(ctx context.Context, req Request) Result {
 		res.Detail = err.Error()
 		appendOutcome(ctx, journal, res, audit.OutcomeSandboxFailed)
 		recordSession(req, res, nil)
+		if ownJournal {
+			_ = journal.Close()
+		}
+		return res, launchSpec{}, nil, false, false
+	}
+	return res, spec, journal, ownJournal, true
+}
+
+// Launch establishes the kernel boundary and then runs the workload inside it.
+//
+// Ordering contract: profile validation, host-context validation, executable authorization,
+// protected-path checks, durable pre-dispatch audit, clone with namespaces, credential drop,
+// stage-2 Landlock + seccomp + rlimits, boundary self-probes, supervisor /proc attestation,
+// ACK, exec. The workload never runs before every mandatory step succeeded.
+func Launch(ctx context.Context, req Request) Result {
+	start := time.Now()
+	res, spec, journal, ownJournal, ok := prepareLaunch(ctx, req)
+	if !ok {
 		return res
+	}
+	if ownJournal {
+		defer func() { _ = journal.Close() }()
 	}
 
 	out, failure := runConfined(ctx, spec, journal, &res)
@@ -393,6 +434,29 @@ func Launch(ctx context.Context, req Request) Result {
 	appendOutcome(ctx, journal, res, audit.OutcomeSandboxExited)
 	recordSession(req, res, res.Evidence)
 	return res
+}
+
+// StartConfined runs the full validation, pre-dispatch audit, two-phase setup, and supervisor
+// /proc attestation handshake, then returns a live streaming ConfinedProcess handle for stdio
+// mediation (used by the confined MCP gateway and confined installer runners).
+func StartConfined(ctx context.Context, req Request) (*ConfinedProcess, Result, error) {
+	res, spec, journal, ownJournal, ok := prepareLaunch(ctx, req)
+	if !ok {
+		return nil, res, errors.New(res.Detail)
+	}
+	proc, failure := startConfinedInteractive(ctx, req, spec, journal, ownJournal, &res)
+	if failure != nil {
+		res.State = StateFailed
+		res.ReasonCode = failure.reason
+		res.Detail = failure.detail
+		appendOutcome(ctx, journal, res, audit.OutcomeSandboxFailed)
+		recordSession(req, res, nil)
+		if ownJournal {
+			_ = journal.Close()
+		}
+		return nil, res, errors.New(failure.detail)
+	}
+	return proc, res, nil
 }
 
 // kernelRelease returns the running kernel release from uname(2).

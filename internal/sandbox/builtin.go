@@ -94,6 +94,7 @@ func NewStrictOffline(opts StrictOfflineOptions) (Profile, error) {
 	sort.Strings(writeRoots)
 
 	exes := make([]string, 0, len(opts.Executable))
+	var extraExecDirs []string
 	for _, e := range opts.Executable {
 		resolved, rerr := filepath.EvalSymlinks(e)
 		if rerr != nil {
@@ -101,6 +102,12 @@ func NewStrictOffline(opts StrictOfflineOptions) (Profile, error) {
 		}
 		if !underAny(resolved, systemExecRoots) && !underAny(resolved, []string{ws}) {
 			return Profile{}, fmt.Errorf("executable %q resolves to %q, which is outside the permitted exec roots", e, resolved)
+		}
+		if !underAny(resolved, systemExecRoots) {
+			if underAny(resolved, writeRoots) {
+				return Profile{}, fmt.Errorf("executable %q resolves inside writable root; writable executables are forbidden", e)
+			}
+			extraExecDirs = append(extraExecDirs, filepath.Dir(resolved))
 		}
 		exes = append(exes, resolved)
 	}
@@ -114,12 +121,13 @@ func NewStrictOffline(opts StrictOfflineOptions) (Profile, error) {
 			readRoots = append(readRoots, r)
 		}
 	}
-	execRoots := make([]string, 0, len(systemExecRoots))
+	execRoots := make([]string, 0, len(systemExecRoots)+len(extraExecDirs))
 	for _, r := range systemExecRoots {
 		if info, serr := os.Stat(r); serr == nil && info.IsDir() {
 			execRoots = append(execRoots, r)
 		}
 	}
+	execRoots = append(execRoots, extraExecDirs...)
 	readFiles := make([]string, 0, len(systemReadFiles))
 	for _, f := range systemReadFiles {
 		if _, serr := os.Stat(f); serr == nil {

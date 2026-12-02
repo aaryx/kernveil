@@ -318,12 +318,17 @@ func ProbeDenied(p string, write bool) error {
 }
 
 // EnsureTmpDir creates the dedicated temporary directory owner-only when missing.
+// When the supervisor runs as root, ownership is assigned to confinedUID so the
+// unprivileged workload can write to TMPDIR while preserving 0700 owner-only bounds.
 func EnsureTmpDir(p string) error {
 	if p == "" {
 		return nil
 	}
 	if err := os.MkdirAll(p, 0o700); err != nil {
 		return fmt.Errorf("create sandbox tmp dir: %w", err)
+	}
+	if os.Geteuid() == 0 {
+		_ = os.Chown(p, confinedUID, confinedUID)
 	}
 	info, err := os.Stat(p)
 	if err != nil {

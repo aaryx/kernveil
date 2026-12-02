@@ -3,10 +3,14 @@
 package sandbox
 
 import (
+	"bufio"
 	"context"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -173,19 +177,34 @@ func (f fixture) runGo(t *testing.T, action string) (Result, string) {
 	p.ExecRoots = append(append([]string{}, p.ExecRoots...), dir)
 	p.ReadRoots = append(append([]string{}, p.ReadRoots...), dir)
 	p.EnvAllowlist = append(append([]string{}, p.EnvAllowlist...), "KERNVEIL_SANDBOX_HELPER", "KERNVEIL_HELPER_OUTPUT")
+	envFixed := make(map[string]string, len(f.profile.EnvFixed)+1)
+	for k, v := range f.profile.EnvFixed {
+		envFixed[k] = v
+	}
+	// When the test binary itself is compiled with -cover, testing.M needs a writable GOCOVERDIR;
+	// keep it inside the already-writable test fixture subdir without changing production profiles.
+	if testing.CoverMode() != "" {
+		covDir := filepath.Join(f.out, "gocover-"+action)
+		if mkErr := os.MkdirAll(covDir, 0o777); mkErr == nil {
+			_ = os.Chmod(covDir, 0o777)
+			envFixed["TMPDIR"] = covDir
+			envFixed["GOCOVERDIR"] = covDir
+		}
+	}
+	p.EnvFixed = envFixed
 	if err := p.Validate(); err != nil {
 		t.Fatalf("helper profile invalid: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	res := Launch(ctx, Request{
-		Profile:     p,
-		Executable:  exe,
-		Args:        []string{"-test.run=TestSandboxHelperProcess"},
+		Profile:    p,
+		Executable: exe,
+		Args:       []string{"-test.run=TestSandboxHelperProcess"},
 		HostEnviron: []string{"PATH=/host/bin", "KERNVEIL_SANDBOX_HELPER=" + action,
 			"KERNVEIL_HELPER_OUTPUT=" + outPath},
-		AuditPath:   f.audit,
-		StateDir:    f.state,
+		AuditPath: f.audit,
+		StateDir:  f.state,
 	})
 	data, _ := os.ReadFile(outPath)
 	return res, strings.TrimSpace(string(data))
@@ -647,5 +666,291 @@ func TestSeccompDeniesDocumentedSyscallInWorkload(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("ptrace missing from the installed denylist: %v", res.Evidence.SeccompDenied)
+	}
+}
+
+func TestStartConfined_InteractiveStdioAndStderrBackpressure(t *testing.T) {
+	requireConfinement(t)
+	f := newFixture(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Write > 80 KB to stderr inside confined process to prove non-blocking concurrent draining
+	// prevents OS pipe deadlock while streaming stdin/stdout cleanly.
+	script := `dd if=/dev/zero bs=1024 count=80 2>/dev/null | tr '\0' 'E' >&2; read line; echo "ACK:$line"`
+	proc, earlyRes, err := StartConfined(ctx, Request{
+		Profile:     f.profile,
+		Executable:  f.shell,
+		Args:        []string{"-c", script},
+		HostEnviron: os.Environ(),
+		AuditPath:   f.audit,
+		StateDir:    f.state,
+	})
+	if err != nil {
+		t.Fatalf("StartConfined failed: %v (res=%+v)", err, earlyRes)
+	}
+	if !earlyRes.Confined || !earlyRes.Started || earlyRes.Evidence == nil || earlyRes.Evidence.SessionID != earlyRes.SessionID {
+		t.Fatalf("expected attested session-bound Result before return: %+v", earlyRes)
+	}
+
+	if _, err := io.WriteString(proc.Stdin(), "hello-confined\n"); err != nil {
+		t.Fatalf("write stdin: %v", err)
+	}
+	_ = proc.Stdin().Close()
+
+	r := bufio.NewReader(proc.Stdout())
+	line, err := r.ReadString('\n')
+	if err != nil || strings.TrimSpace(line) != "ACK:hello-confined" {
+		t.Fatalf("unexpected stdout %q err=%v stderr=%s", line, err, proc.RecentStderr())
+	}
+
+	finalRes := proc.Result()
+	if !finalRes.Confined || !finalRes.CleanupOK || finalRes.Leftover != 0 || finalRes.ExitCode != 0 {
+		t.Fatalf("unexpected final confined result: %+v", finalRes)
+	}
+	if len(proc.RecentStderr()) == 0 {
+		t.Fatal("expected bounded stderr capture under backpressure")
+	}
+}
+
+func TestStartConfined_ContextCancelTerminatesPromptly(t *testing.T) {
+	requireConfinement(t)
+	f := newFixture(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	proc, _, err := StartConfined(ctx, Request{
+		Profile:       f.profile,
+		Executable:    f.shell,
+		Args:          []string{"-c", "echo READY; sleep 30"},
+		HostEnviron:   os.Environ(),
+		AuditPath:     f.audit,
+		StateDir:      f.state,
+		ShutdownGrace: 100 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("StartConfined failed: %v", err)
+	}
+	r := bufio.NewReader(proc.Stdout())
+	line, _ := r.ReadString('\n')
+	if strings.TrimSpace(line) != "READY" {
+		t.Fatalf("expected READY, got %q", line)
+	}
+	cancel()
+	res := proc.Result()
+	if res.Leftover != 0 || !res.CleanupOK {
+		t.Fatalf("expected zero leftovers after cancellation: %+v", res)
+	}
+	if res.ReasonCode != ReasonCanceled && res.ReasonCode != ReasonTimedOut {
+		t.Fatalf("expected canceled/timeout reason code, got %+v", res)
+	}
+}
+
+func TestAttestation_RejectsMismatchMissingAndCorruptEvidence(t *testing.T) {
+	if _, err := decodeEvidence("{not-json"); err == nil {
+		t.Fatal("expected corrupt evidence JSON rejection")
+	}
+	if _, err := decodeEvidence(`{"schema_version":1,"error":"setup failed"}`); err == nil || !strings.Contains(err.Error(), "setup failed") {
+		t.Fatalf("expected explicit stage-2 failure extraction, got %v", err)
+	}
+
+	spec := launchSpec{
+		SessionID:     "kvs-expected-session",
+		ProfileDigest: "digest-expected",
+		Executable:    "/bin/sh",
+	}
+	baseEv := BoundaryEvidence{
+		SchemaVersion: 1,
+		SessionID:     "kvs-expected-session",
+		ProfileDigest: "digest-expected",
+		Executable:    "/bin/sh",
+		Uid:           confinedUID,
+		LandlockABI:   minLandlockABI,
+		NoNewPrivs:    true,
+		SeccompMode:   seccompModeFilter,
+		SeccompDenied: []string{"ptrace"},
+		DeniedProbes:  []string{"/tmp/audit"},
+		CapEff:        "0000000000000000",
+	}
+
+	if err := verifyBoundaryEvidence(baseEv, spec); err != nil {
+		t.Fatalf("clean baseline evidence should pass verifyBoundaryEvidence: %v", err)
+	}
+
+	cases := []struct {
+		name   string
+		mutate func(*BoundaryEvidence)
+		substr string
+	}{
+		{"wrong session id", func(e *BoundaryEvidence) { e.SessionID = "kvs-other" }, "session id mismatch"},
+		{"wrong profile digest", func(e *BoundaryEvidence) { e.ProfileDigest = "digest-wrong" }, "profile digest mismatch"},
+		{"wrong executable", func(e *BoundaryEvidence) { e.Executable = "/bin/bash" }, "executable mismatch"},
+		{"wrong uid", func(e *BoundaryEvidence) { e.Uid = 0 }, "uid="},
+		{"missing seccomp denylist", func(e *BoundaryEvidence) { e.SeccompDenied = nil }, "seccomp denylist"},
+		{"missing denied probes", func(e *BoundaryEvidence) { e.DeniedProbes = nil }, "denied-access probes"},
+		{"retained capabilities", func(e *BoundaryEvidence) { e.CapEff = "0000000000000001" }, "retains capabilities"},
+		{"no_new_privs false", func(e *BoundaryEvidence) { e.NoNewPrivs = false }, "no_new_privs"},
+	}
+	for _, tc := range cases {
+		ev := baseEv
+		tc.mutate(&ev)
+		err := verifyBoundaryEvidence(ev, spec)
+		if err == nil || !strings.Contains(err.Error(), tc.substr) {
+			t.Errorf("%s: expected verifyBoundaryEvidence rejection containing %q, got %v", tc.name, tc.substr, err)
+		}
+	}
+}
+
+func TestExecutableContract_SymlinkAndUnauthorizedCopy(t *testing.T) {
+	requireConfinement(t)
+	f := newFixture(t)
+	// On busybox systems /bin/echo -> /bin/busybox; authorizing the resolved object lets /bin/echo
+	// run cleanly with its argv[0], whereas copying a binary outside allowed_executables is blocked.
+	if resolvedEcho, err := filepath.EvalSymlinks("/bin/echo"); err == nil && resolvedEcho == f.profile.AllowedExecutables[0] {
+		res := Launch(context.Background(), Request{
+			Profile:     f.profile,
+			Executable:  "/bin/echo",
+			Args:        []string{"symlink-ok"},
+			HostEnviron: os.Environ(),
+			AuditPath:   f.audit,
+			StateDir:    f.state,
+		})
+		if !res.Confined || res.ExitCode != 0 {
+			t.Fatalf("expected symlinked applet /bin/echo to run under resolved authorization: %+v", res)
+		}
+	}
+
+	rogue := filepath.Join(f.root, "rogue-bin")
+	_ = os.WriteFile(rogue, []byte("#!/bin/sh\necho rogue\n"), 0o755)
+	rogueRes := Launch(context.Background(), Request{
+		Profile:     f.profile,
+		Executable:  rogue,
+		HostEnviron: os.Environ(),
+		AuditPath:   f.audit,
+		StateDir:    f.state,
+	})
+	if rogueRes.Started || rogueRes.Confined || rogueRes.ReasonCode != ReasonDeniedExecutable {
+		t.Fatalf("expected unlisted binary refusal before dispatch, got %+v", rogueRes)
+	}
+}
+
+func TestManualProfile_HomeDirBlockedAtLaunch(t *testing.T) {
+	requireConfinement(t)
+	f := newFixture(t)
+	manual := f.profile
+	manual.ReadRoots = append([]string{}, f.profile.ReadRoots...)
+	manual.ReadRoots = append(manual.ReadRoots, "/tmp")
+	res := Launch(context.Background(), Request{
+		Profile:     manual,
+		Executable:  f.shell,
+		Args:        []string{"-c", "echo nope"},
+		HostEnviron: os.Environ(),
+		AuditPath:   f.audit,
+		StateDir:    f.state,
+		HostContext: &HostContext{HomeDir: "/tmp"},
+	})
+	if res.Started || res.Confined || (res.ReasonCode != ReasonDeniedProfile && res.ReasonCode != ReasonDeniedProtectedPath) {
+		t.Fatalf("expected HostContext home dir denial on manual profile, got %+v", res)
+	}
+}
+
+func TestEndurance_ConfinedLaunches(t *testing.T) {
+	rawN := os.Getenv("KERNVEIL_ENDURANCE_N")
+	if rawN == "" {
+		t.Skip("set KERNVEIL_ENDURANCE_N (e.g. 500 or 1000) to run bounded confined endurance test")
+	}
+	n, err := strconv.Atoi(rawN)
+	if err != nil || n <= 0 {
+		t.Fatalf("invalid KERNVEIL_ENDURANCE_N %q", rawN)
+	}
+	requireConfinement(t)
+	f := newFixture(t)
+
+	latencies := make([]time.Duration, 0, n)
+	ctx := context.Background()
+	for i := 0; i < n; i++ {
+		t0 := time.Now()
+		res := Launch(ctx, Request{
+			Profile:     f.profile,
+			Executable:  f.shell,
+			Args:        []string{"-c", "true"},
+			HostEnviron: os.Environ(),
+			AuditPath:   f.audit,
+			StateDir:    f.state,
+		})
+		dt := time.Since(t0)
+		if !res.Confined || !res.Started || res.ExitCode != 0 || !res.CleanupOK || res.Leftover != 0 {
+			t.Fatalf("iteration %d failed: %+v", i, res)
+		}
+		latencies = append(latencies, dt)
+	}
+
+	sort.Slice(latencies, func(i, j int) bool { return latencies[i] < latencies[j] })
+	var sum time.Duration
+	for _, d := range latencies {
+		sum += d
+	}
+	p50 := latencies[len(latencies)*50/100]
+	p95 := latencies[len(latencies)*95/100]
+	p99 := latencies[len(latencies)*99/100]
+	mean := sum / time.Duration(len(latencies))
+	t.Logf("ENDURANCE n=%d mean=%s p50=%s p95=%s p99=%s max=%s",
+		n, mean.Round(time.Millisecond), p50.Round(time.Millisecond), p95.Round(time.Millisecond), p99.Round(time.Millisecond), latencies[len(latencies)-1].Round(time.Millisecond))
+}
+
+func BenchmarkConfinedLaunch(b *testing.B) {
+	caps := DetectCapabilities()
+	if !caps.Supported() {
+		b.Skip("CONFINED mode unsupported on this host")
+	}
+	base := b.TempDir()
+	_ = os.Chmod(base, 0o777)
+	if parent := filepath.Dir(base); parent != base {
+		_ = os.Chmod(parent, 0o777)
+	}
+	ws := filepath.Join(base, "ws")
+	out := filepath.Join(ws, "out")
+	_ = os.MkdirAll(out, 0o777)
+	_ = os.Chmod(ws, 0o777)
+	_ = os.Chmod(out, 0o777)
+	shResolved, err := filepath.EvalSymlinks("/bin/sh")
+	if err != nil {
+		b.Skip("/bin/sh unavailable")
+	}
+	prof := Profile{
+		SchemaVersion:      ProfileSchemaVersion,
+		Name:               "bench-confined",
+		Mode:               ModeConfined,
+		WorkDir:            ws,
+		ReadRoots:          append([]string{ws}, existingDirs("/bin", "/usr", "/lib", "/lib64", "/etc")...),
+		WriteRoots:         []string{out},
+		ReadFiles:          []string{"/dev/null", "/dev/urandom", "/dev/zero"},
+		WriteFiles:         []string{"/dev/null"},
+		ExecRoots:          []string{"/bin", "/usr/bin"},
+		AllowedExecutables: []string{shResolved},
+		EnvAllowlist:       []string{"PATH"},
+		EnvFixed:           map[string]string{"PATH": "/bin:/usr/bin", "HOME": ws},
+		Network:            NetworkDisabled,
+		TimeoutSeconds:     30,
+		Limits:             Limits{MaxProcesses: 64, MaxOpenFiles: 256},
+		RequiredControls:   MandatoryControls(),
+	}
+	auditPath := filepath.Join(base, "audit", "audit.jsonl")
+	stateDir := filepath.Join(base, "state")
+	ctx := context.Background()
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		res := Launch(ctx, Request{
+			Profile:     prof,
+			Executable:  "/bin/sh",
+			Args:        []string{"-c", "true"},
+			HostEnviron: os.Environ(),
+			AuditPath:   auditPath,
+			StateDir:    stateDir,
+		})
+		if !res.Confined || res.ExitCode != 0 {
+			b.Fatalf("bench launch failed: %+v", res)
+		}
 	}
 }

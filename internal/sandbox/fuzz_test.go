@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"encoding/json"
 	"testing"
 )
 
@@ -48,5 +49,48 @@ func FuzzProfileDecode(f *testing.F) {
 		if got := again.Digest(); got != digest {
 			t.Fatalf("digest changed across canonical round trip: %s != %s", got, digest)
 		}
+	})
+}
+
+func FuzzValidateHostContext(f *testing.F) {
+	f.Add("/home/alice", "/var/audit", "/var/state", "/srv/ws", "/srv/ws/out")
+	f.Add("/root", "/srv/ws/audit", "/srv/ws", "/home/alice", "/var/audit")
+
+	f.Fuzz(func(t *testing.T, home, auditDir, stateDir, readRoot, writeRoot string) {
+		p := Profile{
+			SchemaVersion:      ProfileSchemaVersion,
+			Name:               "fuzz-hc",
+			Mode:               ModeConfined,
+			WorkDir:            readRoot,
+			ReadRoots:          []string{readRoot},
+			WriteRoots:         []string{writeRoot},
+			ExecRoots:          []string{"/bin"},
+			AllowedExecutables: []string{"/bin/sh"},
+			EnvAllowlist:       []string{"PATH"},
+			Network:            NetworkDisabled,
+			TimeoutSeconds:     30,
+			RequiredControls:   MandatoryControls(),
+		}
+		p.normalize()
+		hc := HostContext{
+			HomeDir:  home,
+			AuditDir: auditDir,
+			StateDir: stateDir,
+		}
+		_ = ValidateHostContext(p, hc)
+	})
+}
+
+func FuzzDecodeSessionRecord(f *testing.F) {
+	f.Add([]byte(`{"schema_version":1,"session_id":"kvs-0001"}`))
+	f.Add([]byte(`{"session_id":"../escape"}`))
+	f.Add([]byte(`null`))
+
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		var rec SessionRecord
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			return
+		}
+		_ = validSessionID(rec.SessionID)
 	})
 }

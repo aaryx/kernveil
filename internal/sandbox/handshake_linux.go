@@ -3,6 +3,7 @@
 package sandbox
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,7 +13,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
+	"time"
 
 	"github.com/kernveil/kernveil/internal/audit"
 )
@@ -135,7 +138,7 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	}
 	res.Evidence = &ev
 
-	if aerr := attestBoundary(cmd.Process.Pid, ev, spec.ProfileDigest); aerr != nil {
+	if aerr := attestBoundary(cmd.Process.Pid, ev, spec); aerr != nil {
 		abortProcess(cmd)
 		return out, &launchFailure{ReasonAttestationFailed, aerr.Error()}
 	}
@@ -250,11 +253,20 @@ func verifyStatusFields(fields map[string]string) error {
 	return nil
 }
 
-// attestBoundary independently verifies, from the supervisor's side, that the kernel boundary
-// exists. Stage-2's self-report alone is never sufficient evidence of confinement.
-func attestBoundary(pid int, ev BoundaryEvidence, profileDigest string) error {
-	if ev.ProfileDigest != profileDigest {
+// verifyBoundaryEvidence checks stage 2's signed/structured evidence fields against the expected
+// supervisor launchSpec before comparing /proc kernel state.
+func verifyBoundaryEvidence(ev BoundaryEvidence, spec launchSpec) error {
+	if ev.SessionID == "" || ev.SessionID != spec.SessionID {
+		return fmt.Errorf("boundary evidence session id mismatch (got %q want %q)", ev.SessionID, spec.SessionID)
+	}
+	if ev.ProfileDigest != spec.ProfileDigest {
 		return errors.New("boundary evidence profile digest mismatch")
+	}
+	if ev.Executable != spec.Executable {
+		return fmt.Errorf("boundary evidence executable mismatch (got %q want %q)", ev.Executable, spec.Executable)
+	}
+	if ev.Uid != confinedUID {
+		return fmt.Errorf("boundary evidence uid=%d, want %d", ev.Uid, confinedUID)
 	}
 	if ev.LandlockABI < minLandlockABI {
 		return fmt.Errorf("landlock ABI %d below required %d", ev.LandlockABI, minLandlockABI)
@@ -265,11 +277,23 @@ func attestBoundary(pid int, ev BoundaryEvidence, profileDigest string) error {
 	if ev.SeccompMode != seccompModeFilter {
 		return fmt.Errorf("seccomp mode %d, want %d", ev.SeccompMode, seccompModeFilter)
 	}
+	if len(ev.SeccompDenied) == 0 {
+		return errors.New("stage 2 reported no seccomp denylist")
+	}
 	if len(ev.DeniedProbes) == 0 {
 		return errors.New("stage 2 reported no denied-access probes")
 	}
 	if ev.CapEff != "0000000000000000" {
 		return fmt.Errorf("workload retains capabilities (CapEff=%s)", ev.CapEff)
+	}
+	return nil
+}
+
+// attestBoundary independently verifies, from the supervisor's side, that the kernel boundary
+// exists. Stage-2's self-report alone is never sufficient evidence of confinement.
+func attestBoundary(pid int, ev BoundaryEvidence, spec launchSpec) error {
+	if err := verifyBoundaryEvidence(ev, spec); err != nil {
+		return err
 	}
 
 	status, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
@@ -391,4 +415,327 @@ func recordSession(req Request, res Result, ev *BoundaryEvidence) {
 		}
 	}
 	_ = WriteSession(req.StateDir, rec)
+}
+
+// ConfinedProcess represents an attested, running confined subprocess with controlled stdio pipes.
+type ConfinedProcess struct {
+	cmd           *exec.Cmd
+	stdin         io.WriteCloser
+	stdout        io.ReadCloser
+	stderrBuf     *tailBuffer
+	waitDone      chan error
+	shutdownGrace time.Duration
+	closeOnce     sync.Once
+
+	mu     sync.Mutex
+	result Result
+}
+
+// SessionID returns the attested sandbox session identifier.
+func (p *ConfinedProcess) SessionID() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.result.SessionID
+}
+
+// Stdin returns the confined process's stdin pipe.
+func (p *ConfinedProcess) Stdin() io.WriteCloser { return p.stdin }
+
+// Stdout returns the confined process's stdout pipe.
+func (p *ConfinedProcess) Stdout() io.ReadCloser { return p.stdout }
+
+// RecentStderr returns the bounded tail of stderr diagnostics emitted by stage 2 or the workload.
+func (p *ConfinedProcess) RecentStderr() string {
+	if p == nil || p.stderrBuf == nil {
+		return ""
+	}
+	return p.stderrBuf.String()
+}
+
+// WaitDone signals completion with the final exit/cleanup status.
+func (p *ConfinedProcess) WaitDone() <-chan error { return p.waitDone }
+
+// Result waits until the process exits and returns the full recorded session Result.
+func (p *ConfinedProcess) Result() Result {
+	<-p.waitDone
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.result
+}
+
+// Shutdown closes stdin, waits ShutdownGrace, kills the confined process group if still alive,
+// and waits for reaping and session record completion.
+func (p *ConfinedProcess) Shutdown() error {
+	if p == nil {
+		return nil
+	}
+	var err error
+	p.closeOnce.Do(func() {
+		if p.stdin != nil {
+			_ = p.stdin.Close()
+		}
+		grace := p.shutdownGrace
+		if grace <= 0 {
+			grace = 3 * time.Second
+		}
+		timer := time.NewTimer(grace)
+		defer timer.Stop()
+		select {
+		case err = <-p.waitDone:
+			return
+		case <-timer.C:
+			if p.cmd != nil && p.cmd.Process != nil {
+				_ = syscall.Kill(-p.cmd.Process.Pid, syscall.SIGKILL)
+				_ = p.cmd.Process.Kill()
+			}
+			select {
+			case err = <-p.waitDone:
+			case <-time.After(2 * time.Second):
+				err = errors.New("timed out waiting for confined process reap after kill")
+			}
+		}
+	})
+	return err
+}
+
+func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec, journal *audit.Journal, ownJournal bool, res *Result) (*ConfinedProcess, *launchFailure) {
+	selfExe, err := os.Executable()
+	if err != nil {
+		return nil, &launchFailure{ReasonConfinementFailed, "resolve supervisor executable: " + err.Error()}
+	}
+	resolvedSelf, err := filepath.EvalSymlinks(selfExe)
+	if err != nil {
+		resolvedSelf = selfExe
+	}
+
+	cfgR, cfgW, err := os.Pipe()
+	if err != nil {
+		return nil, &launchFailure{ReasonConfinementFailed, "create config pipe: " + err.Error()}
+	}
+	statusR, statusW, err := os.Pipe()
+	if err != nil {
+		closeAll(cfgR, cfgW)
+		return nil, &launchFailure{ReasonConfinementFailed, "create status pipe: " + err.Error()}
+	}
+	ackR, ackW, err := os.Pipe()
+	if err != nil {
+		closeAll(cfgR, cfgW, statusR, statusW)
+		return nil, &launchFailure{ReasonConfinementFailed, "create ack pipe: " + err.Error()}
+	}
+	cleanupHandshakeFDs := func() {
+		closeAll(cfgR, cfgW, statusR, statusW, ackR, ackW)
+	}
+
+	cmd := exec.CommandContext(ctx, resolvedSelf, Stage2Subcommand)
+	cmd.Dir = spec.WorkDir
+	cmd.Env = spec.Env
+	stdinPipe, err := cmd.StdinPipe()
+	if err != nil {
+		cleanupHandshakeFDs()
+		return nil, &launchFailure{ReasonConfinementFailed, "create workload stdin pipe: " + err.Error()}
+	}
+	stdoutPipe, err := cmd.StdoutPipe()
+	if err != nil {
+		cleanupHandshakeFDs()
+		return nil, &launchFailure{ReasonConfinementFailed, "create workload stdout pipe: " + err.Error()}
+	}
+	stderrPipe, err := cmd.StderrPipe()
+	if err != nil {
+		cleanupHandshakeFDs()
+		return nil, &launchFailure{ReasonConfinementFailed, "create workload stderr pipe: " + err.Error()}
+	}
+
+	attr := &syscall.SysProcAttr{
+		Cloneflags: syscall.CLONE_NEWUSER | syscall.CLONE_NEWNS | syscall.CLONE_NEWPID |
+			syscall.CLONE_NEWNET | syscall.CLONE_NEWIPC | syscall.CLONE_NEWUTS,
+		Setpgid:                    true,
+		Pdeathsig:                  syscall.SIGKILL,
+		GidMappingsEnableSetgroups: false,
+	}
+	if os.Geteuid() == 0 {
+		attr.UidMappings = []syscall.SysProcIDMap{
+			{ContainerID: 0, HostID: 0, Size: 1},
+			{ContainerID: confinedUID, HostID: confinedUID, Size: 1},
+		}
+		attr.GidMappings = []syscall.SysProcIDMap{
+			{ContainerID: 0, HostID: 0, Size: 1},
+			{ContainerID: confinedUID, HostID: confinedUID, Size: 1},
+		}
+	} else {
+		attr.UidMappings = []syscall.SysProcIDMap{{ContainerID: confinedUID, HostID: os.Geteuid(), Size: 1}}
+		attr.GidMappings = []syscall.SysProcIDMap{{ContainerID: confinedUID, HostID: os.Getegid(), Size: 1}}
+	}
+	attr.Credential = &syscall.Credential{Uid: confinedUID, Gid: confinedUID}
+	cmd.SysProcAttr = attr
+	cmd.ExtraFiles = []*os.File{cfgR, statusW, ackR}
+
+	if _, aerr := journal.Append(ctx, audit.EventInput{
+		SessionID: res.SessionID, ActionCategory: "sandbox_execute",
+		TargetIdentity: spec.Profile.Name, Decision: "ALLOW", ReasonCode: ReasonStarted,
+		Outcome: audit.OutcomeSandboxDispatched, Mode: ModeConfined,
+		Metadata: map[string]any{"executable": spec.Executable, "network": spec.Profile.Network, "streaming": true},
+	}); aerr != nil {
+		cleanupHandshakeFDs()
+		return nil, &launchFailure{ReasonDeniedAudit, "mandatory dispatch audit failed: " + aerr.Error()}
+	}
+
+	if serr := cmd.Start(); serr != nil {
+		cleanupHandshakeFDs()
+		return nil, &launchFailure{ReasonConfinementFailed, "start confined stage 2: " + serr.Error()}
+	}
+	res.WorkloadPID = cmd.Process.Pid
+	closeAll(cfgR, statusW, ackR)
+
+	stderrBuf := &tailBuffer{max: 64 * 1024}
+	var stderrWG sync.WaitGroup
+	stderrWG.Add(1)
+	go func() {
+		defer stderrWG.Done()
+		_, _ = io.Copy(stderrBuf, stderrPipe)
+	}()
+
+	cfgPayload, merr := json.Marshal(spec)
+	if merr != nil {
+		abortProcess(cmd)
+		closeAll(cfgW, statusR, ackW)
+		stderrWG.Wait()
+		return nil, &launchFailure{ReasonConfinementFailed, "encode stage 2 config: " + merr.Error()}
+	}
+	if _, werr := cfgW.Write(cfgPayload); werr != nil {
+		abortProcess(cmd)
+		closeAll(cfgW, statusR, ackW)
+		stderrWG.Wait()
+		return nil, &launchFailure{ReasonConfinementFailed, "send stage 2 config: " + werr.Error()}
+	}
+	_ = cfgW.Close()
+
+	evidence, everr := readEvidence(statusR)
+	_ = statusR.Close()
+	if everr != nil {
+		waitErr := cmd.Wait()
+		stderrWG.Wait()
+		code, sig := exitStatus(cmd, waitErr)
+		_ = ackW.Close()
+		return nil, &launchFailure{ReasonConfinementFailed, fmt.Sprintf("stage 2 confinement setup failed: %s (stage2 exit=%d signal=%s stderr=%s)", everr.Error(), code, sig, strings.TrimSpace(stderrBuf.String()))}
+	}
+	ev, derr := decodeEvidence(evidence)
+	if derr != nil {
+		abortProcess(cmd)
+		_ = ackW.Close()
+		stderrWG.Wait()
+		return nil, &launchFailure{ReasonAttestationFailed, "decode boundary evidence: " + derr.Error()}
+	}
+	res.Evidence = &ev
+
+	if aerr := attestBoundary(cmd.Process.Pid, ev, spec); aerr != nil {
+		abortProcess(cmd)
+		_ = ackW.Close()
+		stderrWG.Wait()
+		return nil, &launchFailure{ReasonAttestationFailed, aerr.Error()}
+	}
+	res.Confined = true
+	res.State = StateConfined
+
+	if _, werr := ackW.Write([]byte{1}); werr != nil {
+		abortProcess(cmd)
+		_ = ackW.Close()
+		stderrWG.Wait()
+		return nil, &launchFailure{ReasonConfinementFailed, "release workload: " + werr.Error()}
+	}
+	_ = ackW.Close()
+	res.Started = true
+	res.State = StateRunning
+
+	waitDone := make(chan error, 1)
+	proc := &ConfinedProcess{
+		cmd:           cmd,
+		stdin:         stdinPipe,
+		stdout:        stdoutPipe,
+		stderrBuf:     stderrBuf,
+		waitDone:      waitDone,
+		shutdownGrace: req.ShutdownGrace,
+		result:        *res,
+	}
+
+	startTime := time.Now()
+	baseRes := *res
+	go func() {
+		stderrWG.Wait()
+		waitErr := cmd.Wait()
+		exitCode, sig := exitStatus(cmd, waitErr)
+		leftover := countNamespaceProcesses(ev.Namespaces["pid"])
+
+		finalRes := baseRes
+		finalRes.DurationMS = time.Since(startTime).Milliseconds()
+		finalRes.ExitCode = exitCode
+		finalRes.Signal = sig
+		finalRes.Leftover = leftover
+		finalRes.CleanupOK = leftover == 0
+		switch {
+		case finalRes.Leftover > 0:
+			finalRes.State = StateCleanupRequired
+			finalRes.ReasonCode = ReasonCleanupIncomplete
+		case errors.Is(ctx.Err(), context.DeadlineExceeded):
+			finalRes.State = StateFailed
+			finalRes.ReasonCode = ReasonTimedOut
+		case errors.Is(ctx.Err(), context.Canceled):
+			finalRes.State = StateFailed
+			finalRes.ReasonCode = ReasonCanceled
+		default:
+			finalRes.State = StateCompleted
+			finalRes.ReasonCode = ReasonExited
+		}
+
+		proc.mu.Lock()
+		proc.result = finalRes
+		proc.mu.Unlock()
+
+		appendOutcome(context.Background(), journal, finalRes, audit.OutcomeSandboxExited)
+		recordSession(req, finalRes, finalRes.Evidence)
+		if ownJournal {
+			_ = journal.Close()
+		}
+
+		waitDone <- waitErr
+		close(waitDone)
+	}()
+
+	go func() {
+		select {
+		case <-ctx.Done():
+			_ = proc.Shutdown()
+		case <-waitDone:
+		}
+	}()
+
+	return proc, nil
+}
+
+type tailBuffer struct {
+	mu  sync.Mutex
+	max int
+	buf []byte
+}
+
+func (b *tailBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if len(p) >= b.max {
+		b.buf = append(b.buf[:0], p[len(p)-b.max:]...)
+		return len(p), nil
+	}
+	total := len(b.buf) + len(p)
+	if total > b.max {
+		drop := total - b.max
+		copy(b.buf, b.buf[drop:])
+		b.buf = b.buf[:len(b.buf)-drop]
+	}
+	b.buf = append(b.buf, p...)
+	return len(p), nil
+}
+
+func (b *tailBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return string(bytes.Clone(b.buf))
 }

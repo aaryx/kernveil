@@ -9,8 +9,6 @@ package sandbox
 
 import (
 	"bytes"
-	"path/filepath"
-	"runtime"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,6 +16,8 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 )
@@ -298,14 +298,27 @@ var credentialRootNames = map[string]struct{}{
 	".config": {}, ".password-store": {}, ".npmrc": {}, ".netrc": {}, ".git-credentials": {},
 }
 
-// rejectsSensitiveRoot reports whether a root is a credential directory granted wholesale.
+// rejectsSensitiveRoot reports whether any path segment is a credential directory or /root,
+// so manual profiles cannot grant subdirectories or individual files inside credential stores.
 func rejectsSensitiveRoot(root string) bool {
 	cleaned := strings.TrimSuffix(filepath.ToSlash(root), "/")
-	if i := strings.LastIndexByte(cleaned, '/'); i >= 0 {
-		cleaned = cleaned[i+1:]
+	if cleaned == "/root" || strings.HasPrefix(cleaned, "/root/") {
+		return true
 	}
-	_, bad := credentialRootNames[cleaned]
-	return bad
+	for _, seg := range strings.Split(cleaned, "/") {
+		if seg == "" {
+			continue
+		}
+		if _, bad := credentialRootNames[seg]; bad {
+			return true
+		}
+	}
+	return false
+}
+
+func isWholesaleProcOrSys(p string) bool {
+	cleaned := strings.TrimSuffix(filepath.ToSlash(p), "/")
+	return cleaned == "/proc" || cleaned == "/sys"
 }
 
 // Validate enforces the deterministic, fail-closed profile contract.
@@ -325,9 +338,15 @@ func (p Profile) Validate() error {
 	if err := requireAbsDir("work_dir", p.WorkDir); err != nil {
 		return err
 	}
+	if rejectsSensitiveRoot(p.WorkDir) {
+		return invalid("work_dir", "%q is inside a home root or credential directory", p.WorkDir)
+	}
 	if p.TmpDir != "" {
 		if err := requireAbsDir("tmp_dir", p.TmpDir); err != nil {
 			return err
+		}
+		if rejectsSensitiveRoot(p.TmpDir) {
+			return invalid("tmp_dir", "%q is inside a home root or credential directory", p.TmpDir)
 		}
 		if !underAny(p.TmpDir, p.WriteRoots) {
 			return invalid("tmp_dir", "%q must be inside a writable root", p.TmpDir)
@@ -343,6 +362,9 @@ func (p Profile) Validate() error {
 		if rejectsSensitiveRoot(r) {
 			return invalid("read_roots", "%q is a home or credential directory and may not be granted wholesale", r)
 		}
+		if isWholesaleProcOrSys(r) {
+			return invalid("read_roots", "%q exposes host kernel/process state wholesale", r)
+		}
 	}
 	for _, r := range p.WriteRoots {
 		if err := requireAbsDir("write_roots", r); err != nil {
@@ -351,20 +373,38 @@ func (p Profile) Validate() error {
 		if rejectsSensitiveRoot(r) {
 			return invalid("write_roots", "%q is a home or credential directory and may not be granted wholesale", r)
 		}
+		if isWholesaleProcOrSys(r) || strings.HasPrefix(r, "/proc/") || strings.HasPrefix(r, "/sys/") {
+			return invalid("write_roots", "%q grants write access to kernel virtual filesystem", r)
+		}
 	}
 	for _, r := range p.ExecRoots {
 		if err := requireAbsDir("exec_roots", r); err != nil {
 			return err
+		}
+		if rejectsSensitiveRoot(r) {
+			return invalid("exec_roots", "%q is a home or credential directory", r)
 		}
 	}
 	for _, f := range p.ReadFiles {
 		if err := requireAbsFile("read_files", f); err != nil {
 			return err
 		}
+		if rejectsSensitiveRoot(f) {
+			return invalid("read_files", "%q targets a home or credential path", f)
+		}
 	}
 	for _, f := range p.WriteFiles {
 		if err := requireAbsFile("write_files", f); err != nil {
 			return err
+		}
+		if rejectsSensitiveRoot(f) {
+			return invalid("write_files", "%q targets a home or credential path", f)
+		}
+		if strings.HasPrefix(f, "/proc/") || strings.HasPrefix(f, "/sys/") {
+			return invalid("write_files", "%q writes to kernel virtual filesystem", f)
+		}
+		if underAny(f, p.ExecRoots) {
+			return invalid("write_files", "%q is inside an exec root; executable trees may not be writable", f)
 		}
 	}
 	if len(p.AllowedExecutables) == 0 {
@@ -670,7 +710,7 @@ func (p Profile) ViolatesProtectedPath(protected []string) error {
 			if prot == "" {
 				continue
 			}
-			if w == prot || strings.HasPrefix(w, strings.TrimSuffix(prot, "/")+"/") || strings.HasPrefix(prot, strings.TrimSuffix(w, "/")+"/") {
+			if pathsOverlap(w, prot) {
 				return invalid("write_roots", "%q overlaps protected state %q", w, prot)
 			}
 		}

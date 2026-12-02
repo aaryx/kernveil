@@ -5,8 +5,12 @@ package sandbox
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"runtime"
+	"time"
+
+	"github.com/kernveil/kernveil/internal/audit"
 )
 
 // Stage2Subcommand exists on all platforms so main can dispatch it uniformly.
@@ -15,6 +19,7 @@ const Stage2Subcommand = "__sandbox_stage2"
 // BoundaryEvidence mirrors the Linux evidence structure for portable decoding.
 type BoundaryEvidence struct {
 	SchemaVersion int               `json:"schema_version"`
+	SessionID     string            `json:"session_id"`
 	LandlockABI   int               `json:"landlock_abi"`
 	HandledAccess uint64            `json:"handled_access"`
 	SeccompMode   int               `json:"seccomp_mode"`
@@ -38,8 +43,11 @@ type Request struct {
 	Args          []string
 	HostEnviron   []string
 	AuditPath     string
+	AuditJournal  *audit.Journal
 	StateDir      string
 	ProtectedDirs []string
+	HostContext   *HostContext
+	ShutdownGrace time.Duration
 	OnLaunch      func(Result)
 }
 
@@ -94,9 +102,14 @@ func DetectCapabilities() Capabilities {
 	}
 }
 
-// Prepare validates a portable profile but refuses to claim enforceability off Linux.
+// Prepare validates a portable profile (including host-context rules when supplied)
+// and refuses to claim enforceability off Linux.
 func Prepare(req Request) (Profile, error) {
-	if err := req.Profile.Validate(); err != nil {
+	if req.HostContext != nil {
+		if err := ValidateHostContext(req.Profile, *req.HostContext); err != nil {
+			return req.Profile, err
+		}
+	} else if err := req.Profile.Validate(); err != nil {
 		return req.Profile, err
 	}
 	return req.Profile, &UnsupportedError{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, Detail: "no verified kernel enforcement backend"}
@@ -123,6 +136,29 @@ func Launch(_ context.Context, req Request) Result {
 		})
 	}
 	return res
+}
+
+// ConfinedProcess is the fail-closed stub of the streaming confined handle off Linux.
+type ConfinedProcess struct {
+	res Result
+}
+
+func (p *ConfinedProcess) SessionID() string     { return p.res.SessionID }
+func (p *ConfinedProcess) Stdin() io.WriteCloser { return nil }
+func (p *ConfinedProcess) Stdout() io.ReadCloser { return nil }
+func (p *ConfinedProcess) RecentStderr() string  { return "" }
+func (p *ConfinedProcess) WaitDone() <-chan error {
+	ch := make(chan error)
+	close(ch)
+	return ch
+}
+func (p *ConfinedProcess) Shutdown() error { return nil }
+func (p *ConfinedProcess) Result() Result  { return p.res }
+
+// StartConfined refuses to start any streaming confined process off Linux.
+func StartConfined(ctx context.Context, req Request) (*ConfinedProcess, Result, error) {
+	res := Launch(ctx, req)
+	return nil, res, &UnsupportedError{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, Detail: "no verified kernel enforcement backend"}
 }
 
 func digestsafe(p Profile) string {
