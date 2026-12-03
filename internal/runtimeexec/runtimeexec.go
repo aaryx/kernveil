@@ -26,6 +26,7 @@ import (
 	"github.com/kernveil/kernveil/internal/execution"
 	"github.com/kernveil/kernveil/internal/identity"
 	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/kernveil/kernveil/internal/snapshot"
 )
 
 // Mode identifies the runtime execution boundary.
@@ -65,6 +66,14 @@ type Spec struct {
 	RequireApproval bool
 	ApprovalID      string
 	CapabilityToken *capabilitytoken.Token
+
+	// Optional Mission 05 pre/post-execution bounded snapshot capture & HostContext store isolation:
+	SnapshotStore       *snapshot.Store
+	SnapshotRoot        string
+	SnapshotDir         string
+	RecoveryDir         string
+	RequirePreSnapshot  bool
+	CapturePostSnapshot bool
 }
 
 // RunResult captures completion output for buffered one-shot executions.
@@ -78,6 +87,9 @@ type RunResult struct {
 	FinishedAt    string
 	Confined      bool
 	SandboxResult *sandbox.Result
+	PreSnapshot   *snapshot.Manifest
+	PostSnapshot  *snapshot.Manifest
+	PrePostDiff   *snapshot.DiffReport
 }
 
 // Process abstracts a running streaming subprocess across unconfined and confined modes.
@@ -87,6 +99,15 @@ type Process struct {
 	confined *sandbox.ConfinedProcess
 	authSvc  *authorization.Service
 	authDec  *authorization.Decision
+	preSnap  *snapshot.Manifest
+}
+
+// PreSnapshot returns any pre-execution workspace snapshot captured on Start.
+func (p *Process) PreSnapshot() *snapshot.Manifest {
+	if p == nil {
+		return nil
+	}
+	return p.preSnap
 }
 
 // AuthDecision returns any Mission 04 authorization decision recorded on Start.
@@ -98,15 +119,20 @@ func (p *Process) AuthDecision() *authorization.Decision {
 }
 
 func (s Spec) effectiveHostContext() *sandbox.HostContext {
+	snapDir := s.SnapshotDir
+	if snapDir == "" && s.SnapshotStore != nil {
+		snapDir = s.SnapshotStore.Dir()
+	}
 	if s.HostContext == nil {
-		if s.IdentityDir == "" && s.ApprovalDir == "" {
+		if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" {
 			return nil
 		}
 		resolved := sandbox.ResolveHostContext(s.AuditPath, s.StateDir, nil, nil, nil, s.ProtectedDirs).
-			WithAuthStores(s.IdentityDir, s.ApprovalDir)
+			WithAuthStores(s.IdentityDir, s.ApprovalDir).
+			WithRecoveryStores(snapDir, s.RecoveryDir)
 		return &resolved
 	}
-	if s.IdentityDir == "" && s.ApprovalDir == "" {
+	if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" {
 		return s.HostContext
 	}
 	cp := *s.HostContext
@@ -116,7 +142,68 @@ func (s Spec) effectiveHostContext() *sandbox.HostContext {
 	if s.ApprovalDir != "" {
 		cp = cp.WithAuthStores(cp.IdentityDir, s.ApprovalDir)
 	}
+	if snapDir != "" {
+		cp = cp.WithRecoveryStores(snapDir, cp.RecoveryDir)
+	}
+	if s.RecoveryDir != "" {
+		cp = cp.WithRecoveryStores(cp.SnapshotDir, s.RecoveryDir)
+	}
 	return &cp
+}
+
+func captureExecutionSnapshot(ctx context.Context, spec Spec, label string) (*snapshot.Manifest, error) {
+	if spec.SnapshotStore == nil || strings.TrimSpace(spec.SnapshotRoot) == "" {
+		return nil, errors.New("runtimeexec: snapshot store and target root are required")
+	}
+	var protected []string
+	if hc := spec.effectiveHostContext(); hc != nil {
+		for _, single := range []string{hc.AuditDir, hc.StateDir, hc.IdentityDir, hc.ApprovalDir, hc.SnapshotDir, hc.RecoveryDir} {
+			if single != "" {
+				protected = append(protected, single)
+			}
+		}
+		protected = append(protected, hc.PolicyDirs...)
+		protected = append(protected, hc.TrustDirs...)
+		protected = append(protected, hc.ProtectedDirs...)
+	}
+	m, err := spec.SnapshotStore.Create(snapshot.CreateInput{
+		TargetRoot:    spec.SnapshotRoot,
+		SessionID:     spec.SessionID,
+		Label:         label,
+		ProtectedDirs: protected,
+		Now:           time.Now().UTC(),
+	})
+	if err != nil {
+		if spec.AuditJournal != nil {
+			_, _ = spec.AuditJournal.Append(ctx, audit.EventInput{
+				SessionID:      spec.SessionID,
+				ActionCategory: "snapshot",
+				TargetIdentity: spec.SnapshotRoot,
+				PolicyVersion:  spec.PolicyVersion,
+				Decision:       "DENY",
+				ReasonCode:     "SNAPSHOT_CAPTURE_FAILED",
+				Outcome:        audit.OutcomeSnapshotRejected,
+				Mode:           string(spec.Mode),
+				Metadata:       map[string]any{"label": label, "error": err.Error()},
+			})
+		}
+		return nil, err
+	}
+	if spec.AuditJournal != nil {
+		_, _ = spec.AuditJournal.Append(ctx, audit.EventInput{
+			SessionID:      spec.SessionID,
+			ActionCategory: "snapshot",
+			TargetIdentity: spec.SnapshotRoot,
+			PolicyVersion:  spec.PolicyVersion,
+			Decision:       "ALLOW",
+			ReasonCode:     "SNAPSHOT_CAPTURED",
+			Outcome:        audit.OutcomeSnapshotCaptured,
+			Mode:           string(spec.Mode),
+			SnapshotID:     m.SnapshotID,
+			Metadata:       map[string]any{"label": label, "file_count": m.FileCount, "state_digest": m.StateDigest},
+		})
+	}
+	return &m, nil
 }
 
 // Validate checks a launch request before any process creation occurs.
@@ -157,6 +244,14 @@ func Start(ctx context.Context, spec Spec) (*Process, error) {
 	if spec.Mode == "" {
 		spec.Mode = ModeUnconfined
 	}
+	var preSnap *snapshot.Manifest
+	if spec.RequirePreSnapshot || (spec.SnapshotStore != nil && strings.TrimSpace(spec.SnapshotRoot) != "") {
+		snap, serr := captureExecutionSnapshot(ctx, spec, "pre-exec")
+		if serr != nil {
+			return nil, fmt.Errorf("SNAPSHOT_REQUIRED_FAILED: %w", serr)
+		}
+		preSnap = snap
+	}
 	if spec.Mode == ModeUnconfined {
 		mp, err := execution.Start(ctx, execution.Spec{
 			Command:       spec.Command,
@@ -169,7 +264,7 @@ func Start(ctx context.Context, spec Spec) (*Process, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Process{mode: ModeUnconfined, unconf: mp}, nil
+		return &Process{mode: ModeUnconfined, unconf: mp, preSnap: preSnap}, nil
 	}
 	if spec.Mode != ModeConfined {
 		return nil, fmt.Errorf("runtimeexec: unsupported mode %q", spec.Mode)
@@ -241,7 +336,7 @@ func Start(ctx context.Context, spec Spec) (*Process, error) {
 		}
 		return nil, err
 	}
-	return &Process{mode: ModeConfined, confined: cp, authSvc: spec.Authorization, authDec: authDec}, nil
+	return &Process{mode: ModeConfined, confined: cp, authSvc: spec.Authorization, authDec: authDec, preSnap: preSnap}, nil
 }
 
 // Run executes a command to completion under the requested boundary while capturing bounded tails.
@@ -260,6 +355,7 @@ func Run(ctx context.Context, spec Spec, maxOutputBytes int64) (RunResult, error
 		res.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
 		return res, err
 	}
+	res.PreSnapshot = proc.PreSnapshot()
 
 	// Non-interactive one-shot commands close stdin immediately so child tools never block waiting for input.
 	if proc.Stdin() != nil {
@@ -281,6 +377,31 @@ func Run(ctx context.Context, spec Spec, maxOutputBytes int64) (RunResult, error
 	res.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	res.Stdout = outBuf.String()
 	res.Stderr = proc.RecentStderr()
+
+	if spec.CapturePostSnapshot && spec.SnapshotStore != nil && strings.TrimSpace(spec.SnapshotRoot) != "" {
+		if postSnap, perr := captureExecutionSnapshot(ctx, spec, "post-exec"); perr == nil {
+			res.PostSnapshot = postSnap
+			if res.PreSnapshot != nil {
+				if diff, derr := spec.SnapshotStore.Diff(res.PreSnapshot.SnapshotID, postSnap.SnapshotID, false); derr == nil {
+					res.PrePostDiff = &diff
+					if spec.AuditJournal != nil {
+						_, _ = spec.AuditJournal.Append(ctx, audit.EventInput{
+							SessionID:      spec.SessionID,
+							ActionCategory: "snapshot",
+							TargetIdentity: spec.SnapshotRoot,
+							PolicyVersion:  spec.PolicyVersion,
+							Decision:       "ALLOW",
+							ReasonCode:     "WORKSPACE_DIFF_OBSERVED",
+							Outcome:        audit.OutcomeDiffObserved,
+							Mode:           string(spec.Mode),
+							SnapshotID:     postSnap.SnapshotID,
+							Metadata:       map[string]any{"before_snapshot": res.PreSnapshot.SnapshotID, "changed_count": diff.ChangedCount},
+						})
+					}
+				}
+			}
+		}
+	}
 
 	if proc.Confined() {
 		sr := proc.SandboxResult()

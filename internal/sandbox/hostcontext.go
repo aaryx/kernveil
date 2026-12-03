@@ -20,6 +20,8 @@ type HostContext struct {
 	StateDir      string
 	IdentityDir   string
 	ApprovalDir   string
+	SnapshotDir   string
+	RecoveryDir   string
 	PolicyDirs    []string
 	TrustDirs     []string
 	ArtifactDirs  []string
@@ -30,6 +32,13 @@ type HostContext struct {
 func (h HostContext) WithAuthStores(identityDir, approvalDir string) HostContext {
 	h.IdentityDir = normalizeProtectedDir(identityDir)
 	h.ApprovalDir = normalizeProtectedDir(approvalDir)
+	return h
+}
+
+// WithRecoveryStores attaches snapshot and recovery control storage roots to HostContext.
+func (h HostContext) WithRecoveryStores(snapshotDir, recoveryDir string) HostContext {
+	h.SnapshotDir = normalizeProtectedDir(snapshotDir)
+	h.RecoveryDir = normalizeProtectedDir(recoveryDir)
 	return h
 }
 
@@ -120,9 +129,9 @@ func ValidateHostContext(p Profile, h HostContext) error {
 		}
 	}
 
-	// Write access must NEVER overlap any protected control, audit, trust, policy, identity, approval, or store path.
-	allWriteProtected := make([]string, 0, 4+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir} {
+	// Write access must NEVER overlap any protected control, audit, trust, policy, identity, approval, snapshot, recovery, or store path.
+	allWriteProtected := make([]string, 0, 6+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {
 		if single != "" {
 			allWriteProtected = append(allWriteProtected, single)
 		}
@@ -136,11 +145,11 @@ func ValidateHostContext(p Profile, h HostContext) error {
 	}
 
 	// Read access must never grant KERNVEIL's own audit, session state, identity/keyring,
-	// approval, policy, trust, or explicitly protected stores.
+	// approval, snapshot, recovery, policy, trust, or explicitly protected stores.
 	// ArtifactDirs are intentionally excluded here so confined offline installers may mount a
 	// verified store read-only while still forbidden from modifying it.
-	readProtected := make([]string, 0, 4+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ProtectedDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir} {
+	readProtected := make([]string, 0, 6+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {
 		if single != "" {
 			readProtected = append(readProtected, single)
 		}

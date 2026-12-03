@@ -31,8 +31,8 @@ func execCLI(t *testing.T, stdin string, args ...string) (int, string, string) {
 
 func TestCLI_IdentityCapabilityApprovalSessionAndVersion(t *testing.T) {
 	code, out, errOut := execCLI(t, "", "version", "--json")
-	if code != cli.ExitOK || !strings.Contains(out, "0.4.0-mission04") {
-		t.Fatalf("expected 0.4.0-mission04 in version --json, got code=%d out=%s err=%s", code, out, errOut)
+	if code != cli.ExitOK || !strings.Contains(out, cli.Version) {
+		t.Fatalf("expected %s in version --json, got code=%d out=%s err=%s", cli.Version, code, out, errOut)
 	}
 
 	tmp := t.TempDir()

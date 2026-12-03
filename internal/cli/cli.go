@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	Version = "0.4.0-mission04"
+	Version = "0.5.0-mission05"
 
 	ExitOK              = 0
 	ExitRuntimeError    = 1
@@ -95,6 +95,14 @@ func Run(ctx context.Context, args []string, ioCfg IO) int {
 		return runCache(args[1:], ioCfg)
 	case "audit":
 		return runAudit(args[1:], ioCfg)
+	case "incident":
+		return runIncident(args[1:], ioCfg)
+	case "evidence":
+		return runEvidence(args[1:], ioCfg)
+	case "snapshot":
+		return runSnapshot(args[1:], ioCfg)
+	case "recovery":
+		return runRecovery(ctx, args[1:], ioCfg)
 	case "tools":
 		return runTools(ctx, args[1:], ioCfg)
 	case "trust":
@@ -156,8 +164,15 @@ Commands:
   trust list         List explicit tool trust records
   trust enroll       Explicitly trust one tool definition fingerprint
   trust revoke       Withdraw trust for one tool
-  audit list         Display recent records from a local audit journal
-  audit verify       Verify SHA-256 hash-chain integrity of an audit journal
+  audit list               Display recent records from a local audit journal
+  audit verify             Verify SHA-256 hash-chain integrity of an audit journal
+  audit search             Search verified audit records with bounded filters
+  audit rotate             Archive current audit segment with continuation linking
+  audit checkpoint         Create or verify purpose-bound Ed25519ctx checkpoints
+  incident                 Reconstruct correlated forensic timelines (inspect|timeline)
+  evidence                 Export, inspect, or offline-verify signed bundles (export|inspect|verify)
+  snapshot                 Capture, inspect, verify, or diff bounded workspace snapshots
+  recovery                 Plan, preview, approve, apply, or verify bounded recovery plans
 
 Exit Codes:
   0  Success
@@ -631,10 +646,12 @@ func runPackage(ctx context.Context, args []string, ioCfg IO) int {
 
 func runAudit(args []string, ioCfg IO) int {
 	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit <list|verify> --audit <path> [--json]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit <list|verify|search|rotate|checkpoint> --audit <path> [--json]")
 		return ExitUsageOrConfig
 	}
 	switch args[0] {
+	case "checkpoint", "search", "rotate":
+		return runAuditM05(args[0], args[1:], ioCfg)
 	case "list":
 		fs := flag.NewFlagSet("audit list", flag.ContinueOnError)
 		fs.SetOutput(ioCfg.Stderr)

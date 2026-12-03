@@ -35,6 +35,7 @@ func runIdentity(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		dir := fs.String("identity-dir", defaultIdentityDir, "identity & keyring storage directory")
 		issuer := fs.String("issuer", "local-operator", "issuer identifier")
+		purpose := fs.String("purpose", "", "optional key purpose (capability|audit_checkpoint|evidence)")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil {
 			return ExitUsageOrConfig
@@ -44,7 +45,12 @@ func runIdentity(args []string, ioCfg IO) int {
 			fmt.Fprintf(ioCfg.Stderr, "error: open keyring: %v\n", err)
 			return ExitRuntimeError
 		}
-		rec, err := kr.Init(*issuer, time.Now().UTC())
+		var rec keyring.PublicKeyRecord
+		if strings.TrimSpace(*purpose) != "" {
+			rec, err = kr.InitWithPurpose(*issuer, strings.TrimSpace(*purpose), time.Now().UTC())
+		} else {
+			rec, err = kr.Init(*issuer, time.Now().UTC())
+		}
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: init identity key: %v\n", err)
 			return ExitPolicyDenied
@@ -52,7 +58,7 @@ func runIdentity(args []string, ioCfg IO) int {
 		if *asJSON {
 			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, map[string]any{"initialized": true, "key": rec})
 		}
-		fmt.Fprintf(ioCfg.Stdout, "Initialized Ed25519ctx key %s for issuer=%s\n", rec.KeyID, rec.Issuer)
+		fmt.Fprintf(ioCfg.Stdout, "Initialized Ed25519ctx key %s for issuer=%s (purpose=%s)\n", rec.KeyID, rec.Issuer, rec.Purpose)
 		return ExitOK
 
 	case "inspect":
@@ -166,9 +172,10 @@ func runIdentity(args []string, ioCfg IO) int {
 		issuer := fs.String("issuer", "", "trusted issuer name (required)")
 		pubB64 := fs.String("pub-b64", "", "base64-encoded 32-byte Ed25519 public key")
 		pubFile := fs.String("pub-file", "", "file containing base64-encoded 32-byte Ed25519 public key")
+		purpose := fs.String("purpose", "", "optional key purpose (capability|audit_checkpoint|evidence)")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*issuer) == "" || (*pubB64 == "" && *pubFile == "") {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil identity register-key --issuer <name> (--pub-b64 <b64> | --pub-file <path>) [--identity-dir <dir>] [--json]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil identity register-key --issuer <name> (--pub-b64 <b64> | --pub-file <path>) [--purpose <p>] [--identity-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
 		rawStr := strings.TrimSpace(*pubB64)
@@ -190,7 +197,12 @@ func runIdentity(args []string, ioCfg IO) int {
 			fmt.Fprintf(ioCfg.Stderr, "error: open keyring: %v\n", err)
 			return ExitRuntimeError
 		}
-		rec, err := kr.RegisterTrustedPublicKey(*issuer, ed25519.PublicKey(pubBytes), time.Now().UTC())
+		var rec keyring.PublicKeyRecord
+		if strings.TrimSpace(*purpose) != "" {
+			rec, err = kr.RegisterTrustedPublicKeyWithPurpose(*issuer, strings.TrimSpace(*purpose), ed25519.PublicKey(pubBytes), time.Now().UTC())
+		} else {
+			rec, err = kr.RegisterTrustedPublicKey(*issuer, ed25519.PublicKey(pubBytes), time.Now().UTC())
+		}
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: register key: %v\n", err)
 			return ExitPolicyDenied
