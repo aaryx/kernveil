@@ -136,13 +136,13 @@ func TestEngine_EvaluatePrecedenceAndDeterminism(t *testing.T) {
 			wantReason: policy.ReasonDefaultDeny,
 		},
 		{
-			name: "require_approval_fails_closed",
+			name: "require_approval_fails_closed_without_capability",
 			act: policy.ActionContext{
 				SessionID: "s1", ServerID: "srv", ToolName: "fs_write", Operation: "tools/call",
 				Args: map[string]any{"path": "./workspace/out.txt"},
 			},
 			wantAllow:  false,
-			wantReason: policy.ReasonApprovalUnsupported,
+			wantReason: policy.ReasonApprovalRequired,
 		},
 		{
 			name: "unknown_tool_default_deny",
@@ -217,6 +217,41 @@ func TestEngine_RulePermutationInvarianceAndMonitorMode(t *testing.T) {
 	md := monEng.Evaluate(probes[1])
 	if md.Allowed || !md.MonitorNonBlocking || md.ReasonCode != policy.ReasonMonitorWouldDeny {
 		t.Fatalf("expected monitor non-blocking marker, got %+v", md)
+	}
+	ma := monEng.Evaluate(probes[2])
+	if ma.Allowed || !ma.RequiresApproval || !ma.MonitorNonBlocking || ma.ReasonCode != policy.ReasonMonitorApprovalRequired {
+		t.Fatalf("expected monitor approval marker with Allowed=false, got %+v", ma)
+	}
+
+	// Hard DENY must override REQUIRE_APPROVAL rule when both match.
+	cfgDenyAndApp := testPolicyConfig()
+	cfgDenyAndApp.Policy.Rules = append(cfgDenyAndApp.Policy.Rules, config.RuleConfig{
+		ID:          "deny-write-secrets",
+		Effect:      config.ActionDeny,
+		ServerID:    "srv",
+		ToolPattern: "fs_write",
+		Operation:   "tools/call",
+		ArgConstraints: &config.ArgConstraints{
+			Contains: map[string][]string{"path": {".env"}},
+		},
+	})
+	engBoth, err := policy.NewEngine(cfgDenyAndApp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	denyRes := engBoth.Evaluate(policy.ActionContext{
+		SessionID: "s1", ServerID: "srv", ToolName: "fs_write", Operation: "tools/call",
+		Args: map[string]any{"path": "./workspace/.env"},
+	})
+	if denyRes.Allowed || denyRes.RequiresApproval || denyRes.ReasonCode != policy.ReasonExplicitDeny {
+		t.Fatalf("DENY must override REQUIRE_APPROVAL, got %+v", denyRes)
+	}
+	simRes := engBoth.Simulate(policy.ActionContext{
+		SessionID: "s1", ServerID: "srv", ToolName: "fs_write", Operation: "tools/call",
+		Args: map[string]any{"path": "./workspace/ok.txt"},
+	})
+	if simRes.Allowed || !simRes.RequiresApproval || !simRes.Simulated || simRes.ReasonCode != policy.ReasonApprovalRequired {
+		t.Fatalf("Simulate must reflect REQUIRE_APPROVAL fail-closed without executing or granting allow: %+v", simRes)
 	}
 }
 

@@ -2,6 +2,8 @@
 package policy
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -17,6 +19,19 @@ const (
 	ReasonExplicitAllow              = "POLICY_EXPLICIT_ALLOW"
 	ReasonExplicitDeny               = "POLICY_EXPLICIT_DENY"
 	ReasonDefaultDeny                = "POLICY_DEFAULT_DENY"
+	ReasonApprovalRequired           = "APPROVAL_REQUIRED"
+	ReasonApprovalPending            = "APPROVAL_PENDING"
+	ReasonApprovalDenied             = "APPROVAL_DENIED"
+	ReasonApprovalExpired            = "APPROVAL_EXPIRED"
+	ReasonApprovalRevoked            = "APPROVAL_REVOKED"
+	ReasonApprovalAlreadyConsumed    = "APPROVAL_ALREADY_CONSUMED"
+	ReasonApprovalScopeMismatch      = "APPROVAL_SCOPE_MISMATCH"
+	ReasonApprovalPolicyChanged      = "APPROVAL_POLICY_CHANGED"
+	ReasonApprovalSignatureInvalid   = "APPROVAL_SIGNATURE_INVALID"
+	ReasonApprovalIssuerUntrusted    = "APPROVAL_ISSUER_UNTRUSTED"
+	ReasonApprovalSessionMismatch    = "APPROVAL_SESSION_MISMATCH"
+	ReasonApprovalStorageUnavailable = "APPROVAL_STORAGE_UNAVAILABLE"
+	ReasonMonitorApprovalRequired    = "MONITOR_APPROVAL_REQUIRED"
 	ReasonApprovalUnsupported        = "APPROVAL_UNSUPPORTED_FAIL_CLOSED"
 	ReasonUnknownOperation           = "ERR_UNKNOWN_OPERATION"
 	ReasonInvalidContext             = "ERR_INVALID_ACTION_CONTEXT"
@@ -54,6 +69,7 @@ type Decision struct {
 	PolicyVersion      string   `json:"policy_version"`
 	Mode               string   `json:"mode"`
 	MonitorNonBlocking bool     `json:"monitor_non_blocking,omitempty"`
+	RequiresApproval   bool     `json:"requires_approval,omitempty"`
 	TrustState         string   `json:"trust_state,omitempty"`
 	Fingerprint        string   `json:"tool_fingerprint,omitempty"`
 	// Simulated marks a non-executing simulation result. A simulated decision is never
@@ -65,6 +81,7 @@ type Decision struct {
 type Engine struct {
 	mode          string
 	policyVersion string
+	policyDigest  string
 	rules         []config.RuleConfig
 	trustRequired bool
 }
@@ -88,9 +105,25 @@ func NewEngine(cfg *config.Config) (*Engine, error) {
 		}
 		return sorted[i].ToolPattern < sorted[j].ToolPattern
 	})
+	rawCanon, err := json.Marshal(struct {
+		Mode          string              `json:"mode"`
+		PolicyVersion string              `json:"policy_version"`
+		TrustRequired bool                `json:"trust_required"`
+		Rules         []config.RuleConfig `json:"rules"`
+	}{
+		Mode:          cfg.Mode,
+		PolicyVersion: cfg.PolicyVersion,
+		TrustRequired: cfg.Trust.Required,
+		Rules:         sorted,
+	})
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(rawCanon)
 	return &Engine{
 		mode:          cfg.Mode,
 		policyVersion: cfg.PolicyVersion,
+		policyDigest:  "sha256:" + hex.EncodeToString(sum[:]),
 		rules:         sorted,
 		trustRequired: cfg.Trust.Required,
 	}, nil
@@ -102,6 +135,14 @@ func (e *Engine) PolicyVersion() string {
 		return ""
 	}
 	return e.policyVersion
+}
+
+// PolicyDigest returns the deterministic SHA-256 digest over the compiled rules and mode.
+func (e *Engine) PolicyDigest() string {
+	if e == nil {
+		return ""
+	}
+	return e.policyDigest
 }
 
 // Evaluate determines whether an ActionContext is authorized.
@@ -190,8 +231,8 @@ func (e *Engine) evaluateInner(act ActionContext) Decision {
 			denyIDs, failed, act)
 	}
 	if len(approvalIDs) > 0 {
-		return e.finalize(false, config.ActionRequireApproval, ReasonApprovalUnsupported,
-			fmt.Sprintf("rule(s) (%s) require human approval, which is not implemented; failing closed", strings.Join(approvalIDs, ", ")),
+		return e.finalize(false, config.ActionRequireApproval, ReasonApprovalRequired,
+			fmt.Sprintf("rule(s) (%s) require explicit human approval and a verified single-use capability", strings.Join(approvalIDs, ", ")),
 			approvalIDs, failed, act)
 	}
 	if len(allowIDs) > 0 {
@@ -234,9 +275,15 @@ func (e *Engine) finalize(allowed bool, configuredEffect, reasonCode, explanatio
 		d.EffectiveEffect = config.ActionAllow
 		return d
 	}
+	if configuredEffect == config.ActionRequireApproval {
+		d.EffectiveEffect = config.ActionRequireApproval
+		d.RequiresApproval = true
+	}
 	if e.mode == config.ModeMonitor {
 		d.MonitorNonBlocking = true
 		switch reasonCode {
+		case ReasonApprovalRequired:
+			d.ReasonCode = ReasonMonitorApprovalRequired
 		case ReasonApprovalUnsupported:
 			d.ReasonCode = ReasonMonitorApprovalUnsupported
 		case ReasonExplicitDeny, ReasonDefaultDeny, ReasonTrustRequired,

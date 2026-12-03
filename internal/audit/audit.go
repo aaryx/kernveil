@@ -26,9 +26,10 @@ import (
 )
 
 const (
-	// RecordSchemaVersion is the schema written for new records. Historical v1 records
-	// remain verifiable: hashing is version-aware.
-	RecordSchemaVersion = 2
+	// RecordSchemaVersion is the schema written for new records. Historical v1 and v2
+	// records remain verifiable: hashing is version-aware.
+	RecordSchemaVersion = 3
+	SchemaVersionV2     = 2
 	LegacySchemaVersion = 1
 	DomainSeparator     = "kernveil-audit-v1\x00"
 	GenesisPrevHash     = "0000000000000000000000000000000000000000000000000000000000000000"
@@ -65,6 +66,19 @@ const (
 	OutcomeSandboxExited     = "SANDBOX_EXITED"
 	OutcomeSandboxFailed     = "SANDBOX_FAILED"
 	OutcomeSandboxDenied     = "SANDBOX_DENIED"
+
+	// Mission 04 cryptographic session, capability, approval, and outcome outcomes.
+	OutcomeIdentityCreated   = "IDENTITY_CREATED"
+	OutcomeIdentityVerified  = "IDENTITY_VERIFIED"
+	OutcomeIdentityRejected  = "IDENTITY_REJECTED"
+	OutcomeKeyRotated        = "KEY_ROTATED"
+	OutcomeKeyRevoked        = "KEY_REVOKED"
+	OutcomeApprovalRequested = "APPROVAL_REQUESTED"
+	OutcomeApprovalApproved  = "APPROVAL_APPROVED"
+	OutcomeApprovalDenied    = "APPROVAL_DENIED"
+	OutcomeApprovalRevoked   = "APPROVAL_REVOKED"
+	OutcomeCapabilityClaimed = "CAPABILITY_CLAIMED"
+	OutcomeOutcomeUnknown    = "OUTCOME_UNKNOWN"
 )
 
 // EventInput represents an unchained audit event submitted for durable recording.
@@ -84,6 +98,12 @@ type EventInput struct {
 	ToolFingerprint   string
 	CatalogGeneration uint64
 	TrustState        string
+
+	// Mission 04 cryptographic authorization bindings (Schema v3).
+	KeyID        string
+	CapabilityID string
+	ApprovalID   string
+	ActionDigest string
 }
 
 // Record is the persisted, hash-chained audit record.
@@ -106,6 +126,10 @@ type Record struct {
 	ToolFingerprint   string            `json:"tool_fingerprint,omitempty"`
 	CatalogGeneration uint64            `json:"catalog_generation,omitempty"`
 	TrustState        string            `json:"trust_state,omitempty"`
+	KeyID             string            `json:"key_id,omitempty"`
+	CapabilityID      string            `json:"capability_id,omitempty"`
+	ApprovalID        string            `json:"approval_id,omitempty"`
+	ActionDigest      string            `json:"action_digest,omitempty"`
 	PrevHash          string            `json:"prev_hash"`
 	RecordHash        string            `json:"record_hash"`
 }
@@ -224,6 +248,10 @@ func (j *Journal) Append(ctx context.Context, ev EventInput) (Record, error) {
 		ToolFingerprint:   sanitizeText(ev.ToolFingerprint, 64),
 		CatalogGeneration: ev.CatalogGeneration,
 		TrustState:        sanitizeText(ev.TrustState, 32),
+		KeyID:             sanitizeText(ev.KeyID, 64),
+		CapabilityID:      sanitizeText(ev.CapabilityID, 64),
+		ApprovalID:        sanitizeText(ev.ApprovalID, 64),
+		ActionDigest:      sanitizeText(ev.ActionDigest, 64),
 		PrevHash:          j.headHash,
 	}
 
@@ -379,6 +407,12 @@ func computeRecordHash(rec Record) (string, error) {
 		payload["catalog_generation"] = rec.CatalogGeneration
 		payload["trust_state"] = rec.TrustState
 	}
+	if rec.SchemaVersion >= 3 {
+		payload["key_id"] = rec.KeyID
+		payload["capability_id"] = rec.CapabilityID
+		payload["approval_id"] = rec.ApprovalID
+		payload["action_digest"] = rec.ActionDigest
+	}
 	canon, err := identity.MarshalCanonical(payload)
 	if err != nil {
 		return "", err
@@ -402,16 +436,21 @@ func DecodeRecord(line []byte) (Record, error) {
 	if err := dec.Decode(&rec); err != nil {
 		return Record{}, err
 	}
-	if rec.SchemaVersion != LegacySchemaVersion && rec.SchemaVersion != RecordSchemaVersion {
+	if !ValidSchemaVersion(rec.SchemaVersion) {
 		return Record{}, fmt.Errorf("unsupported schema_version %d", rec.SchemaVersion)
 	}
 	return rec, nil
 }
 
+// ValidSchemaVersion reports whether v is a supported persisted audit schema version (1..3).
+func ValidSchemaVersion(v int) bool {
+	return v == LegacySchemaVersion || v == SchemaVersionV2 || v == RecordSchemaVersion
+}
+
 // ValidateRecord checks the structural and hash invariants of one decoded record
 // against its expected sequence and previous hash.
 func ValidateRecord(rec Record, expectedSeq uint64, expectedPrev string) error {
-	if rec.SchemaVersion != LegacySchemaVersion && rec.SchemaVersion != RecordSchemaVersion {
+	if !ValidSchemaVersion(rec.SchemaVersion) {
 		return fmt.Errorf("unsupported schema_version %d", rec.SchemaVersion)
 	}
 	if rec.Sequence != expectedSeq {
@@ -435,6 +474,8 @@ func defaultRedactMap() map[string]struct{} {
 		"token", "secret", "password", "passwd", "authorization",
 		"cookie", "api_key", "apikey", "private_key", "access_token",
 		"refresh_token", "client_secret", "bearer",
+		"signature_b64", "seed_b64", "private_seed", "capability_token",
+		"approval_secret", "raw_token",
 	}
 	m := make(map[string]struct{}, len(keys))
 	for _, k := range keys {

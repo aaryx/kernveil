@@ -84,14 +84,17 @@ func TestProfileStructuralHardening_SegmentsAndProtectedPaths(t *testing.T) {
 func TestValidateHostContext_ManualAndGeneratedProfiles(t *testing.T) {
 	base := validProfile(t)
 	hc := HostContext{
-		HomeDir:      "/home/alice",
-		Username:     "alice",
-		UID:          "1000",
-		AuditDir:     "/var/kernveil/audit",
-		StateDir:     "/var/kernveil/sessions",
-		PolicyDirs:   []string{"/etc/kernveil"},
-		TrustDirs:    []string{"/var/kernveil/trust"},
-		ArtifactDirs: []string{"/var/kernveil/artifacts"},
+		HomeDir:       "/home/alice",
+		Username:      "alice",
+		UID:           "1000",
+		AuditDir:      "/var/kernveil/audit",
+		StateDir:      "/var/kernveil/sessions",
+		IdentityDir:   "/var/kernveil/identity",
+		ApprovalDir:   "/var/kernveil/approvals",
+		PolicyDirs:    []string{"/etc/kernveil"},
+		TrustDirs:     []string{"/var/kernveil/trust"},
+		ArtifactDirs:  []string{"/var/kernveil/artifacts"},
+		ProtectedDirs: []string{"/var/kernveil/protected"},
 	}
 
 	if err := ValidateHostContext(base, hc); err != nil {
@@ -124,6 +127,11 @@ func TestValidateHostContext_ManualAndGeneratedProfiles(t *testing.T) {
 		{"manual state read_roots parent", func(p *Profile) { p.ReadRoots = append(p.ReadRoots, "/var/kernveil") }},
 		{"manual policy read_files", func(p *Profile) { p.ReadFiles = []string{"/etc/kernveil/kernveil.json"} }},
 		{"manual trust write_roots", func(p *Profile) { p.WriteRoots = append(p.WriteRoots, "/var/kernveil/trust") }},
+		{"manual identity read_roots", func(p *Profile) { p.ReadRoots = append(p.ReadRoots, "/var/kernveil/identity") }},
+		{"manual identity write_roots", func(p *Profile) { p.WriteRoots = append(p.WriteRoots, "/var/kernveil/identity") }},
+		{"manual approval read_files", func(p *Profile) { p.ReadFiles = []string{"/var/kernveil/approvals/revocations.json"} }},
+		{"manual approval write_roots", func(p *Profile) { p.WriteRoots = append(p.WriteRoots, "/var/kernveil/approvals") }},
+		{"manual protected read_roots", func(p *Profile) { p.ReadRoots = append(p.ReadRoots, "/var/kernveil/protected") }},
 	}
 
 	for _, tc := range badCases {

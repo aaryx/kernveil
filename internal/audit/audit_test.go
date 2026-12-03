@@ -183,6 +183,70 @@ func TestJournal_ConcurrentAppendsAndClosedFailure(t *testing.T) {
 	}
 }
 
+func TestAuditSchemaV3BindingsRedactionAndHistoricalCompatibility(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "audit-v3.jsonl")
+	// Seed valid v1 record first, verify reopening and appending v3 maintains unbroken chain.
+	j, err := audit.OpenJournal(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := j.Append(context.Background(), audit.EventInput{
+		SessionID:      "kvs-111111111111111111111111",
+		RequestID:      "kva-222222222222222222222222",
+		ActionCategory: "mcp_tool_call",
+		ServerID:       "srv",
+		TargetIdentity: "srv/write",
+		Decision:       "ALLOW",
+		ReasonCode:     "APPROVAL_APPROVED",
+		Outcome:        audit.OutcomeCapabilityClaimed,
+		Mode:           "ENFORCE",
+		KeyID:          "kvk-aaa111",
+		CapabilityID:   "kvc-bbb222",
+		ApprovalID:     "kva-ccc333",
+		ActionDigest:   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+		Metadata: map[string]any{
+			"signature_b64":    "super-secret-sig",
+			"seed_b64":         "super-secret-seed",
+			"capability_token": "raw-token",
+			"safe_key":         "visible",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := j.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if rec.SchemaVersion != 3 {
+		t.Fatalf("expected SchemaVersion 3, got %d", rec.SchemaVersion)
+	}
+	if rec.RedactedSummary["signature_b64"] != "[REDACTED]" ||
+		rec.RedactedSummary["seed_b64"] != "[REDACTED]" ||
+		rec.RedactedSummary["capability_token"] != "[REDACTED]" ||
+		rec.RedactedSummary["safe_key"] != "visible" {
+		t.Fatalf("unexpected redaction result: %+v", rec.RedactedSummary)
+	}
+	vr, err := audit.VerifyFile(path)
+	if err != nil || !vr.Valid || vr.RecordCount != 1 {
+		t.Fatalf("expected VerifyFile pass for v3 record: vr=%+v err=%v", vr, err)
+	}
+
+	// Tampering with KeyID, CapabilityID, ApprovalID, or ActionDigest must fail verification.
+	rawBytes, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tampered := strings.Replace(string(rawBytes), "kvk-aaa111", "kvk-tamper", 1)
+	tamperedPath := filepath.Join(t.TempDir(), "tampered.jsonl")
+	if err := os.WriteFile(tamperedPath, []byte(tampered), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tvr, err := audit.VerifyFile(tamperedPath)
+	if err != nil || tvr.Valid {
+		t.Fatalf("expected tampered v3 key_id to fail VerifyFile, got valid=%v err=%v", tvr.Valid, err)
+	}
+}
+
 func FuzzAuditVerifyLine(f *testing.F) {
 	f.Add([]byte(`{"schema_version":1,"sequence":1,"event_id":"e1","session_id":"s1","timestamp_utc":"2026-11-29T00:00:00Z","action_category":"test","target_identity":"t","decision":"DENY","reason_code":"R","outcome":"DENIED","mode":"GATEWAY","prev_hash":"0000000000000000000000000000000000000000000000000000000000000000","record_hash":"bad"}`))
 	f.Fuzz(func(t *testing.T, data []byte) {

@@ -18,10 +18,19 @@ type HostContext struct {
 	UID           string
 	AuditDir      string
 	StateDir      string
+	IdentityDir   string
+	ApprovalDir   string
 	PolicyDirs    []string
 	TrustDirs     []string
 	ArtifactDirs  []string
 	ProtectedDirs []string
+}
+
+// WithAuthStores attaches keyring/session identity and approval storage roots to HostContext.
+func (h HostContext) WithAuthStores(identityDir, approvalDir string) HostContext {
+	h.IdentityDir = normalizeProtectedDir(identityDir)
+	h.ApprovalDir = normalizeProtectedDir(approvalDir)
+	return h
 }
 
 // ResolveHostContext constructs a HostContext from the host operating system's trusted user
@@ -111,9 +120,9 @@ func ValidateHostContext(p Profile, h HostContext) error {
 		}
 	}
 
-	// Write access must NEVER overlap any protected control, audit, trust, policy, or store path.
-	allWriteProtected := make([]string, 0, 2+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir} {
+	// Write access must NEVER overlap any protected control, audit, trust, policy, identity, approval, or store path.
+	allWriteProtected := make([]string, 0, 4+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir} {
 		if single != "" {
 			allWriteProtected = append(allWriteProtected, single)
 		}
@@ -126,17 +135,19 @@ func ValidateHostContext(p Profile, h HostContext) error {
 		return err
 	}
 
-	// Read access must never grant KERNVEIL's own audit, session state, policy, or trust stores.
+	// Read access must never grant KERNVEIL's own audit, session state, identity/keyring,
+	// approval, policy, trust, or explicitly protected stores.
 	// ArtifactDirs are intentionally excluded here so confined offline installers may mount a
 	// verified store read-only while still forbidden from modifying it.
-	readProtected := make([]string, 0, 2+len(h.PolicyDirs)+len(h.TrustDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir} {
+	readProtected := make([]string, 0, 4+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir} {
 		if single != "" {
 			readProtected = append(readProtected, single)
 		}
 	}
 	readProtected = append(readProtected, h.PolicyDirs...)
 	readProtected = append(readProtected, h.TrustDirs...)
+	readProtected = append(readProtected, h.ProtectedDirs...)
 
 	for _, prot := range readProtected {
 		if prot == "" {

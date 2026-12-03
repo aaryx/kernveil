@@ -25,6 +25,9 @@ build/
 .kernveil-audit/
 .kernveil-trust/
 .kernveil-sessions/
+.kernveil-identity/
+.kernveil-approvals/
+*.key.json
 .env
 .env.*
 __pycache__/
