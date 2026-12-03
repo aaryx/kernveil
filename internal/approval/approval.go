@@ -156,12 +156,19 @@ type clockFloor struct {
 	LastObservedUTC string `json:"last_observed_utc"`
 }
 
+type terminalFileMeta struct {
+	size    int64
+	modNano int64
+}
+
 // Store manages durable approval requests, single-use claim tombstones, revocations,
 // and monotonic clock tracking inside dir.
 type Store struct {
-	mu         sync.Mutex
-	dir        string
-	maxPending int
+	mu          sync.Mutex
+	dir         string
+	maxPending  int
+	dirsReady   bool
+	terminalReq map[string]terminalFileMeta
 }
 
 // Open opens and structurally validates an approval store directory.
@@ -267,11 +274,22 @@ func newRequestID() (string, error) {
 }
 
 func (s *Store) ensureDirs() error {
+	s.mu.Lock()
+	ready := s.dirsReady
+	s.mu.Unlock()
+	if ready {
+		if _, err := os.Stat(s.requestsDir()); err == nil {
+			return nil
+		}
+	}
 	for _, d := range []string{s.dir, s.requestsDir(), s.claimsDir()} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			return err
 		}
 	}
+	s.mu.Lock()
+	s.dirsReady = true
+	s.mu.Unlock()
 	return nil
 }
 
@@ -319,16 +337,11 @@ func (s *Store) CreateRequest(in CreateInput, now time.Time) (ApprovalRequest, e
 		return ApprovalRequest{}, err
 	}
 
-	// Enforce bounded pending queue size to mitigate approval flooding.
-	existing, err := s.listUnlocked(nowUTC)
+	// Enforce bounded pending queue size to mitigate approval flooding without
+	// redundantly re-decoding unmodified terminal records.
+	pendingCount, err := s.countPendingUnlocked(nowUTC)
 	if err != nil {
 		return ApprovalRequest{}, err
-	}
-	pendingCount := 0
-	for _, r := range existing {
-		if r.Status == StatusPending {
-			pendingCount++
-		}
 	}
 	if pendingCount >= s.maxPending {
 		return ApprovalRequest{}, fmt.Errorf("%w (%d/%d pending)", ErrFloodLimit, pendingCount, s.maxPending)
@@ -898,6 +911,49 @@ func (s *Store) getUnlocked(id string, nowUTC time.Time) (ApprovalRequest, error
 		return ApprovalRequest{}, fmt.Errorf("%w: %v", ErrCorruptState, err)
 	}
 	return normalizeTimedStatus(rec, nowUTC), nil
+}
+
+func (s *Store) countPendingUnlocked(nowUTC time.Time) (int, error) {
+	entries, err := os.ReadDir(s.requestsDir())
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	if s.terminalReq == nil {
+		s.terminalReq = make(map[string]terminalFileMeta)
+	}
+	pending := 0
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		info, ierr := e.Info()
+		if ierr == nil {
+			if tm, ok := s.terminalReq[name]; ok && tm.size == info.Size() && tm.modNano == info.ModTime().UnixNano() {
+				continue
+			}
+		}
+		id := strings.TrimSuffix(name, ".json")
+		rec, gerr := s.getUnlocked(id, nowUTC)
+		if gerr != nil {
+			continue
+		}
+		switch rec.Status {
+		case StatusPending:
+			pending++
+			if pending >= s.maxPending {
+				return pending, nil
+			}
+		case StatusCompleted, StatusDenied, StatusRevoked, StatusExpired:
+			if ierr == nil {
+				s.terminalReq[name] = terminalFileMeta{size: info.Size(), modNano: info.ModTime().UnixNano()}
+			}
+		}
+	}
+	return pending, nil
 }
 
 func (s *Store) listUnlocked(nowUTC time.Time) ([]ApprovalRequest, error) {
