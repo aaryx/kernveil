@@ -153,7 +153,7 @@ func TestMediator_RealConfinedRunnerOnLinux(t *testing.T) {
 	if !out.Authorized || !out.Dispatched || !out.Installed || !out.Verified || !out.Confined || out.SandboxSessionID == "" {
 		t.Fatalf("expected complete confined mediator outcome, got %+v", out)
 	}
-	if !strings.Contains(out.StdoutTail, "ci --no-audit --no-fund --prefer-offline --ignore-scripts") {
+	if !strings.Contains(out.StdoutTail, "ci --no-audit --no-fund --offline --ignore-scripts") {
 		t.Fatalf("unexpected confined command args echoed: %q", out.StdoutTail)
 	}
 

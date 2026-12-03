@@ -27,6 +27,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kernveil/kernveil/internal/netguard"
 )
 
 const (
@@ -511,9 +513,17 @@ func NewFetcher(allowedHosts []string, allowHTTP bool, timeout time.Duration) *F
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
+	allowLoopback := allowHTTP && len(hosts) > 0
+	for h := range hosts {
+		if !netguard.IsExplicitLoopbackHost(h) {
+			allowLoopback = false
+			break
+		}
+	}
 	f := &Fetcher{allowedHosts: hosts, allowHTTP: allowHTTP, maxBytes: DefaultMaxBytes}
 	f.client = &http.Client{
-		Timeout: timeout,
+		Timeout:   timeout,
+		Transport: netguard.NewHTTPTransport(allowLoopback, timeout),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 3 {
 				return fmt.Errorf("%w: too many redirects", ErrHostNotApproved)

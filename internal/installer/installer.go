@@ -87,6 +87,8 @@ type SandboxOptions struct {
 	StateDir     string
 	IdentityDir  string
 	ApprovalDir  string
+	SnapshotDir  string
+	RecoveryDir  string
 	HostContext  *sandbox.HostContext
 }
 
@@ -205,10 +207,13 @@ type Mediator struct {
 	SessionID       string
 	Mode            string
 	// Commands maps ecosystem -> approved installer executable.
-	Commands    map[string]string
-	AllowedEnv  []string
-	HostEnviron []string
-	Timeout     time.Duration
+	Commands           map[string]string
+	OfflineWheelDir    string
+	PipTargetDir       string
+	OfflineNPMCacheDir string
+	AllowedEnv         []string
+	HostEnviron        []string
+	Timeout            time.Duration
 	// PostVerify runs after a successful installer exit. Failure sets Verified=false and
 	// records an unknown-outcome audit record; it does not claim the install failed.
 	PostVerify func(ctx context.Context, out Outcome) error
@@ -268,7 +273,8 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		hc := m.Sandbox.HostContext
 		if hc == nil {
 			resolved := sandbox.ResolveHostContext(m.Sandbox.AuditPath, m.Sandbox.StateDir, nil, nil, []string{m.Store.Root()}, nil).
-				WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir)
+				WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir).
+				WithRecoveryStores(m.Sandbox.SnapshotDir, m.Sandbox.RecoveryDir)
 			hc = &resolved
 		} else {
 			copyHC := *hc
@@ -276,6 +282,9 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 				copyHC.ArtifactDirs = append(append([]string(nil), copyHC.ArtifactDirs...), m.Store.Root())
 			}
 			copyHC = copyHC.WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir)
+			if m.Sandbox.SnapshotDir != "" || m.Sandbox.RecoveryDir != "" {
+				copyHC = copyHC.WithRecoveryStores(m.Sandbox.SnapshotDir, m.Sandbox.RecoveryDir)
+			}
 			hc = &copyHC
 		}
 		if _, err := sandbox.Prepare(sandbox.Request{
@@ -522,7 +531,11 @@ func (m *Mediator) auditMetadata(out Outcome, spec Spec) map[string]any {
 }
 
 func (m *Mediator) buildSpec() (Spec, Outcome, bool) {
-	spec, err := BuildSpec(m.Plan, m.Engine, m.Commands)
+	spec, err := BuildSpecWithOptions(m.Plan, m.Engine, m.Commands, SpecOptions{
+		PipFindLinks: m.OfflineWheelDir,
+		PipTargetDir: m.PipTargetDir,
+		NPMCacheDir:  m.OfflineNPMCacheDir,
+	})
 	if err != nil {
 		code := CodeDeniedInput
 		switch {
@@ -548,9 +561,22 @@ var (
 	ErrUnsupportedOperation = errors.New("unsupported installation operation")
 )
 
+// SpecOptions binds optional verified offline cache/wheelhouse paths into BuildSpecWithOptions.
+type SpecOptions struct {
+	PipFindLinks string
+	PipTargetDir string
+	NPMCacheDir  string
+}
+
 // BuildSpec derives the exact non-shell installer invocation for a plan. Callers
 // cannot supply arguments; they are derived only from the validated plan and policy.
 func BuildSpec(plan installplan.Plan, engine *supplypolicy.Engine, commands map[string]string) (Spec, error) {
+	return BuildSpecWithOptions(plan, engine, commands, SpecOptions{})
+}
+
+// BuildSpecWithOptions derives the exact non-shell installer invocation with optional
+// verified offline cache / wheelhouse bindings.
+func BuildSpecWithOptions(plan installplan.Plan, engine *supplypolicy.Engine, commands map[string]string, opts SpecOptions) (Spec, error) {
 	if engine == nil {
 		return Spec{}, errors.New("no supply-chain policy is compiled")
 	}
@@ -566,9 +592,17 @@ func BuildSpec(plan installplan.Plan, engine *supplypolicy.Engine, commands map[
 	if rel, relErr := filepath.Rel(targetDir, inputPath); relErr != nil || strings.HasPrefix(rel, "..") {
 		return Spec{}, errors.New("install input escapes the target directory")
 	}
-	info, statErr := os.Stat(inputPath)
-	if statErr != nil || info.IsDir() {
-		return Spec{}, errors.New("install input is missing or is a directory")
+	info, statErr := os.Lstat(inputPath)
+	if statErr != nil || info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return Spec{}, errors.New("install input is missing, a directory, or a symlink")
+	}
+	resolvedTarget, rTargetErr := filepath.EvalSymlinks(targetDir)
+	resolvedInput, rInputErr := filepath.EvalSymlinks(inputPath)
+	if rTargetErr != nil || rInputErr != nil {
+		return Spec{}, errors.New("install input path cannot be resolved safely")
+	}
+	if rel, relErr := filepath.Rel(resolvedTarget, resolvedInput); relErr != nil || strings.HasPrefix(rel, "..") {
+		return Spec{}, errors.New("install input escapes the resolved target directory")
 	}
 	if info.Size() > 8<<20 {
 		return Spec{}, errors.New("install input exceeds 8 MiB")
@@ -588,7 +622,10 @@ func BuildSpec(plan installplan.Plan, engine *supplypolicy.Engine, commands map[
 		if base != "package-lock.json" && base != "npm-shrinkwrap.json" {
 			return Spec{}, errors.New("npm_ci_lockfile requires package-lock.json or npm-shrinkwrap.json")
 		}
-		args = []string{"ci", "--no-audit", "--no-fund", "--prefer-offline"}
+		args = []string{"ci", "--no-audit", "--no-fund", "--offline"}
+		if strings.TrimSpace(opts.NPMCacheDir) != "" {
+			args = append(args, "--cache", opts.NPMCacheDir)
+		}
 		if !engine.Policy().AllowInstallScripts {
 			// Disabling lifecycle scripts constrains this mediated run only; it does not
 			// prevent later package code execution at import/runtime.
@@ -600,10 +637,25 @@ func BuildSpec(plan installplan.Plan, engine *supplypolicy.Engine, commands map[
 			"--requirement", inputPath,
 			"--require-hashes",
 			"--no-deps",
+			"--no-index",
 			"--only-binary=:all:",
 			"--no-input",
 			"--disable-pip-version-check",
 			"--no-color",
+		}
+		if strings.TrimSpace(opts.PipFindLinks) != "" {
+			args = append(args, "--find-links", opts.PipFindLinks)
+		}
+		if strings.TrimSpace(opts.PipTargetDir) != "" {
+			tgtAbs, terr := filepath.Abs(opts.PipTargetDir)
+			if terr != nil {
+				return Spec{}, fmt.Errorf("invalid pip target directory: %w", terr)
+			}
+			rel, relErr := filepath.Rel(targetDir, tgtAbs)
+			if relErr != nil || strings.HasPrefix(rel, "..") {
+				return Spec{}, errors.New("pip target directory must stay inside target_dir")
+			}
+			args = append(args, "--target", tgtAbs)
 		}
 	default:
 		return Spec{}, fmt.Errorf("%w: %s", ErrUnsupportedOperation, plan.Operation)

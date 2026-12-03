@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 )
@@ -86,6 +87,7 @@ func stage2() error {
 		return err
 	}
 	dbg("self observed")
+	markInheritedFDsCloseOnExec(stage2AckFD + 1)
 
 	if err := applyRlimits(spec.Profile.Limits); err != nil {
 		return err
@@ -193,6 +195,24 @@ func stage2() error {
 		return fmt.Errorf("exec confined workload: %w", err)
 	}
 	return nil
+}
+
+// markInheritedFDsCloseOnExec marks every open file descriptor >= minFD as
+// FD_CLOEXEC rather than closing them mid-flight inside the Go runtime (which
+// owns the netpoll epoll descriptor on fd >= 6). The kernel closes all flagged
+// descriptors atomically at the syscall.Exec boundary before the workload starts.
+func markInheritedFDsCloseOnExec(minFD int) {
+	entries, err := os.ReadDir("/proc/self/fd")
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		fd, perr := strconv.Atoi(e.Name())
+		if perr != nil || fd < minFD {
+			continue
+		}
+		syscall.CloseOnExec(fd)
+	}
 }
 
 // selfObservation holds the process facts gathered before the filesystem boundary is applied.

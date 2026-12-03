@@ -506,6 +506,17 @@ func (g *Gateway) handleToolCall(ctx context.Context, msg *protocol.Message) err
 	// fingerprint is authoritative for trust binding; the session registry fingerprint is
 	// only a fallback for calls made without a completed discovery.
 	snap := g.cat.Snapshot()
+	if snap.Stale && g.cfg.Mode != config.ModeMonitor {
+		_, _ = g.audit.Append(ctx, audit.EventInput{
+			SessionID: g.sessionID, RequestID: msg.IDKey(), ActionCategory: "mcp_tool_call",
+			ServerID: g.cfg.Gateway.ServerID, TargetIdentity: toolID.String(),
+			PolicyVersion: g.cfg.PolicyVersion, Decision: config.ActionDeny,
+			ReasonCode: "CATALOG_STALE", Outcome: audit.OutcomeCatalogIncomplete, Mode: g.cfg.Mode,
+			CatalogGeneration: snap.Generation,
+			Metadata:          map[string]any{"detail": "catalog invalidated by notifications/tools/list_changed"},
+		})
+		return g.sendClientError(msg.ID, protocol.ErrCodePolicyDenied, "tool catalog invalidated by notifications/tools/list_changed; run tools/list to refresh")
+	}
 	entry, inCatalog := snap.Get(g.cfg.Gateway.ServerID, params.Name)
 	if !inCatalog && snap.Complete {
 		// A complete catalog is authoritative: a tool that is no longer advertised must not
@@ -905,17 +916,19 @@ func (g *Gateway) readUpstreamLoop(ctx context.Context) error {
 		}
 		if msg.IsNotification() {
 			if msg.Method == "notifications/tools/list_changed" {
-				// Mark any existing catalog binding stale until an explicit refresh.
+				// Mark the existing catalog binding stale until an explicit tools/list refresh.
+				staleSnap := g.cat.MarkStale()
 				_, _ = g.audit.Append(ctx, audit.EventInput{
-					SessionID:      g.sessionID,
-					ActionCategory: "mcp_notification",
-					ServerID:       g.cfg.Gateway.ServerID,
-					TargetIdentity: msg.Method,
-					PolicyVersion:  g.cfg.PolicyVersion,
-					Decision:       config.ActionAllow,
-					ReasonCode:     "TOOLS_LIST_CHANGED_OBSERVED",
-					Outcome:        audit.OutcomeSucceeded,
-					Mode:           g.cfg.Mode,
+					SessionID:         g.sessionID,
+					ActionCategory:    "mcp_notification",
+					ServerID:          g.cfg.Gateway.ServerID,
+					TargetIdentity:    msg.Method,
+					PolicyVersion:     g.cfg.PolicyVersion,
+					Decision:          config.ActionAllow,
+					ReasonCode:        "TOOLS_LIST_CHANGED_OBSERVED",
+					Outcome:           audit.OutcomeSucceeded,
+					Mode:              g.cfg.Mode,
+					CatalogGeneration: staleSnap.Generation,
 				})
 				_ = g.writeClient(msg)
 			}

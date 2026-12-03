@@ -39,10 +39,12 @@ var deniedSyscallsV1 = []string{
 	"bpf", "perf_event_open", "userfaultfd",
 	"add_key", "request_key", "keyctl",
 	"mount", "umount2", "pivot_root", "chroot",
+	"open_tree", "move_mount", "fsopen", "fsconfig", "fsmount", "fspick", "mount_setattr",
 	"swapon", "swapoff", "reboot",
 	"sethostname", "setdomainname",
 	"open_by_handle_at", "name_to_handle_at",
 	"unshare", "setns",
+	"io_uring_setup", "io_uring_enter", "io_uring_register",
 	"acct", "quotactl", "nfsservctl", "vhangup", "iopl", "ioperm",
 }
 
@@ -57,10 +59,13 @@ func deniedSyscallNumbers() ([]int, []string) {
 		{"bpf", 321}, {"perf_event_open", 298}, {"userfaultfd", 323},
 		{"add_key", 248}, {"request_key", 249}, {"keyctl", 250},
 		{"mount", 165}, {"umount2", 166}, {"pivot_root", 155}, {"chroot", 161},
+		{"open_tree", 428}, {"move_mount", 429}, {"fsopen", 430},
+		{"fsconfig", 431}, {"fsmount", 432}, {"fspick", 433}, {"mount_setattr", 442},
 		{"swapon", 167}, {"swapoff", 168}, {"reboot", 169},
 		{"sethostname", 170}, {"setdomainname", 171},
 		{"open_by_handle_at", 304}, {"name_to_handle_at", 303},
 		{"unshare", 272}, {"setns", 308},
+		{"io_uring_setup", 425}, {"io_uring_enter", 426}, {"io_uring_register", 427},
 		{"acct", 163}, {"quotactl", 179}, {"nfsservctl", 180},
 		{"vhangup", 153}, {"iopl", 172}, {"ioperm", 173},
 	}

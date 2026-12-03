@@ -110,6 +110,7 @@ func (k Key) String() string { return k.ServerID + "/" + k.Name }
 type Snapshot struct {
 	Generation uint64  `json:"generation"`
 	Complete   bool    `json:"complete"`
+	Stale      bool    `json:"stale,omitempty"`
 	Entries    []Entry `json:"entries"`
 
 	index map[Key]int
@@ -162,6 +163,16 @@ func (s *Store) Limits() Limits {
 func (s *Store) Snapshot() Snapshot {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.current
+}
+
+// MarkStale marks the current snapshot stale (e.g. upon notifications/tools/list_changed)
+// so fail-closed callers require an explicit tools/list refresh before trusting cached bindings,
+// while preserving Entries for subsequent drift comparison.
+func (s *Store) MarkStale() Snapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.current.Stale = true
 	return s.current
 }
 

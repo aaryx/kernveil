@@ -711,7 +711,7 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 		return ApplyResult{}, err
 	}
 	if len(prev.NonRecoverable) > 0 {
-		s.saveJournalSafe(ExecutionJournal{
+		_ = s.saveJournalSafe(ExecutionJournal{
 			SchemaVersion: SchemaVersion,
 			PlanID:        plan.PlanID,
 			PlanDigest:    plan.PlanDigest,
@@ -720,11 +720,11 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 			FailureDetail: strings.Join(prev.NonRecoverable, "; "),
 			UpdatedAtUTC:  nowUTC.Format(time.RFC3339Nano),
 		})
-		s.appendAudit(ctx, in.AuthService.Audit, plan, in.SessionID, "", "DENY", "RECOVERY_UNSUPPORTED_NODES", audit.OutcomeRecoveryConflict, nil)
+		_, _ = s.appendAudit(ctx, in.AuthService.Audit, plan, in.SessionID, "", "DENY", "RECOVERY_UNSUPPORTED_NODES", audit.OutcomeRecoveryConflict, nil)
 		return ApplyResult{PlanID: plan.PlanID, State: StateManualRequired}, fmt.Errorf("%w: %s", ErrUnsupportedTarget, strings.Join(prev.NonRecoverable, "; "))
 	}
 	if len(prev.Conflicts) > 0 {
-		s.saveJournalSafe(ExecutionJournal{
+		_ = s.saveJournalSafe(ExecutionJournal{
 			SchemaVersion: SchemaVersion,
 			PlanID:        plan.PlanID,
 			PlanDigest:    plan.PlanDigest,
@@ -733,7 +733,7 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 			FailureDetail: prev.Conflicts[0].RelPath + ": " + prev.Conflicts[0].Reason,
 			UpdatedAtUTC:  nowUTC.Format(time.RFC3339Nano),
 		})
-		s.appendAudit(ctx, in.AuthService.Audit, plan, in.SessionID, "", "DENY", "RECOVERY_CONFLICT", audit.OutcomeRecoveryConflict, map[string]any{"conflicts": len(prev.Conflicts), "first": prev.Conflicts[0].RelPath})
+		_, _ = s.appendAudit(ctx, in.AuthService.Audit, plan, in.SessionID, "", "DENY", "RECOVERY_CONFLICT", audit.OutcomeRecoveryConflict, map[string]any{"conflicts": len(prev.Conflicts), "first": prev.Conflicts[0].RelPath})
 		return ApplyResult{PlanID: plan.PlanID, State: StateConflict}, fmt.Errorf("%w: %s (%s)", ErrConflict, prev.Conflicts[0].RelPath, prev.Conflicts[0].Reason)
 	}
 
@@ -810,7 +810,7 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 		_ = s.saveJournalSafe(jrn)
 	}
 
-	s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "ALLOW", "RECOVERY_APPLIED", audit.OutcomeRecoveryApplied, map[string]any{"applied_ops": len(ordered), "capability_id": dec.CapabilityID})
+	_, _ = s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "ALLOW", "RECOVERY_APPLIED", audit.OutcomeRecoveryApplied, map[string]any{"applied_ops": len(ordered), "capability_id": dec.CapabilityID})
 
 	// Mandatory post-recovery state verification against snapshot StateDigest.
 	liveDigest, verr := s.VerifyRecoveredState(plan.PlanID, in.Limits)
@@ -819,7 +819,7 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 		jrn.FailureDetail = verr.Error()
 		_ = s.saveJournalSafe(jrn)
 		_ = in.AuthService.RecordOutcome(dec.Receipt, approval.StatusFailed, verr.Error())
-		s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "DENY", "RECOVERY_VERIFICATION_FAILED", audit.OutcomeRecoveryPartial, map[string]any{"error": verr.Error()})
+		_, _ = s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "DENY", "RECOVERY_VERIFICATION_FAILED", audit.OutcomeRecoveryPartial, map[string]any{"error": verr.Error()})
 		return ApplyResult{PlanID: plan.PlanID, State: StatePartial, AppliedCount: len(ordered), CapabilityID: dec.CapabilityID, Journal: jrn}, verr
 	}
 
@@ -860,7 +860,7 @@ func (s *Store) handleMidApplyFailure(
 	jrn.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 	_ = s.saveJournalSafe(jrn)
 	_ = in.AuthService.RecordOutcome(dec.Receipt, approval.StatusOutcomeUnknown, jrn.FailedOp+": "+opErr.Error())
-	s.appendAudit(ctx, in.AuthService.Audit, plan, nonEmpty(in.SessionID, plan.SessionID), dec.ApprovalID, "DENY", "RECOVERY_PARTIAL_FAILURE", audit.OutcomeRecoveryPartial, map[string]any{
+	_, _ = s.appendAudit(ctx, in.AuthService.Audit, plan, nonEmpty(in.SessionID, plan.SessionID), dec.ApprovalID, "DENY", "RECOVERY_PARTIAL_FAILURE", audit.OutcomeRecoveryPartial, map[string]any{
 		"failed_op":   jrn.FailedOp,
 		"applied_ops": len(jrn.AppliedOps),
 		"error":       opErr.Error(),

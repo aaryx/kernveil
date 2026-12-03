@@ -17,6 +17,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kernveil/kernveil/internal/netguard"
 )
 
 // Status is the classification of one vulnerability query.
@@ -208,13 +210,32 @@ func NewOSVProvider(opts OSVOptions) (*OSVProvider, error) {
 	}
 	client := opts.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: timeout}
+		client = &http.Client{
+			Timeout:   timeout,
+			Transport: netguard.NewHTTPTransport(netguard.AllowLoopbackForURL(u, opts.AllowInsecureHTTP), timeout),
+		}
+	}
+	wrapped := *client
+	origCheck := client.CheckRedirect
+	allowedHost := strings.ToLower(u.Host)
+	allowedScheme := u.Scheme
+	wrapped.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 3 {
+			return errors.New("OSV redirect limit exceeded")
+		}
+		if req.URL.Scheme != allowedScheme || strings.ToLower(req.URL.Host) != allowedHost {
+			return fmt.Errorf("OSV cross-origin redirect to %s://%s blocked", req.URL.Scheme, req.URL.Host)
+		}
+		if origCheck != nil {
+			return origCheck(req, via)
+		}
+		return nil
 	}
 	now := opts.Now
 	if now == nil {
 		now = func() time.Time { return time.Now().UTC() }
 	}
-	return &OSVProvider{baseURL: u, client: client, maxBytes: maxBytes, allowHTTP: opts.AllowInsecureHTTP, now: now}, nil
+	return &OSVProvider{baseURL: u, client: &wrapped, maxBytes: maxBytes, allowHTTP: opts.AllowInsecureHTTP, now: now}, nil
 }
 
 // ID returns the stable provider identifier.

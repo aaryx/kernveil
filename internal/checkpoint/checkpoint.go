@@ -352,7 +352,12 @@ func VerifyJournalHistory(journalPath string, cp Checkpoint, kr *keyring.Store, 
 		return res, fmt.Errorf("%w: %s", ErrTruncatedHistory, res.Error)
 	}
 
-	targetIdx := int(cp.Sequence) - 1
+	if cp.Sequence == 0 || cp.Sequence > uint64(len(recs)) {
+		res.DivergenceStatus = StatusTruncatedHistory
+		res.Error = fmt.Sprintf("missing record at checkpoint sequence %d", cp.Sequence)
+		return res, fmt.Errorf("%w: %s", ErrTruncatedHistory, res.Error)
+	}
+	targetIdx := int(cp.Sequence - 1) // #nosec G115 -- bounded above by uint64(len(recs))
 	if targetIdx < 0 || targetIdx >= len(recs) || recs[targetIdx].Sequence != cp.Sequence {
 		res.DivergenceStatus = StatusTruncatedHistory
 		res.Error = fmt.Sprintf("missing record at checkpoint sequence %d", cp.Sequence)

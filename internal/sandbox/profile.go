@@ -69,15 +69,26 @@ func MandatoryControls() []string {
 	return out
 }
 
-// Limits describes resource bounds. Zero means "not configured". Every configured limit is
-// enforced with RLIMIT_* on the confined process; cgroup-wide accounting is a separate,
-// documented limitation (see docs/security/resource-governance-contract.md).
+// Limits describes resource bounds. Zero means "not configured". Every non-cgroup limit is
+// enforced per-process with RLIMIT_*; optional Cgroup* fields enforce aggregate cgroup v2
+// subtree governance across the confined workload and all forked descendants, failing closed
+// when delegated cgroup v2 controllers are unavailable.
 type Limits struct {
-	MaxAddressSpaceMB int `json:"max_address_space_mb,omitempty"`
-	MaxProcesses      int `json:"max_processes,omitempty"`
-	MaxOpenFiles      int `json:"max_open_files,omitempty"`
-	MaxFileSizeMB     int `json:"max_file_size_mb,omitempty"`
-	MaxCPUSeconds     int `json:"max_cpu_seconds,omitempty"`
+	MaxAddressSpaceMB int    `json:"max_address_space_mb,omitempty"`
+	MaxProcesses      int    `json:"max_processes,omitempty"`
+	MaxOpenFiles      int    `json:"max_open_files,omitempty"`
+	MaxFileSizeMB     int    `json:"max_file_size_mb,omitempty"`
+	MaxCPUSeconds     int    `json:"max_cpu_seconds,omitempty"`
+	CgroupMemoryMaxMB int    `json:"cgroup_memory_max_mb,omitempty"`
+	CgroupPIDsMax     int    `json:"cgroup_pids_max,omitempty"`
+	CgroupCPUQuotaPct int    `json:"cgroup_cpu_quota_pct,omitempty"`
+	RequireCgroupV2   bool   `json:"require_cgroup_v2,omitempty"`
+	CgroupParentPath  string `json:"cgroup_parent_path,omitempty"`
+}
+
+// HasCgroupPolicy reports whether aggregate cgroup v2 enforcement is requested.
+func (l Limits) HasCgroupPolicy() bool {
+	return l.RequireCgroupV2 || l.CgroupMemoryMaxMB > 0 || l.CgroupPIDsMax > 0 || l.CgroupCPUQuotaPct > 0 || strings.TrimSpace(l.CgroupParentPath) != ""
 }
 
 // Profile is a strict sandbox profile. Unknown members are rejected so a typo can never
@@ -281,10 +292,14 @@ func normalizeControls(in []string) []string {
 }
 
 var dangerousEnv = map[string]struct{}{
-	"LD_PRELOAD": {}, "LD_LIBRARY_PATH": {}, "LD_AUDIT": {}, "LD_DEBUG": {},
-	"PYTHONPATH": {}, "PYTHONSTARTUP": {}, "PYTHONHOME": {},
-	"NODE_OPTIONS": {}, "NODE_PATH": {}, "BASH_ENV": {}, "ENV": {},
-	"GCONV_PATH": {}, "WSL_INTEROP": {}, "WSL_DISTRO_NAME": {},
+	"LD_PRELOAD": {}, "LD_LIBRARY_PATH": {}, "LD_AUDIT": {}, "LD_DEBUG": {}, "LD_PRELOAD_PATH": {},
+	"DYLD_INSERT_LIBRARIES": {}, "DYLD_LIBRARY_PATH": {}, "DYLD_FRAMEWORK_PATH": {},
+	"PYTHONPATH": {}, "PYTHONSTARTUP": {}, "PYTHONHOME": {}, "PYTHONUSERBASE": {}, "PYTHONINSPECT": {}, "PYTHONBREAKPOINT": {}, "PYTHONWARNINGS": {},
+	"NODE_OPTIONS": {}, "NODE_PATH": {}, "NODE_EXTRA_CA_CERTS": {},
+	"PIP_CONFIG_FILE": {}, "PIP_INDEX_URL": {}, "PIP_EXTRA_INDEX_URL": {}, "PIP_FIND_LINKS": {}, "PIP_TRUSTED_HOST": {},
+	"NPM_CONFIG_SCRIPT_SHELL": {}, "NPM_CONFIG_IGNORE_SCRIPTS": {}, "NPM_CONFIG_REGISTRY": {}, "NPM_CONFIG_USERCONFIG": {}, "NPM_CONFIG_GLOBALCONFIG": {},
+	"BASH_ENV": {}, "ENV": {}, "ZDOTDIR": {}, "IFS": {}, "PROMPT_COMMAND": {}, "CDPATH": {}, "MAIL": {}, "MAILPATH": {}, "HOSTALIASES": {},
+	"GCONV_PATH": {}, "WSL_INTEROP": {}, "WSL_DISTRO_NAME": {}, "WSLENV": {},
 	"PERL5LIB": {}, "RUBYOPT": {}, "JAVA_TOOL_OPTIONS": {},
 }
 
@@ -476,6 +491,21 @@ func (l Limits) validate() error {
 	}
 	if l.MaxCPUSeconds < 0 || l.MaxCPUSeconds > MaxTimeoutSeconds {
 		return invalid("limits.max_cpu_seconds", "must be 0..%d", MaxTimeoutSeconds)
+	}
+	if l.CgroupMemoryMaxMB < 0 || l.CgroupMemoryMaxMB > 1<<20 {
+		return invalid("limits.cgroup_memory_max_mb", "must be 0..1048576")
+	}
+	if l.CgroupPIDsMax < 0 || l.CgroupPIDsMax > 1<<16 {
+		return invalid("limits.cgroup_pids_max", "must be 0..65536")
+	}
+	if l.CgroupCPUQuotaPct < 0 || l.CgroupCPUQuotaPct > 1600 {
+		return invalid("limits.cgroup_cpu_quota_pct", "must be 0..1600")
+	}
+	if strings.TrimSpace(l.CgroupParentPath) != "" {
+		cp := cleanPath(l.CgroupParentPath)
+		if !strings.HasPrefix(cp, "/sys/fs/cgroup") || strings.Contains(cp, "..") || strings.ContainsAny(cp, "\x00\n\r") {
+			return invalid("limits.cgroup_parent_path", "must be a clean absolute path under /sys/fs/cgroup")
+		}
 	}
 	return nil
 }

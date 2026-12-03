@@ -3,7 +3,6 @@ package registry
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kernveil/kernveil/internal/netguard"
 )
 
 const (
@@ -175,15 +176,7 @@ func newHTTPFetcher(defaultBase string, opts Options) (*httpFetcher, error) {
 
 	client := opts.HTTPClient
 	if client == nil {
-		tr := &http.Transport{
-			TLSClientConfig: &tls.Config{
-				MinVersion: tls.VersionTLS12,
-			},
-			MaxIdleConns:          8,
-			IdleConnTimeout:       30 * time.Second,
-			TLSHandshakeTimeout:   5 * time.Second,
-			ResponseHeaderTimeout: timeout,
-		}
+		tr := netguard.NewHTTPTransport(netguard.AllowLoopbackForURL(u, opts.AllowInsecureHTTP), timeout)
 		client = &http.Client{
 			Timeout:   timeout,
 			Transport: tr,
