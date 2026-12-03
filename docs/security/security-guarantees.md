@@ -74,3 +74,23 @@ These hold only for inputs KERNVEIL parses and for the two mediated installer op
 - **No protection against same-user rewriting of store, plan, policy or journal.**
 - **No complete dependency closure** beyond what the supported lockfile parser establishes.
 - **No MCP install mediation.**
+
+## Mission 04 guarantees (identity, scoped capability, human approval & replay prevention)
+
+| Guarantee | Mechanism | Verification |
+| --- | --- | --- |
+| Public trust manifest never exposes private Ed25519 seeds | `keyring.json` stores public metadata only; private seeds live in `keys/*.key.json` (`0600`) | `TestStore_InitSignVerifyRestartAndNoPrivateKeyLeak`, `TestCLI_IdentityCapabilityApprovalSessionAndVersion` |
+| Rotated keys cannot verify new credentials; revoked keys fail closed | Status state machine in `keyring.Store` (`ACTIVE`, `ROTATED`, `REVOKED`) + `revocations.json` | `TestStore_RotationRevocationAndCorruptionFailClosed`, `TestKeyringCoverageAndEdgeCases` |
+| Cross-domain / cross-session / policy-changed / arg-mutated replay fails closed | Ed25519ctx context strings + supervisor-recomputed `ActionDigest` + `VerifyExpectation` | `TestCapability_IssueVerifyScopeDomainsAndPropertyInvariants`, mutations M3–M5 |
+| Single-use grants cannot be consumed more than once concurrently or across processes | OS-atomic `O_CREATE\|O_EXCL` claim tombstones (`claims/*.claim`) | `TestApprovalGoroutineContentionOnceOnly` (`32` goroutines), `TestClaimSingleUseCrossProcessOnceOnly` (`10` OS processes), mutation M7 |
+| Requestor cannot approve its own `REQUIRE_APPROVAL` action | Explicit `approver != principal` check in `approval.Store.Approve` | `TestApprovalLifecycleApproveClaimAndOutcome`, `TestCLI_IdentityCapabilityApprovalSessionAndVersion`, mutation M6 |
+| Clock rollback >5s fails closed instead of resurrecting expired grants | Monotonic `clock-floor.json` persisted in `identity` and `approval` stores | `TestApprovalQueueFloodDenyRevokeExpiryAndClockRollback`, mutation M8 |
+| Hard policy `DENY`, drifted metadata, bad artifact digests cannot be approved away | Strict gate ordering (`DENY` & technical integrity checks run prior to approvals) | `TestGateway_ApprovalLifecycleReplayTamperRevokeAndDeny`, `TestInstaller_RequireApprovalSingleUseAndTechnicalGatesNeverBypassed`, mutation M1 |
+| Confined children cannot read or tamper with keyring or approval stores | `HostContext.WithAuthStores` enforced in `ValidateHostContext`, `runtimeexec`, `installer`, `cli` | `TestValidateHostContext_ManualAndGeneratedProfiles`, `TestLinuxConfinedChildCannotReadKeyringOrApprovalCanaries`, mutation M10 |
+
+### Explicit non-guarantees (Mission 04)
+
+- **Capabilities are signed bearer tokens, not hardware proof-of-possession.** A host process sharing the supervisor's UID outside `CONFINED` mode that steals a signed credential before consumption can present it before expiry or revocation.
+- **Software-key custody only (no HSM/TPM sealing).** Private seeds live in owner-only local JSON files; compromised host user accounts can read local seeds.
+- **No external interactive approval UI or multi-party quorum.** Approvals use local durable CLI / programmatic requests (`kernveil approval approve`).
+

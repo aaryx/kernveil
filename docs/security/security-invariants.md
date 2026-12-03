@@ -65,3 +65,13 @@ Each invariant has a named negative test; see `docs/verification/mission-01-clos
     marked `RESOLVED_NOT_INSTALLED`; it never claims installed-state evidence.
 30. **No universal enforcement claim.** The installer boundary is the exact mediated invocation,
     not OS confinement, terminal interception, or other package managers.
+
+## Mission 04 invariants (identity, capability, human approval, replay & revocation)
+
+31. **No ambient identity bypass.** Untrusted session identifiers or unauthenticated sessions fail closed whenever cryptographic session enforcement is active; `Ed25519ctx` verification binds exact session ID, issuer/key, authorization domain, execution mode, policy digest, and monotonic clock floor.
+32. **Keyring trust sovereignty.** Credentials can never introduce embedded verification keys or trust anchors; verification resolves `(issuer, key_id)` exclusively from the locally trusted `keyring.json`, where `ROTATED` keys cannot verify new capabilities and `REVOKED` keys fail all operations immediately.
+33. **Canonical domain & action isolation.** Capabilities bind `"kernveil-cap-v1:" + domain` via Ed25519ctx context separation and recompute the salted canonical SHA-256 `ActionDigest` inside the supervisor boundary (`subtle.ConstantTimeCompare`), blocking cross-domain, cross-session, cross-policy, and argument-tampered reuse before claim consumption.
+34. **Non-self-approval & bounded queues.** An untrusted requestor (`principal`) cannot approve its own approval request (`ErrSelfApproval`), and active `PENDING` approval requests are bounded (`DefaultMaxPending = 256`) to mitigate queue flooding.
+35. **OS-atomic single-use claim & non-replay.** Single-use capability consumption uses OS-atomic `O_CREATE|O_EXCL` tombstone creation (`claims/<capability_id>.claim`); uncertain execution results (`OUTCOME_UNKNOWN`), timeouts, or audit failures never restore a claimed capability for automatic replay.
+36. **Policy `DENY` & technical integrity finality.** Hard `DENY` rules, missing tool trust, tampered artifact digests, expired plans, and `CONFINED` host-context violations strictly override `REQUIRE_APPROVAL` and cannot be bypassed by any approval or capability token. `CONFINED` processes are also barred by `HostContext` from reading or writing identity, keyring, or approval stores.
+

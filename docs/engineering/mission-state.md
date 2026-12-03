@@ -77,3 +77,20 @@
   - Linux (`docker-desktop` WSL2): `sandbox.test` (`0` skips in kernel gates), `sandbox-cov.test` `55.5%` (`0` excluded), `runtimeexec` `67.4%`, `installer` `85.6%`, `cli` `58.3%`, `integration.test` (`TestConfinedMCPGateway_EndToEnd`), `1,000`-launch endurance (`55.22s`, mean `55ms`), `BenchmarkConfinedLaunch` (`23.31–23.69 ms/op`).
   - Mutations: `6/6` `M031-01`..`M031-06` `CAUGHT (KILLED)`; Fuzzing: `9/9` targets, `0` crashes (`10s` each).
   - Remaining `NOT RUN`: conventional distribution Linux kernel, real upstream `pip`/`npm` execution (absent in `docker-desktop`), `gosec`/`golangci-lint`/`gitleaks`/`osv-scanner`/`semgrep` (not installed locally).
+
+---
+
+## Mission 04 State (`0.4.0-mission04`)
+
+- **Version:** `0.4.0-mission04`
+- **External Go Runtime Dependencies:** `0` (`go list -m all` -> `github.com/kernveil/kernveil` only)
+- **Active Workspace Skills:** `20` skills, `45` files (`scripts/skills/verify.ps1` `PASS`, `scripts/skills/test-utilities.ps1` `32/32 PASS`, `D:\Project\Skills` `2,185` files unchanged)
+- **Implemented Modules:** `internal/keyring`, `internal/identity/session.go`, `internal/capabilitytoken`, `internal/approval`, `internal/authorization`, Policy `REQUIRE_APPROVAL` + `DENY` finality (`internal/policy`), Schema v3 hash chain (`internal/audit`), `HostContext.WithAuthStores` (`internal/sandbox`), integrated across `gateway`, `installer`, `runtimeexec`, and CLI (`identity`, `capability`, `approval`, `session create|revoke`).
+- **Verification Snapshot:**
+  - Windows `scripts/dev/verify.ps1`: `PASS` (`gofmt`, `go build ./...`, `go vet ./...`, cross-builds `linux/amd64`, `darwin/amd64`, `windows/amd64`, `34` test packages `-race`, `73.1%` overall statement coverage, `govulncheck` clean `No vulnerabilities found.`).
+  - Linux (`docker-desktop` WSL2 `6.6.87.2-microsoft-standard-WSL2`, Landlock ABI 3): `scripts/dev/verify-linux.ps1` -> `ALL LINUX KERNEL GATES PASSED` (includes `TestLinuxConfinedChildCannotReadKeyringOrApprovalCanaries` and `TestClaimSingleUseCrossProcessOnceOnly`).
+  - Fuzzing (`6` targets, `10s` each): `3,880,709` executions, `0` crashes.
+  - Mutation (`scripts/dev/mission04-mutation-tests.ps1`): `10/10` security invariants killed; Mission 03.1 mutations: `6/6` killed.
+  - Endurance (`TestAuthorization10kDecisionEndurance`): `10,000` decisions, `0` unauthorized, `p50=1.5524ms`, `p95=13.7334ms`, `p99=15.2029ms`.
+- **Open Non-Blocking Gaps:** `73.1%` overall coverage (defensive OS/I/O error branches unexercised, below `85%`/`90%` stretch target); real upstream `pip`/`npm` and bare-metal distribution Linux remain `NOT RUN` locally (`ubuntu-latest` CI workflow active).
+

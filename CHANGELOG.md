@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Mission 04 (`0.4.0-mission04`, Identity, Scoped Capabilities & Human Approval)
+
+### Added
+- **Cryptographic Identity & Keyring (`internal/keyring`, `internal/identity`)**: Ed25519ctx key lifecycle (`init`, `rotate`, `revoke`, `register-key`), strict separation of public `keyring.json` from owner-only private seeds (`keys/<key_id>.key.json`), domain-bound cryptographic sessions (`kvs-*` across `mcp_tool_call`, `installer_apply`, `confined_exec`, `admin_approval`), and persistent 5s monotonic `clock-floor.json` rollback guard.
+- **Scoped Capabilities & Canonical Action Binding (`internal/capabilitytoken`)**: Versioned `Ed25519ctx`-signed credentials (`"kernveil-cap-v1:" + domain`, `max_uses`, max TTL 24h) bound to salted canonical `ActionDigest`, rejecting cross-domain, cross-session, wrong-audience, policy-changed, expired, key-revoked, and argument-tampered calls (`subtle.ConstantTimeCompare`).
+- **Human Approval Workflow & OS-Atomic Replay Prevention (`internal/approval`)**: Durable `PENDING` requests with bounded queue (`DefaultMaxPending = 256`), arg scrubbing prior to disk write, redacted `Store.Get`/`List`, non-self-approval (`ErrSelfApproval`), 5-target revocation ledger (`approval`, `capability`, `session`, `key`, `fingerprint`), `OUTCOME_UNKNOWN` non-replayability, and OS-atomic `O_CREATE|O_EXCL` claim tombstones (`32`-goroutine race & `10`-process OS contention verified).
+- **Unified Authorization Service (`internal/authorization`)**: Shared orchestrator powering `gateway` (strips `_meta.kernveil` prior to upstream RPCs, `-32003` structured denial data), `installer` (approval never bypasses tampered inputs, bad digests, expired plans, or missing confinement), and `runtimeexec` (`HostContext.WithAuthStores` protecting `IdentityDir` & `ApprovalDir` under Linux confinement).
+- **Policy `REQUIRE_APPROVAL` & Audit Schema v3 (`internal/policy`, `internal/audit`)**: Deterministic `REQUIRE_APPROVAL` (`ApprovalRequired` / `Approval*` reason codes) strictly subordinate to hard `DENY` finality; Schema v3 hash-chained records binding `key_id`, `capability_id`, `approval_id`, `action_digest` with expanded secret redaction and v1/v2 backward compatibility.
+- **CLI Integration & CI (`internal/cli/authz.go`, `.github/workflows/ci.yml`)**: `kernveil identity`, `kernveil capability`, `kernveil approval`, `kernveil session create|revoke`, `--identity-dir` / `--approval-dir` / `--approval-id` / `--require-approval` flags on `proxy`, `install apply`, `run`, `sandbox validate`, and Version `0.4.0-mission04`.
+
 ## Unreleased — Mission 03.1 & GIT-01 (`0.3.1-mission03.1`, Initial Public Publication)
 
 ### Security & Privacy Disclosure

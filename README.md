@@ -9,7 +9,7 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
 
-> **Development Status (`0.3.1-mission03.1`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`0.4.0-mission04`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ---
 
@@ -28,7 +28,11 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 ## Core Capabilities
 
-### Implemented (`0.3.1-mission03.1`)
+### Implemented (`0.4.0-mission04`)
+
+- **Cryptographic Identity & Keyring (`internal/keyring`, `internal/identity`):** RFC 8032 `Ed25519ctx` key generation, rotation (`ROTATED`), revocation (`REVOKED`), external public-key trust registration, owner-only private seed storage separated from public `keyring.json`, domain-isolated cryptographic sessions (`kvs-*`), and persistent 5s monotonic `clock-floor.json` rollback protection.
+- **Scoped Capabilities & Canonical Action Binding (`internal/capabilitytoken`):** Versioned, domain-separated (`"kernveil-cap-v1:" + domain`), short-lived, single-use/bounded signed bearer credentials bound to salted canonical `ActionDigest`, blocking cross-domain, cross-session, policy-changed, expired, key-revoked, and argument-tampered calls (`subtle.ConstantTimeCompare`).
+- **Human Approval Workflow & OS-Atomic Replay Prevention (`internal/approval`, `internal/authorization`):** Bounded `PENDING` request queue (`DefaultMaxPending = 256`), arg scrubbing before disk storage, redacted inspection APIs, non-self-approval (`ErrSelfApproval`), 5-target revocation ledger (`revocations.json`), `OUTCOME_UNKNOWN` non-replayability, OS-atomic `O_CREATE|O_EXCL` claim tombstones (`32`-goroutine & `10`-process contention verified), and mandatory Schema v3 audit commits (`key_id`, `capability_id`, `approval_id`, `action_digest`).
 
 - **MCP Protocol & Capability Firewall (`internal/protocol`, `internal/capability`, `internal/gateway`):** Bounded newline-delimited JSON-RPC 2.0 over stdio; rejects batches, duplicate JSON keys, oversized payloads, invalid UTF-8, trailing tokens, pre-init calls, server-initiated requests, and unnegotiated methods fail-closed (`-32601`).
 - **Tool Fingerprinting & Persistent Trust (`internal/fingerprint`, `internal/tooltrust`, `internal/catalog`):** Binds tool definitions to `kernveil-tool-fingerprint-v1` (SHA-256 over canonical metadata + schema), invalidating trust immediately on drift or revocation.
@@ -43,7 +47,8 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 - **Conventional Bare-Metal / Distribution Linux:** Not yet executed on bare-metal Ubuntu/Debian outside WSL2 (`6.6.87.2-microsoft-standard-WSL2`); GitHub Actions Linux kernel enforcement gate is configured in [.github/workflows/ci.yml](.github/workflows/ci.yml).
 - **Real Upstream `pip` & `npm` Confined Execution:** Mediated confined path passed in WSL2 using a local synthetic ELF binary (`TestMediator_RealConfinedRunnerOnLinux`), while real upstream `pip` and `npm` remain `NOT RUN` due to missing Python/Node binaries in `docker-desktop` WSL2.
 - **Windows & macOS Native Confinement:** Unsupported; any `CONFINED` request (`run`, `proxy --profile`, `tools --profile`, `install apply --profile`) refuses fail-closed (`exit 2`).
-- **Provenance & Remote Transports:** Default provenance verifier fails closed (`UnsupportedProvider` unless configured with local Ed25519 keys); Sigstore/SLSA transparency verification, Streamable HTTP MCP transport, cgroups v2 quotas, interactive approval UI, and coding-agent integrations remain unimplemented or incomplete.
+- **CLI subcommands:** Added `kernveil identity <init|inspect|rotate|revoke|register-key>`, `kernveil capability <inspect|verify|revoke>`, `kernveil approval <list|inspect|approve|deny|revoke>`, `kernveil session <create|revoke>`, and `--identity-dir` / `--approval-dir` / `--approval-id` / `--require-approval` flags on `proxy`, `install apply`, `run`, and `sandbox validate` (with `HostContext.WithAuthStores` enforced in Linux confinement).
+- **Provenance & Remote Transports:** Default provenance verifier fails closed (`UnsupportedProvider` unless configured with local Ed25519 keys); Sigstore/SLSA transparency verification, Streamable HTTP MCP transport, cgroups v2 quotas, hardware HSM/TPM key sealing, and real confined `pip`/`npm` installs remain unimplemented or incomplete.
 
 ---
 
@@ -128,7 +133,7 @@ go build -o mockmcp ./testdata/mockmcp
 |---|---|---|
 | `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel boundary | Verified in `docker-desktop` WSL2 (`sandbox.test`, `runtimeexec.test`, `installer.test`, `cli.test`, `integration.test`, 1,000-launch endurance) |
 | `linux/amd64` (Bare-metal / Distro kernel) | Full portable core + `CONFINED` kernel boundary | `NOT RUN` locally; automated enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
-| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, supply-chain) | Verified (`go test -race ./...`, 29 packages, `75.6%` statement coverage); `CONFINED` fails closed (`exit 2`) |
+| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, identity/approvals, supply-chain) | Verified (`go test -race ./...`, 34 test packages, `73.1%` overall statement coverage); `CONFINED` fails closed (`exit 2`) |
 | `darwin/amd64` | Portable cross-build | `GOOS=darwin GOARCH=amd64 go build ./...` passes; native macOS runtime/sandbox unsupported (`CONFINED` exits `2`) |
 
 ---
@@ -175,6 +180,7 @@ powershell -NoProfile -File scripts/dev/verify-linux.ps1
 powershell -NoProfile -File scripts/dev/mission01-mutation-tests.ps1
 powershell -NoProfile -File scripts/dev/mission02-mutation-tests.ps1
 powershell -NoProfile -File scripts/dev/mission031-mutation-tests.ps1
+powershell -NoProfile -File scripts/dev/mission04-mutation-tests.ps1
 ```
 
 Documentation index: [docs/README.md](docs/README.md).
@@ -183,8 +189,8 @@ Documentation index: [docs/README.md](docs/README.md).
 
 ## Roadmap
 
-- **Mission 04:** Bounded filesystem recovery & rollback safety (preimage/postimage verification, conflict detection, irreversible-effect separation).
-- **Mission 05:** Cryptographic audit checkpoints, Ed25519 log signing, external checkpoint anchors, and durable state hardening.
+- **Mission 04 (`0.4.0-mission04`, Completed):** Cryptographic session identity, scoped capability authorization, human approval workflow, OS-atomic replay prevention, and revocation.
+- **Mission 05:** External cryptographic audit checkpoints, bounded filesystem recovery/rollback safety, and hardware-assisted key custody.
 - **Mission 06:** Sigstore/Cosign/SLSA provenance verification, cgroups v2 quotas, fine-grained egress mediation, and real confined `pip`/`npm` integration.
 - **Mission 07:** Streamable HTTP MCP transport (`Origin`/`Host` anti-rebinding, `Mcp-Session-Id`) and interactive human approval workflows.
 - **Mission 08:** Verified client compatibility profiles, reproducible release packaging, and production hardening audit.

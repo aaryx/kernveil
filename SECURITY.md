@@ -2,13 +2,13 @@
 
 ## Project Status
 
-**KERNVEIL (`0.3.1-mission03.1`) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit and is **not** recommended as a sole production security boundary yet.
+**KERNVEIL (`0.4.0-mission04`) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit and is **not** recommended as a sole production security boundary yet.
 
 ## Supported Versions
 
 | Version / Branch | Security Support Status |
 |---|---|
-| `main` (`0.3.1-mission03.1`) | Active development — fixes landed on `main` |
+| `main` (`0.4.0-mission04`) | Active development — fixes landed on `main` |
 | Older pre-release milestones | Unsupported |
 
 ## Reporting a Vulnerability
@@ -35,4 +35,5 @@ Users and reviewers should treat the following boundaries as explicit design lim
 - **Platform Matrix:** Real OS confinement (`CONFINED` mode via Linux namespaces, Landlock ABI >= 3, `no_new_privs`, `seccomp-bpf`, and rlimits) is implemented only for `linux/amd64`. Windows and macOS native confinement remain unsupported and fail closed on `CONFINED` requests (`exit 2`). Linux verification so far ran on WSL2 (`6.6.87.2-microsoft-standard-WSL2`); bare-metal distribution Linux verification is pending CI/runner validation.
 - **MCP Mediation vs OS Confinement:** Unconfined `GATEWAY` mode mediates MCP JSON-RPC traffic only; it does not isolate direct filesystem or network calls made by an unconfined upstream server. Use `--profile` (`CONFINED`) on supported Linux hosts when process isolation is required.
 - **Sandbox & Installer Boundaries:** Multi-call binaries (`/bin/sh`, `busybox`) share executable approval across applets; network confinement is namespace-level (no fine-grained IP/domain firewall); cgroups v2 quotas are not yet enforced; only explicit `kernveil install apply` (`npm_ci_lockfile` / `pip_install_hashes`) is mediated. Real upstream `pip` and `npm` execution under confinement has not yet been run end-to-end.
-- **Audit Integrity Limits:** Local SHA-256 hash chaining (`audit.jsonl`) provides tamper-evidence relative to genesis, not protection against an attacker with host disk write access truncating the tail or rewriting the file from genesis without an independent external checkpoint.
+- **Audit Integrity Limits:** Local SHA-256 hash chaining (`audit.jsonl`, Schema v3) provides tamper-evidence relative to genesis, not protection against an attacker with host disk write access truncating the tail or rewriting the file from genesis without an independent external checkpoint.
+- **Credential & Approval Custody:** Capability tokens (`kvc-*`) are short-lived, single-use, domain-separated bearer credentials verified against `keyring.json` (not proof-of-possession); private Ed25519 seeds live in owner-only (`0600`) local JSON files without HSM/TPM sealing.

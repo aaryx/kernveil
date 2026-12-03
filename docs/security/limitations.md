@@ -92,3 +92,12 @@ Mission 00 limitations 1–7 remain accurate and are kept. Mission 01 additions 
     registries; cache hit ratio and concurrent retrieval throughput under real network conditions
     are not measured.
 31. **Native Linux/macOS runtime is not verified.** Cross-compilation only.
+
+## Mission 04 additions (identity, capabilities, approvals & revocation)
+
+32. **Bearer capability model (not proof-of-possession).** Signed capability credentials (`kvc-*`) are short-lived, single-use, scope-bound bearer tokens; they do not bind a client hardware key or mTLS channel certificate, and possession inside the same OS trust domain suffices until expiry, revocation, or consumption.
+33. **Local software key storage (no TPM/HSM/DPAPI hardware sealing).** Ed25519 private seeds are written to owner-only (`0600`) files; Windows permission bits are non-authoritative compared to POSIX/Linux permissions and `CONFINED` Landlock boundaries.
+34. **Local revocation & monotonic clock floor limits.** `revocations.json` and `clock-floor.json` protect against non-admin replay and backward clock skew (>5s); a privileged host attacker with direct disk write access can modify store files or rewrite untracked chains.
+35. **No remote IdP/OIDC/Passkey/WebAuthn or multi-approver threshold quorum.** Human approval decisions rely on non-self local operator identities via CLI/store APIs.
+36. **`REQUIRE_APPROVAL` item #6 above is now superseded by Mission 04.** Rules with `REQUIRE_APPROVAL` create durable `PENDING` requests and fail closed until an independent operator approves an exact single-use grant; in `MONITOR` mode, approval rules still never grant enforced approval tokens.
+
