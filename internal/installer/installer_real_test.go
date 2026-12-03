@@ -485,6 +485,7 @@ func configureRealInstallerSandbox(
 	if perr != nil {
 		t.Fatalf("build strict offline profile for %s: %v", ecosystem, perr)
 	}
+	prof.WorkDir = projectDir
 	appendUnique := func(dst []string, items ...string) []string {
 		seen := make(map[string]struct{}, len(dst))
 		for _, existing := range dst {
