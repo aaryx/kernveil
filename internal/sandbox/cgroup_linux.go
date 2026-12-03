@@ -30,8 +30,8 @@ func setupSessionCgroup(sessionID string, limits Limits) (*cgroupLease, error) {
 	if err := syscall.Statfs(cgroupRoot, &st); err != nil {
 		return nil, fmt.Errorf("%w: cgroup v2 unavailable at %s: %v", ErrCapabilityUnavailable, cgroupRoot, err)
 	}
-	const cgroup2Magic = 0x63677270
-	if uint32(st.Type) != cgroup2Magic {
+	const cgroup2Magic = int64(0x63677270)
+	if st.Type != cgroup2Magic {
 		return nil, fmt.Errorf("%w: %s is not a unified cgroup v2 hierarchy", ErrCapabilityUnavailable, cgroupRoot)
 	}
 

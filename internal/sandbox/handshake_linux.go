@@ -749,6 +749,7 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 
 	startTime := time.Now()
 	baseRes := *res
+	auditCtx := context.WithoutCancel(ctx)
 	go func() {
 		stderrWG.Wait()
 		waitErr := cmd.Wait()
@@ -783,7 +784,7 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 		proc.result = finalRes
 		proc.mu.Unlock()
 
-		appendOutcome(context.Background(), journal, finalRes, audit.OutcomeSandboxExited)
+		appendOutcome(auditCtx, journal, finalRes, audit.OutcomeSandboxExited)
 		recordSession(req, finalRes, finalRes.Evidence)
 		if ownJournal {
 			_ = journal.Close()

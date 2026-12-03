@@ -472,7 +472,10 @@ func kernelRelease() string {
 		if c == 0 {
 			break
 		}
-		b = append(b, byte(c))
+		if c < 0 {
+			continue
+		}
+		b = append(b, byte(c)) // #nosec G115 -- guarded c in [1..127]
 	}
 	return string(b)
 }

@@ -169,7 +169,10 @@ func addLandlockPathRule(rulesetFD int, target string, access uint64) error {
 		return &LandlockError{Op: "open_rule_path", Path: target, Err: err}
 	}
 	defer func() { _ = syscall.Close(fd) }()
-	attr := pathBeneathAttr{allowedAccess: access, parentFD: int32(fd)}
+	if fd < 0 || fd > 0x7fffffff {
+		return &LandlockError{Op: "add_rule", Path: target, Err: syscall.EINVAL}
+	}
+	attr := pathBeneathAttr{allowedAccess: access, parentFD: int32(fd)} // #nosec G115 -- fd range validated above
 	_, _, errno := syscall.Syscall6(sysLandlockAddRule, uintptr(rulesetFD), landlockRulePathBeneath,
 		uintptr(unsafe.Pointer(&attr)), 0, 0, 0)
 	if errno != 0 {

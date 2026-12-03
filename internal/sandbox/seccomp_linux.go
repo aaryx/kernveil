@@ -136,22 +136,29 @@ func ApplySeccompDenylistV1() (denied []string, err error) {
 	denyIdx := 5 + len(nrs)
 	for _, nr := range nrs {
 		i := len(prog)
-		if denyIdx-i-1 > 255 {
-			return nil, fmt.Errorf("seccomp denylist too large for 8-bit jump offsets (n=%d)", len(nrs))
+		jump := denyIdx - i - 1
+		if jump < 0 || jump > 255 {
+			return nil, fmt.Errorf("seccomp denylist jump offset out of bounds (%d, n=%d)", jump, len(nrs))
+		}
+		if nr < 0 || nr > 0x7fffffff {
+			return nil, fmt.Errorf("seccomp syscall number out of bounds: %d", nr)
 		}
 		prog = append(prog, syscall.SockFilter{
 			Code: bpfJumpEqual,
-			Jt:   uint8(denyIdx - i - 1),
-			Jf:   0, // fall through to the next test / the trailing ALLOW
-			K:    uint32(nr),
+			Jt:   uint8(jump), // #nosec G115 -- bounds checked [0..255]
+			Jf:   0,           // fall through to the next test / the trailing ALLOW
+			K:    uint32(nr),  // #nosec G115 -- bounds checked [0..MaxInt32]
 		})
 	}
 	prog = append(prog,
 		syscall.SockFilter{Code: bpfReturn, K: seccompRetAllow},
 		syscall.SockFilter{Code: bpfReturn, K: seccompRetErrno | uint32(syscall.EPERM)},
 	)
+	if len(prog) > 0xffff {
+		return nil, fmt.Errorf("seccomp BPF filter length out of bounds (%d)", len(prog))
+	}
 
-	fprog := syscall.SockFprog{Len: uint16(len(prog)), Filter: &prog[0]}
+	fprog := syscall.SockFprog{Len: uint16(len(prog)), Filter: &prog[0]} // #nosec G115 -- bounds checked <= 0xffff
 	if _, _, errno := syscall.Syscall6(sysPrctl, prSetSeccomp, seccompModeFilter,
 		uintptr(unsafe.Pointer(&fprog)), 0, 0, 0); errno != 0 {
 		return nil, fmt.Errorf("prctl(PR_SET_SECCOMP, FILTER): %w", errno)

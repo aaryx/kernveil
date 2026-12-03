@@ -155,13 +155,13 @@ func probeCgroupV2() (available, delegated bool) {
 	if err := syscall.Statfs("/sys/fs/cgroup", &st); err != nil {
 		return false, false
 	}
-	const cgroup2Magic = 0x63677270
-	if uint32(st.Type) != cgroup2Magic {
+	const cgroup2Magic = int64(0x63677270)
+	if st.Type != cgroup2Magic {
 		return false, false
 	}
 	available = true
 	probe := filepath.Join("/sys/fs/cgroup", fmt.Sprintf("kernveil-probe-%d", os.Getpid()))
-	if err := os.Mkdir(probe, 0o755); err != nil {
+	if err := os.Mkdir(probe, 0o700); err != nil {
 		return available, false
 	}
 	_ = os.Remove(probe)
