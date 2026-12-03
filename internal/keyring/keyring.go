@@ -20,13 +20,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kernveil/kernveil/internal/safefs"
 )
 
 const (
@@ -40,20 +41,27 @@ const (
 	StatusRotated = "ROTATED"
 	StatusRevoked = "REVOKED"
 
+	// Explicit key purposes prevent capability keys from signing audit checkpoints
+	// or evidence bundles and prevent checkpoint/evidence keys from signing capabilities.
+	PurposeCapability = "capability"
+	PurposeCheckpoint = "audit_checkpoint"
+	PurposeEvidence   = "evidence"
+
 	keyIDDomainTag = "kernveil-ed25519-pub-v1\x00"
 )
 
 var (
-	ErrUnknownIssuer     = errors.New("keyring: unknown or untrusted issuer")
-	ErrUnknownKey        = errors.New("keyring: unknown key id")
-	ErrKeyRevoked        = errors.New("keyring: signing key is revoked")
-	ErrKeyNotActive      = errors.New("keyring: signing key is not active")
-	ErrPrivateKeyMissing = errors.New("keyring: private signing key is unavailable")
-	ErrInvalidSignature  = errors.New("keyring: invalid cryptographic signature")
-	ErrUnsupportedAlg    = errors.New("keyring: unsupported signature algorithm")
-	ErrManifestCorrupt   = errors.New("keyring: manifest is corrupt or invalid")
-	ErrActiveKeyExists   = errors.New("keyring: active key already exists for issuer; use rotate")
-	ErrInvalidContext    = errors.New("keyring: signature context is required and <= 255 bytes")
+	ErrUnknownIssuer      = errors.New("keyring: unknown or untrusted issuer")
+	ErrUnknownKey         = errors.New("keyring: unknown key id")
+	ErrKeyRevoked         = errors.New("keyring: signing key is revoked")
+	ErrKeyNotActive       = errors.New("keyring: signing key is not active")
+	ErrKeyPurposeMismatch = errors.New("keyring: signing key purpose mismatch")
+	ErrPrivateKeyMissing  = errors.New("keyring: private signing key is unavailable")
+	ErrInvalidSignature   = errors.New("keyring: invalid cryptographic signature")
+	ErrUnsupportedAlg     = errors.New("keyring: unsupported signature algorithm")
+	ErrManifestCorrupt    = errors.New("keyring: manifest is corrupt or invalid")
+	ErrActiveKeyExists    = errors.New("keyring: active key already exists for issuer; use rotate")
+	ErrInvalidContext     = errors.New("keyring: signature context is required and <= 255 bytes")
 )
 
 // PublicKeyRecord holds verified public metadata for one signing identity.
@@ -62,6 +70,7 @@ type PublicKeyRecord struct {
 	KeyID         string `json:"key_id"`
 	Issuer        string `json:"issuer"`
 	Algorithm     string `json:"algorithm"`
+	Purpose       string `json:"purpose,omitempty"`
 	PublicKeyB64  string `json:"public_key_b64"`
 	Status        string `json:"status"`
 	HasPrivateKey bool   `json:"has_private_key"`
@@ -83,6 +92,7 @@ type privateKeyFile struct {
 	KeyID         string `json:"key_id"`
 	Issuer        string `json:"issuer"`
 	Algorithm     string `json:"algorithm"`
+	Purpose       string `json:"purpose,omitempty"`
 	SeedB64       string `json:"seed_b64"`
 	CreatedAtUTC  string `json:"created_at_utc"`
 }
@@ -167,9 +177,38 @@ func validIssuer(issuer string) bool {
 	return trimmed != "" && trimmed == issuer && len(trimmed) <= 128 && !strings.ContainsAny(trimmed, "\r\n\t\x00")
 }
 
+// ValidPurpose reports whether purpose is a supported explicit key purpose.
+func ValidPurpose(purpose string) bool {
+	switch purpose {
+	case PurposeCapability, PurposeCheckpoint, PurposeEvidence:
+		return true
+	default:
+		return false
+	}
+}
+
+func purposeMatches(actual, expected string) bool {
+	if expected == "" {
+		return actual == "" || actual == PurposeCapability
+	}
+	return actual == expected
+}
+
 // Init creates a new Ed25519 signing identity for issuer. If an ACTIVE key already
 // exists for issuer, Init refuses silently overwriting it and returns ErrActiveKeyExists.
 func (s *Store) Init(issuer string, now time.Time) (PublicKeyRecord, error) {
+	return s.initInternal(issuer, "", now)
+}
+
+// InitWithPurpose creates a new Ed25519 signing identity for issuer restricted to an explicit purpose.
+func (s *Store) InitWithPurpose(issuer, purpose string, now time.Time) (PublicKeyRecord, error) {
+	if !ValidPurpose(purpose) {
+		return PublicKeyRecord{}, fmt.Errorf("%w: unsupported key purpose %q", ErrKeyPurposeMismatch, purpose)
+	}
+	return s.initInternal(issuer, purpose, now)
+}
+
+func (s *Store) initInternal(issuer, purpose string, now time.Time) (PublicKeyRecord, error) {
 	if !validIssuer(issuer) {
 		return PublicKeyRecord{}, errors.New("keyring: invalid issuer identity")
 	}
@@ -195,7 +234,7 @@ func (s *Store) Init(issuer string, now time.Time) (PublicKeyRecord, error) {
 		}
 	}
 
-	rec, err := s.mintKeyUnlocked(issuer, now)
+	rec, err := s.mintKeyUnlocked(issuer, purpose, now)
 	if err != nil {
 		return PublicKeyRecord{}, err
 	}
@@ -210,6 +249,18 @@ func (s *Store) Init(issuer string, now time.Time) (PublicKeyRecord, error) {
 // RegisterTrustedPublicKey adds an externally managed Ed25519 public key for issuer
 // without storing private key bytes locally.
 func (s *Store) RegisterTrustedPublicKey(issuer string, pub ed25519.PublicKey, now time.Time) (PublicKeyRecord, error) {
+	return s.registerTrustedInternal(issuer, "", pub, now)
+}
+
+// RegisterTrustedPublicKeyWithPurpose registers an externally managed public key bound to a purpose.
+func (s *Store) RegisterTrustedPublicKeyWithPurpose(issuer, purpose string, pub ed25519.PublicKey, now time.Time) (PublicKeyRecord, error) {
+	if !ValidPurpose(purpose) {
+		return PublicKeyRecord{}, fmt.Errorf("%w: unsupported key purpose %q", ErrKeyPurposeMismatch, purpose)
+	}
+	return s.registerTrustedInternal(issuer, purpose, pub, now)
+}
+
+func (s *Store) registerTrustedInternal(issuer, purpose string, pub ed25519.PublicKey, now time.Time) (PublicKeyRecord, error) {
 	if !validIssuer(issuer) {
 		return PublicKeyRecord{}, errors.New("keyring: invalid issuer identity")
 	}
@@ -238,6 +289,9 @@ func (s *Store) RegisterTrustedPublicKey(issuer string, pub ed25519.PublicKey, n
 			if k.Issuer != issuer {
 				return PublicKeyRecord{}, fmt.Errorf("keyring: key %s already bound to different issuer", keyID)
 			}
+			if k.Purpose != purpose {
+				return PublicKeyRecord{}, fmt.Errorf("%w: key %s already bound to purpose %q", ErrKeyPurposeMismatch, keyID, k.Purpose)
+			}
 			return k, nil
 		}
 	}
@@ -245,6 +299,7 @@ func (s *Store) RegisterTrustedPublicKey(issuer string, pub ed25519.PublicKey, n
 		KeyID:         keyID,
 		Issuer:        issuer,
 		Algorithm:     AlgorithmEd25519,
+		Purpose:       purpose,
 		PublicKeyB64:  base64.StdEncoding.EncodeToString(pub),
 		Status:        StatusActive,
 		HasPrivateKey: false,
@@ -283,11 +338,15 @@ func (s *Store) Rotate(issuer, reason string, revokePrevious bool, now time.Time
 	ts := now.UTC().Format(time.RFC3339Nano)
 	var prev []PublicKeyRecord
 	foundIssuer := false
+	inheritedPurpose := ""
 	for i := range m.Keys {
 		if m.Keys[i].Issuer != issuer {
 			continue
 		}
 		foundIssuer = true
+		if inheritedPurpose == "" && m.Keys[i].Purpose != "" {
+			inheritedPurpose = m.Keys[i].Purpose
+		}
 		if m.Keys[i].Status == StatusActive {
 			if revokePrevious {
 				m.Keys[i].Status = StatusRevoked
@@ -304,7 +363,7 @@ func (s *Store) Rotate(issuer, reason string, revokePrevious bool, now time.Time
 		return PublicKeyRecord{}, nil, fmt.Errorf("%w: %s", ErrUnknownIssuer, issuer)
 	}
 
-	rec, err := s.mintKeyUnlocked(issuer, now)
+	rec, err := s.mintKeyUnlocked(issuer, inheritedPurpose, now)
 	if err != nil {
 		return PublicKeyRecord{}, nil, err
 	}
@@ -410,8 +469,22 @@ func (s *Store) ActiveKeyForIssuer(issuer string) (PublicKeyRecord, error) {
 }
 
 // Sign creates an RFC 8032 Ed25519ctx signature over payload using an ACTIVE signing key
-// belonging to issuer. Non-active (ROTATED or REVOKED) keys cannot sign new artifacts.
+// belonging to issuer. Non-active (ROTATED or REVOKED) keys and dedicated non-capability
+// keys (e.g. checkpoint/evidence keys) cannot sign general/capability artifacts.
 func (s *Store) Sign(issuer, keyID, contextStr string, payload []byte) ([]byte, PublicKeyRecord, error) {
+	return s.signInternal(issuer, keyID, "", contextStr, payload)
+}
+
+// SignWithPurpose creates an RFC 8032 Ed25519ctx signature over payload using an ACTIVE
+// signing key bound to expectedPurpose (such as PurposeCheckpoint or PurposeEvidence).
+func (s *Store) SignWithPurpose(issuer, keyID, expectedPurpose, contextStr string, payload []byte) ([]byte, PublicKeyRecord, error) {
+	if !ValidPurpose(expectedPurpose) {
+		return nil, PublicKeyRecord{}, fmt.Errorf("%w: unsupported key purpose %q", ErrKeyPurposeMismatch, expectedPurpose)
+	}
+	return s.signInternal(issuer, keyID, expectedPurpose, contextStr, payload)
+}
+
+func (s *Store) signInternal(issuer, keyID, expectedPurpose, contextStr string, payload []byte) ([]byte, PublicKeyRecord, error) {
 	if contextStr == "" || len(contextStr) > 255 {
 		return nil, PublicKeyRecord{}, ErrInvalidContext
 	}
@@ -438,6 +511,12 @@ func (s *Store) Sign(issuer, keyID, contextStr string, payload []byte) ([]byte, 
 			continue
 		}
 		if k.Status == StatusActive {
+			if !purposeMatches(k.Purpose, expectedPurpose) {
+				if keyID != "" {
+					return nil, PublicKeyRecord{}, fmt.Errorf("%w: key %s purpose %q does not match expected %q", ErrKeyPurposeMismatch, k.KeyID, k.Purpose, expectedPurpose)
+				}
+				continue
+			}
 			rec = k
 			break
 		}
@@ -449,13 +528,16 @@ func (s *Store) Sign(issuer, keyID, contextStr string, payload []byte) ([]byte, 
 		}
 	}
 	if rec == nil {
-		return nil, PublicKeyRecord{}, fmt.Errorf("%w: no active key for issuer %q", ErrKeyNotActive, issuer)
+		if keyID != "" {
+			return nil, PublicKeyRecord{}, fmt.Errorf("%w: no matching key %s for issuer %q", ErrUnknownKey, keyID, issuer)
+		}
+		return nil, PublicKeyRecord{}, fmt.Errorf("%w: no active key for issuer %q (purpose=%q)", ErrKeyNotActive, issuer, expectedPurpose)
 	}
 	privPath, err := s.privateKeyPath(rec.KeyID)
 	if err != nil {
 		return nil, PublicKeyRecord{}, err
 	}
-	privData, err := readBoundedFile(privPath, MaxPrivateKeyBytes)
+	privData, err := safefs.ReadBoundedFile(privPath, MaxPrivateKeyBytes)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, PublicKeyRecord{}, fmt.Errorf("%w: %s", ErrPrivateKeyMissing, rec.KeyID)
@@ -463,10 +545,10 @@ func (s *Store) Sign(issuer, keyID, contextStr string, payload []byte) ([]byte, 
 		return nil, PublicKeyRecord{}, fmt.Errorf("keyring: read private key: %w", err)
 	}
 	var kf privateKeyFile
-	if err := decodeStrictJSON(privData, &kf); err != nil {
+	if err := safefs.DecodeStrictJSON(privData, MaxPrivateKeyBytes, &kf); err != nil {
 		return nil, PublicKeyRecord{}, fmt.Errorf("%w: private key corrupt: %v", ErrManifestCorrupt, err)
 	}
-	if kf.SchemaVersion != SchemaVersion || kf.KeyID != rec.KeyID || kf.Issuer != rec.Issuer || kf.Algorithm != AlgorithmEd25519 {
+	if kf.SchemaVersion != SchemaVersion || kf.KeyID != rec.KeyID || kf.Issuer != rec.Issuer || kf.Algorithm != AlgorithmEd25519 || kf.Purpose != rec.Purpose {
 		return nil, PublicKeyRecord{}, fmt.Errorf("%w: private key metadata mismatch", ErrManifestCorrupt)
 	}
 	seed, err := base64.StdEncoding.DecodeString(kf.SeedB64)
@@ -491,7 +573,20 @@ func (s *Store) Sign(issuer, keyID, contextStr string, payload []byte) ([]byte, 
 // Verify checks an RFC 8032 Ed25519ctx signature against the local trusted keyring.
 // Untrusted tokens cannot inject their own public key; key lookup is strictly by (issuer, keyID).
 // REVOKED keys always fail closed. ROTATED keys fail when allowRotated is false.
+// Dedicated non-capability keys (checkpoint/evidence) are rejected unless VerifyWithPurpose is used.
 func (s *Store) Verify(issuer, keyID, algorithm, contextStr string, payload, sig []byte, allowRotated bool) (PublicKeyRecord, error) {
+	return s.verifyInternal(issuer, keyID, "", algorithm, contextStr, payload, sig, allowRotated)
+}
+
+// VerifyWithPurpose checks an RFC 8032 Ed25519ctx signature against a key explicitly bound to expectedPurpose.
+func (s *Store) VerifyWithPurpose(issuer, keyID, expectedPurpose, algorithm, contextStr string, payload, sig []byte, allowRotated bool) (PublicKeyRecord, error) {
+	if !ValidPurpose(expectedPurpose) {
+		return PublicKeyRecord{}, fmt.Errorf("%w: unsupported key purpose %q", ErrKeyPurposeMismatch, expectedPurpose)
+	}
+	return s.verifyInternal(issuer, keyID, expectedPurpose, algorithm, contextStr, payload, sig, allowRotated)
+}
+
+func (s *Store) verifyInternal(issuer, keyID, expectedPurpose, algorithm, contextStr string, payload, sig []byte, allowRotated bool) (PublicKeyRecord, error) {
 	if algorithm != AlgorithmEd25519 {
 		return PublicKeyRecord{}, fmt.Errorf("%w: %q", ErrUnsupportedAlg, algorithm)
 	}
@@ -521,6 +616,9 @@ func (s *Store) Verify(issuer, keyID, algorithm, contextStr string, payload, sig
 		if k.Issuer != issuer {
 			return PublicKeyRecord{}, fmt.Errorf("%w: issuer mismatch for key %s", ErrUnknownIssuer, keyID)
 		}
+		if !purposeMatches(k.Purpose, expectedPurpose) {
+			return PublicKeyRecord{}, fmt.Errorf("%w: key %s purpose %q does not match expected %q", ErrKeyPurposeMismatch, keyID, k.Purpose, expectedPurpose)
+		}
 		if k.Algorithm != AlgorithmEd25519 {
 			return PublicKeyRecord{}, fmt.Errorf("%w: manifest key algorithm %q", ErrUnsupportedAlg, k.Algorithm)
 		}
@@ -548,7 +646,7 @@ func (s *Store) Verify(issuer, keyID, algorithm, contextStr string, payload, sig
 	return PublicKeyRecord{}, fmt.Errorf("%w: %s", ErrUnknownKey, keyID)
 }
 
-func (s *Store) mintKeyUnlocked(issuer string, now time.Time) (PublicKeyRecord, error) {
+func (s *Store) mintKeyUnlocked(issuer, purpose string, now time.Time) (PublicKeyRecord, error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return PublicKeyRecord{}, fmt.Errorf("keyring: generate Ed25519 key: %w", err)
@@ -567,6 +665,7 @@ func (s *Store) mintKeyUnlocked(issuer string, now time.Time) (PublicKeyRecord, 
 		KeyID:         keyID,
 		Issuer:        issuer,
 		Algorithm:     AlgorithmEd25519,
+		Purpose:       purpose,
 		SeedB64:       base64.StdEncoding.EncodeToString(priv.Seed()),
 		CreatedAtUTC:  ts,
 	}
@@ -575,13 +674,14 @@ func (s *Store) mintKeyUnlocked(issuer string, now time.Time) (PublicKeyRecord, 
 		return PublicKeyRecord{}, fmt.Errorf("keyring: encode private key: %w", err)
 	}
 	rawKey = append(rawKey, '\n')
-	if err := writeExclusiveFile(privPath, rawKey, 0o600); err != nil {
+	if err := safefs.WriteExclusiveFile(privPath, rawKey, 0o600, true); err != nil {
 		return PublicKeyRecord{}, fmt.Errorf("keyring: persist private key: %w", err)
 	}
 	return PublicKeyRecord{
 		KeyID:         keyID,
 		Issuer:        issuer,
 		Algorithm:     AlgorithmEd25519,
+		Purpose:       purpose,
 		PublicKeyB64:  base64.StdEncoding.EncodeToString(pub),
 		Status:        StatusActive,
 		HasPrivateKey: true,
@@ -600,22 +700,16 @@ func (s *Store) ensureDirs() error {
 }
 
 func (s *Store) acquireLock() (func(), error) {
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		f, err := os.OpenFile(s.lockPath(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_, _ = fmt.Fprintf(f, "pid=%d\n", os.Getpid())
-			_ = f.Close()
-			return func() { _ = os.Remove(s.lockPath()) }, nil
-		}
-		if !errors.Is(err, os.ErrExist) {
-			return nil, fmt.Errorf("keyring: lock error: %w", err)
-		}
-		if time.Now().After(deadline) {
-			return nil, errors.New("keyring: timed out waiting for store lock")
-		}
-		time.Sleep(5 * time.Millisecond)
+	s.mu.Lock()
+	fl, err := safefs.LockFile(s.lockPath(), 5*time.Second)
+	if err != nil {
+		s.mu.Unlock()
+		return nil, fmt.Errorf("keyring: %w", err)
 	}
+	return func() {
+		_ = fl.Close()
+		s.mu.Unlock()
+	}, nil
 }
 
 func (s *Store) loadOrEmptyManifestUnlocked() (Manifest, error) {
@@ -626,12 +720,12 @@ func (s *Store) loadOrEmptyManifestUnlocked() (Manifest, error) {
 }
 
 func (s *Store) loadManifestUnlocked() (Manifest, error) {
-	data, err := readBoundedFile(s.manifestPath(), MaxManifestBytes)
+	data, err := safefs.ReadBoundedFile(s.manifestPath(), MaxManifestBytes)
 	if err != nil {
 		return Manifest{}, fmt.Errorf("%w: %v", ErrManifestCorrupt, err)
 	}
 	var m Manifest
-	if err := decodeStrictJSON(data, &m); err != nil {
+	if err := safefs.DecodeStrictJSON(data, MaxManifestBytes, &m); err != nil {
 		return Manifest{}, fmt.Errorf("%w: %v", ErrManifestCorrupt, err)
 	}
 	if m.SchemaVersion != SchemaVersion {
@@ -641,6 +735,9 @@ func (s *Store) loadManifestUnlocked() (Manifest, error) {
 	for _, k := range m.Keys {
 		if !validKeyID(k.KeyID) || !validIssuer(k.Issuer) {
 			return Manifest{}, fmt.Errorf("%w: invalid entry %q/%q", ErrManifestCorrupt, k.Issuer, k.KeyID)
+		}
+		if k.Purpose != "" && !ValidPurpose(k.Purpose) {
+			return Manifest{}, fmt.Errorf("%w: invalid purpose %q on key %s", ErrManifestCorrupt, k.Purpose, k.KeyID)
 		}
 		if _, dup := seen[k.KeyID]; dup {
 			return Manifest{}, fmt.Errorf("%w: duplicate key_id %s", ErrManifestCorrupt, k.KeyID)
@@ -657,164 +754,7 @@ func (s *Store) saveManifestUnlocked(m Manifest) error {
 		return fmt.Errorf("keyring: encode manifest: %w", err)
 	}
 	data = append(data, '\n')
-	return writeAtomicReplace(s.manifestPath(), data, 0o600)
-}
-
-func readBoundedFile(path string, maxBytes int64) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(data)) > maxBytes {
-		return nil, fmt.Errorf("file exceeds max %d bytes", maxBytes)
-	}
-	return data, nil
-}
-
-func decodeStrictJSON(raw []byte, dst any) error {
-	if err := rejectDuplicateJSONKeys(raw); err != nil {
-		return err
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(dst); err != nil {
-		return err
-	}
-	var trailing any
-	if err := dec.Decode(&trailing); err != io.EOF {
-		return errors.New("trailing data after JSON document")
-	}
-	return nil
-}
-
-func rejectDuplicateJSONKeys(raw []byte) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	return checkJSONObjectKeys(dec)
-}
-
-func checkJSONObjectKeys(dec *json.Decoder) error {
-	tok, err := dec.Token()
-	if err != nil {
-		return err
-	}
-	d, ok := tok.(json.Delim)
-	if !ok {
-		return nil
-	}
-	switch d {
-	case '{':
-		seen := make(map[string]struct{})
-		for dec.More() {
-			kTok, kErr := dec.Token()
-			if kErr != nil {
-				return kErr
-			}
-			key, ok := kTok.(string)
-			if !ok {
-				return errors.New("expected string JSON key")
-			}
-			if _, exists := seen[key]; exists {
-				return fmt.Errorf("duplicate JSON key %q", key)
-			}
-			seen[key] = struct{}{}
-			if err := checkJSONObjectKeys(dec); err != nil {
-				return err
-			}
-		}
-		if endTok, endErr := dec.Token(); endErr != nil || endTok != json.Delim('}') {
-			return errors.New("unclosed JSON object")
-		}
-	case '[':
-		for dec.More() {
-			if err := checkJSONObjectKeys(dec); err != nil {
-				return err
-			}
-		}
-		if endTok, endErr := dec.Token(); endErr != nil || endTok != json.Delim(']') {
-			return errors.New("unclosed JSON array")
-		}
-	}
-	return nil
-}
-
-func writeExclusiveFile(path string, data []byte, perm os.FileMode) (err error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			_ = os.Remove(path)
-		}
-	}()
-	if err = f.Chmod(perm); err != nil {
-		_ = f.Close()
-		return err
-	}
-	n, werr := f.Write(data)
-	if werr != nil {
-		_ = f.Close()
-		return werr
-	}
-	if n != len(data) {
-		_ = f.Close()
-		return io.ErrShortWrite
-	}
-	if err = f.Sync(); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
-}
-
-func writeAtomicReplace(target string, data []byte, perm os.FileMode) error {
-	dir := filepath.Dir(target)
-	tmp, err := os.CreateTemp(dir, ".keyring-tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	cleanup := true
-	defer func() {
-		if cleanup {
-			_ = os.Remove(tmpName)
-		}
-	}()
-	if err := tmp.Chmod(perm); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	n, err := tmp.Write(data)
-	if err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if n != len(data) {
-		_ = tmp.Close()
-		return io.ErrShortWrite
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmpName, target); err != nil {
-		return err
-	}
-	cleanup = false
-	if d, derr := os.Open(dir); derr == nil {
-		_ = d.Sync()
-		_ = d.Close()
-	}
-	return nil
+	return safefs.WriteAtomicReplace(s.manifestPath(), data, 0o600, ".keyring-tmp-*")
 }
 
 func sanitizeReason(r, fallback string) string {

@@ -217,8 +217,8 @@ func TestAuditSchemaV3BindingsRedactionAndHistoricalCompatibility(t *testing.T) 
 	if err := j.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if rec.SchemaVersion != 3 {
-		t.Fatalf("expected SchemaVersion 3, got %d", rec.SchemaVersion)
+	if rec.SchemaVersion != audit.RecordSchemaVersion {
+		t.Fatalf("expected SchemaVersion %d, got %d", audit.RecordSchemaVersion, rec.SchemaVersion)
 	}
 	if rec.RedactedSummary["signature_b64"] != "[REDACTED]" ||
 		rec.RedactedSummary["seed_b64"] != "[REDACTED]" ||

@@ -23,12 +23,14 @@ import (
 	"time"
 
 	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/kernveil/kernveil/internal/safefs"
 )
 
 const (
-	// RecordSchemaVersion is the schema written for new records. Historical v1 and v2
+	// RecordSchemaVersion is the schema written for new records. Historical v1..v3
 	// records remain verifiable: hashing is version-aware.
-	RecordSchemaVersion = 3
+	RecordSchemaVersion = 4
+	SchemaVersionV3     = 3
 	SchemaVersionV2     = 2
 	LegacySchemaVersion = 1
 	DomainSeparator     = "kernveil-audit-v1\x00"
@@ -79,7 +81,23 @@ const (
 	OutcomeApprovalRevoked   = "APPROVAL_REVOKED"
 	OutcomeCapabilityClaimed = "CAPABILITY_CLAIMED"
 	OutcomeOutcomeUnknown    = "OUTCOME_UNKNOWN"
+
+	// Mission 05 tamper-evident checkpoints, snapshots, recovery, and journal rotation outcomes.
+	OutcomeCheckpointCreated = "CHECKPOINT_CREATED"
+	OutcomeJournalRotated    = "JOURNAL_ROTATED"
+	OutcomeSnapshotCaptured  = "SNAPSHOT_CAPTURED"
+	OutcomeSnapshotRejected  = "SNAPSHOT_REJECTED"
+	OutcomeDiffObserved      = "DIFF_OBSERVED"
+	OutcomeRecoveryPlanned   = "RECOVERY_PLANNED"
+	OutcomeRecoveryApproved  = "RECOVERY_APPROVED"
+	OutcomeRecoveryApplied   = "RECOVERY_APPLIED"
+	OutcomeRecoveryPartial   = "RECOVERY_PARTIAL"
+	OutcomeRecoveryVerified  = "RECOVERY_VERIFIED"
+	OutcomeRecoveryConflict  = "RECOVERY_CONFLICT"
 )
+
+// ErrJournalLocked indicates another KERNVEIL writer currently holds the exclusive audit lock.
+var ErrJournalLocked = errors.New("audit: journal writer lock already held")
 
 // EventInput represents an unchained audit event submitted for durable recording.
 type EventInput struct {
@@ -99,11 +117,16 @@ type EventInput struct {
 	CatalogGeneration uint64
 	TrustState        string
 
-	// Mission 04 cryptographic authorization bindings (Schema v3).
+	// Mission 04 cryptographic authorization bindings (Schema v3+).
 	KeyID        string
 	CapabilityID string
 	ApprovalID   string
 	ActionDigest string
+
+	// Mission 05 forensic ledger, snapshot, and recovery bindings (Schema v4).
+	LedgerID       string
+	SnapshotID     string
+	RecoveryPlanID string
 }
 
 // Record is the persisted, hash-chained audit record.
@@ -111,6 +134,7 @@ type Record struct {
 	SchemaVersion     int               `json:"schema_version"`
 	Sequence          uint64            `json:"sequence"`
 	EventID           string            `json:"event_id"`
+	LedgerID          string            `json:"ledger_id,omitempty"`
 	SessionID         string            `json:"session_id"`
 	RequestID         string            `json:"request_id,omitempty"`
 	TimestampUTC      string            `json:"timestamp_utc"`
@@ -130,6 +154,8 @@ type Record struct {
 	CapabilityID      string            `json:"capability_id,omitempty"`
 	ApprovalID        string            `json:"approval_id,omitempty"`
 	ActionDigest      string            `json:"action_digest,omitempty"`
+	SnapshotID        string            `json:"snapshot_id,omitempty"`
+	RecoveryPlanID    string            `json:"recovery_plan_id,omitempty"`
 	PrevHash          string            `json:"prev_hash"`
 	RecordHash        string            `json:"record_hash"`
 }
@@ -144,11 +170,13 @@ type VerifyResult struct {
 	TrustLimitNote string `json:"trust_limit_note"`
 }
 
-// Journal provides serialized, fsync-backed append-only audit storage.
+// Journal provides serialized, exclusive-locked, fsync-backed append-only audit storage.
 type Journal struct {
 	mu         sync.Mutex
 	path       string
 	file       *os.File
+	writerLock *safefs.FileLock
+	ledgerID   string
 	seq        uint64
 	headHash   string
 	redactKeys map[string]struct{}
@@ -156,7 +184,8 @@ type Journal struct {
 	closed     bool
 }
 
-// OpenJournal opens or creates a durable audit journal, validating any existing chain fail-closed.
+// OpenJournal opens or creates a durable audit journal under an exclusive OS writer lock,
+// validating any existing chain fail-closed before appending.
 func OpenJournal(path string, redactKeys []string) (*Journal, error) {
 	if strings.TrimSpace(path) == "" {
 		return nil, errors.New("audit journal path is required")
@@ -166,8 +195,23 @@ func OpenJournal(path string, redactKeys []string) (*Journal, error) {
 		return nil, fmt.Errorf("create audit directory: %w", err)
 	}
 
+	writerLock, err := safefs.TryLockFile(path + ".lock")
+	if err != nil {
+		if errors.Is(err, safefs.ErrLocked) {
+			return nil, fmt.Errorf("%w: %s", ErrJournalLocked, path)
+		}
+		return nil, fmt.Errorf("acquire audit writer lock: %w", err)
+	}
+	releaseOnErr := true
+	defer func() {
+		if releaseOnErr && writerLock != nil {
+			_ = writerLock.Close()
+		}
+	}()
+
 	var seq uint64
 	headHash := GenesisPrevHash
+	var ledgerID string
 	if _, err := os.Stat(path); err == nil {
 		vr, err := VerifyFile(path)
 		if err != nil {
@@ -180,8 +224,21 @@ func OpenJournal(path string, redactKeys []string) (*Journal, error) {
 		if vr.RecordCount > 0 {
 			headHash = vr.HeadHash
 		}
+		if existingRecs, lerr := ListFile(path, 0); lerr == nil {
+			for i := len(existingRecs) - 1; i >= 0; i-- {
+				if existingRecs[i].LedgerID != "" {
+					ledgerID = existingRecs[i].LedgerID
+					break
+				}
+			}
+		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("stat audit journal: %w", err)
+	}
+
+	ledgerID, err = loadOrInitLedgerID(path, ledgerID)
+	if err != nil {
+		return nil, err
 	}
 
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
@@ -197,14 +254,45 @@ func OpenJournal(path string, redactKeys []string) (*Journal, error) {
 		}
 	}
 
+	releaseOnErr = false
 	return &Journal{
 		path:       path,
 		file:       f,
+		writerLock: writerLock,
+		ledgerID:   ledgerID,
 		seq:        seq,
 		headHash:   headHash,
 		redactKeys: rk,
 		now:        func() time.Time { return time.Now().UTC() },
 	}, nil
+}
+
+// LedgerID returns the stable cryptographic ledger identity bound to this audit journal.
+func (j *Journal) LedgerID() string {
+	if j == nil {
+		return ""
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.ledgerID
+}
+
+// Head returns the current sequence and head hash persisted in this journal.
+func (j *Journal) Head() (uint64, string) {
+	if j == nil {
+		return 0, GenesisPrevHash
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.seq, j.headHash
+}
+
+// Path returns the journal file path.
+func (j *Journal) Path() string {
+	if j == nil {
+		return ""
+	}
+	return j.path
 }
 
 // Append writes a redacted, hash-chained record and calls fsync before returning success.
@@ -228,11 +316,16 @@ func (j *Journal) Append(ctx context.Context, ev EventInput) (Record, error) {
 	if err != nil {
 		return Record{}, fmt.Errorf("generate event id: %w", err)
 	}
+	ledgerID := strings.TrimSpace(ev.LedgerID)
+	if ledgerID == "" {
+		ledgerID = j.ledgerID
+	}
 
 	rec := Record{
 		SchemaVersion:     RecordSchemaVersion,
 		Sequence:          nextSeq,
 		EventID:           eventID,
+		LedgerID:          sanitizeText(ledgerID, 64),
 		SessionID:         sanitizeText(ev.SessionID, 128),
 		RequestID:         sanitizeText(ev.RequestID, 128),
 		TimestampUTC:      j.now().UTC().Format(time.RFC3339Nano),
@@ -252,6 +345,8 @@ func (j *Journal) Append(ctx context.Context, ev EventInput) (Record, error) {
 		CapabilityID:      sanitizeText(ev.CapabilityID, 64),
 		ApprovalID:        sanitizeText(ev.ApprovalID, 64),
 		ActionDigest:      sanitizeText(ev.ActionDigest, 64),
+		SnapshotID:        sanitizeText(ev.SnapshotID, 64),
+		RecoveryPlanID:    sanitizeText(ev.RecoveryPlanID, 64),
 		PrevHash:          j.headHash,
 	}
 
@@ -283,7 +378,7 @@ func (j *Journal) Append(ctx context.Context, ev EventInput) (Record, error) {
 	return rec, nil
 }
 
-// Close flushes and closes the underlying audit file.
+// Close flushes, closes the underlying audit file, and releases the writer lock.
 func (j *Journal) Close() error {
 	if j == nil {
 		return nil
@@ -294,13 +389,17 @@ func (j *Journal) Close() error {
 		return nil
 	}
 	j.closed = true
-	if j.file == nil {
-		return nil
+	var syncErr, closeErr, lockErr error
+	if j.file != nil {
+		syncErr = j.file.Sync()
+		closeErr = j.file.Close()
+		j.file = nil
 	}
-	syncErr := j.file.Sync()
-	closeErr := j.file.Close()
-	j.file = nil
-	return errors.Join(syncErr, closeErr)
+	if j.writerLock != nil {
+		lockErr = j.writerLock.Close()
+		j.writerLock = nil
+	}
+	return errors.Join(syncErr, closeErr, lockErr)
 }
 
 // VerifyFile checks canonical hash chain integrity from genesis through EOF.
@@ -413,6 +512,11 @@ func computeRecordHash(rec Record) (string, error) {
 		payload["approval_id"] = rec.ApprovalID
 		payload["action_digest"] = rec.ActionDigest
 	}
+	if rec.SchemaVersion >= 4 {
+		payload["ledger_id"] = rec.LedgerID
+		payload["snapshot_id"] = rec.SnapshotID
+		payload["recovery_plan_id"] = rec.RecoveryPlanID
+	}
 	canon, err := identity.MarshalCanonical(payload)
 	if err != nil {
 		return "", err
@@ -442,9 +546,9 @@ func DecodeRecord(line []byte) (Record, error) {
 	return rec, nil
 }
 
-// ValidSchemaVersion reports whether v is a supported persisted audit schema version (1..3).
+// ValidSchemaVersion reports whether v is a supported persisted audit schema version (1..4).
 func ValidSchemaVersion(v int) bool {
-	return v == LegacySchemaVersion || v == SchemaVersionV2 || v == RecordSchemaVersion
+	return v == LegacySchemaVersion || v == SchemaVersionV2 || v == SchemaVersionV3 || v == RecordSchemaVersion
 }
 
 // ValidateRecord checks the structural and hash invariants of one decoded record
@@ -583,4 +687,43 @@ func newEventID() (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(buf[:]), nil
+}
+
+func ledgerIDPath(journalPath string) string {
+	return journalPath + ".ledger-id"
+}
+
+func loadOrInitLedgerID(journalPath, existingFromLog string) (string, error) {
+	p := ledgerIDPath(journalPath)
+	if raw, err := safefs.ReadBoundedFile(p, 256); err == nil {
+		id := strings.TrimSpace(string(raw))
+		if id != "" {
+			if existingFromLog != "" && existingFromLog != id {
+				return "", fmt.Errorf("audit: ledger_id mismatch between file %q and journal records %q", id, existingFromLog)
+			}
+			return id, nil
+		}
+		return "", fmt.Errorf("audit: corrupt empty ledger id file %s", p)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("audit: read ledger id: %w", err)
+	}
+
+	id := strings.TrimSpace(existingFromLog)
+	if id == "" {
+		rawID, err := newEventID()
+		if err != nil {
+			return "", fmt.Errorf("audit: generate ledger id: %w", err)
+		}
+		id = "kvl-" + rawID[:24]
+	}
+	if err := safefs.WriteExclusiveFile(p, []byte(id+"\n"), 0o600, true); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			raw, rerr := safefs.ReadBoundedFile(p, 256)
+			if rerr == nil && strings.TrimSpace(string(raw)) != "" {
+				return strings.TrimSpace(string(raw)), nil
+			}
+		}
+		return "", fmt.Errorf("audit: persist ledger id: %w", err)
+	}
+	return id, nil
 }

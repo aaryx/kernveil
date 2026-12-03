@@ -20,6 +20,7 @@ import (
 
 	"github.com/kernveil/kernveil/internal/capabilitytoken"
 	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/kernveil/kernveil/internal/safefs"
 )
 
 const (
@@ -177,20 +178,30 @@ func Open(dir string, maxPending int) (*Store, error) {
 		maxPending = DefaultMaxPending
 	}
 	st := &Store{dir: abs, maxPending: maxPending}
-	// Fail closed immediately if existing revocations or clock floor files are corrupted.
-	if _, err := os.Stat(st.revocationsPath()); err == nil {
-		if _, rerr := st.loadRevocationsUnlocked(); rerr != nil {
-			return nil, rerr
+	// Fail closed immediately if existing revocations or clock floor files are corrupted,
+	// serialized under the cross-process lock when the store directory already exists.
+	if _, serr := os.Stat(st.dir); serr == nil {
+		unlock, lerr := st.acquireLock()
+		if lerr != nil {
+			return nil, lerr
 		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("%w: stat revocations: %v", ErrCorruptState, err)
-	}
-	if _, err := os.Stat(st.clockFloorPath()); err == nil {
-		if _, cerr := st.readClockFloorUnlocked(); cerr != nil {
-			return nil, cerr
+		defer unlock()
+		if _, err := os.Stat(st.revocationsPath()); err == nil {
+			if _, rerr := st.loadRevocationsUnlocked(); rerr != nil {
+				return nil, rerr
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: stat revocations: %v", ErrCorruptState, err)
 		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("%w: stat clock floor: %v", ErrCorruptState, err)
+		if _, err := os.Stat(st.clockFloorPath()); err == nil {
+			if _, cerr := st.readClockFloorUnlocked(); cerr != nil {
+				return nil, cerr
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: stat clock floor: %v", ErrCorruptState, err)
+		}
+	} else if !errors.Is(serr, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: stat store dir: %v", ErrCorruptState, serr)
 	}
 	return st, nil
 }
@@ -339,8 +350,8 @@ func (s *Store) CreateRequest(in CreateInput, now time.Time) (ApprovalRequest, e
 		ServerID:             in.Action.ServerID,
 		ToolName:             in.Action.ToolName,
 		ToolFingerprint:      in.Action.ToolFingerprint,
-		PlanID:               in.Action.PlanID,
-		PlanDigest:           in.Action.PlanDigest,
+		PlanID:               nonEmpty(in.Action.PlanID, in.Action.RecoveryPlanID),
+		PlanDigest:           nonEmpty(in.Action.PlanDigest, in.Action.RecoveryPlanDigest),
 		SandboxProfileDigest: in.Action.SandboxProfileDigest,
 		PolicyDigest:         in.Action.PolicyDigest,
 		PolicyVersion:        in.PolicyVersion,
@@ -601,8 +612,10 @@ type ClaimExpectation struct {
 	Expect capabilitytoken.VerifyExpectation
 }
 
-// ClaimSingleUse performs fail-closed verification (clock, revocations, state, Ed25519ctx signature,
-// canonical ActionDigest) followed by OS-atomic O_CREATE|O_EXCL claim tombstone creation.
+// ClaimSingleUse atomically enforces single-use approval and capability consumption.
+// Under a single store lock it validates clock floor, revocations, request state,
+// and cryptographic token validity (including canonical ActionDigest), creates the
+// OS-atomic O_CREATE|O_EXCL claim tombstone + POSIX parent-dir sync, and commits CLAIMED.
 // Across goroutines and separate OS processes, at most ONE contender succeeds per single-use grant.
 func (s *Store) ClaimSingleUse(requestID string, capTok *capabilitytoken.Token, req ClaimExpectation, kr *keyring.Store, now time.Time) (ClaimReceipt, ApprovalRequest, error) {
 	if kr == nil {
@@ -613,76 +626,74 @@ func (s *Store) ClaimSingleUse(requestID string, capTok *capabilitytoken.Token, 
 	}
 	nowUTC := now.UTC()
 
+	unlock, err := s.acquireLock()
+	if err != nil {
+		return ClaimReceipt{}, ApprovalRequest{}, err
+	}
+	defer unlock()
+
 	// Step 1: Under store lock check monotonic clock, revocations, request state, and verify capability.
 	var rec ApprovalRequest
 	var tok capabilitytoken.Token
-	funcErr := func() error {
-		unlock, err := s.acquireLock()
+	if err := s.advanceClockFloorUnlocked(nowUTC); err != nil {
+		return ClaimReceipt{}, rec, err
+	}
+	ledger, err := s.loadRevocationsUnlocked()
+	if err != nil {
+		return ClaimReceipt{}, rec, err
+	}
+	if requestID != "" {
+		r, err := s.getUnlocked(requestID, nowUTC)
 		if err != nil {
-			return err
+			return ClaimReceipt{}, rec, err
 		}
-		defer unlock()
-
-		if err := s.advanceClockFloorUnlocked(nowUTC); err != nil {
-			return err
+		rec = r
+		if isRevokedInLedger(ledger, rec.RequestID, rec.CapabilityID, rec.SessionID, "", rec.ToolFingerprint) {
+			return ClaimReceipt{}, rec, ErrRevoked
 		}
-		ledger, err := s.loadRevocationsUnlocked()
-		if err != nil {
-			return err
+		switch rec.Status {
+		case StatusApproved:
+		case StatusPending:
+			return ClaimReceipt{}, rec, ErrPending
+		case StatusDenied:
+			return ClaimReceipt{}, rec, ErrDenied
+		case StatusExpired:
+			return ClaimReceipt{}, rec, ErrExpired
+		case StatusRevoked:
+			return ClaimReceipt{}, rec, ErrRevoked
+		case StatusClaimed, StatusCompleted, StatusFailed, StatusOutcomeUnknown:
+			return ClaimReceipt{}, rec, ErrAlreadyConsumed
+		default:
+			return ClaimReceipt{}, rec, fmt.Errorf("%w: unexpected request state %q", ErrCorruptState, rec.Status)
 		}
-		if requestID != "" {
-			r, err := s.getUnlocked(requestID, nowUTC)
-			if err != nil {
-				return err
+		if capTok != nil {
+			if rec.CapabilityID != "" && capTok.CapabilityID != rec.CapabilityID {
+				return ClaimReceipt{}, rec, capabilitytoken.ErrScopeMismatch
 			}
-			rec = r
-			if isRevokedInLedger(ledger, rec.RequestID, rec.CapabilityID, rec.SessionID, "", rec.ToolFingerprint) {
-				return ErrRevoked
-			}
-			switch rec.Status {
-			case StatusApproved:
-			case StatusPending:
-				return ErrPending
-			case StatusDenied:
-				return ErrDenied
-			case StatusExpired:
-				return ErrExpired
-			case StatusRevoked:
-				return ErrRevoked
-			case StatusClaimed, StatusCompleted, StatusFailed, StatusOutcomeUnknown:
-				return ErrAlreadyConsumed
-			default:
-				return fmt.Errorf("%w: unexpected request state %q", ErrCorruptState, rec.Status)
-			}
-			if capTok != nil {
-				if rec.CapabilityID != "" && capTok.CapabilityID != rec.CapabilityID {
-					return capabilitytoken.ErrScopeMismatch
-				}
-				tok = *capTok
-			} else if rec.CapabilityToken != nil {
-				tok = *rec.CapabilityToken
-			} else {
-				return fmt.Errorf("%w: approved request missing capability token", ErrCorruptState)
-			}
-		} else if capTok != nil {
 			tok = *capTok
+		} else if rec.CapabilityToken != nil {
+			tok = *rec.CapabilityToken
 		} else {
-			return errors.New("approval: request_id or capability token required")
+			return ClaimReceipt{}, rec, fmt.Errorf("%w: approved request missing capability token", ErrCorruptState)
 		}
-
-		if isRevokedInLedger(ledger, requestID, tok.CapabilityID, tok.SessionID, tok.KeyID, tok.ToolFingerprint) {
-			return ErrRevoked
-		}
-		if req.Expect.Action.ActionSalt == "" {
-			req.Expect.Action.ActionSalt = tok.ActionSalt
-		}
-		return capabilitytoken.VerifyToken(tok, kr, req.Expect, nowUTC)
-	}()
-	if funcErr != nil {
-		return ClaimReceipt{}, rec, funcErr
+	} else if capTok != nil {
+		tok = *capTok
+	} else {
+		return ClaimReceipt{}, rec, errors.New("approval: request_id or capability token required")
 	}
 
-	// Step 2: OS-atomic single-use claim tombstone (linearization point across processes).
+	if isRevokedInLedger(ledger, requestID, tok.CapabilityID, tok.SessionID, tok.KeyID, tok.ToolFingerprint) {
+		return ClaimReceipt{}, rec, ErrRevoked
+	}
+	if req.Expect.Action.ActionSalt == "" {
+		req.Expect.Action.ActionSalt = tok.ActionSalt
+	}
+	if err := capabilitytoken.VerifyToken(tok, kr, req.Expect, nowUTC); err != nil {
+		return ClaimReceipt{}, rec, err
+	}
+
+	// Step 2: OS-atomic single-use claim tombstone + parent directory sync (linearization point).
+	// If tombstone persistence fails partially after creation, keep it on disk so replay remains blocked.
 	cPath, err := s.claimPath(tok.CapabilityID)
 	if err != nil {
 		return ClaimReceipt{}, rec, err
@@ -695,40 +706,31 @@ func (s *Store) ClaimSingleUse(requestID string, capTok *capabilitytoken.Token, 
 		PID:          os.Getpid(),
 		ClaimedAtUTC: nowUTC.Format(time.RFC3339Nano),
 	}
-	rawClaim, _ := json.Marshal(payload)
-	f, err := os.OpenFile(cPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	rawClaim, err := json.Marshal(payload)
 	if err != nil {
+		return ClaimReceipt{}, rec, err
+	}
+	if err := safefs.WriteExclusiveFile(cPath, append(rawClaim, '\n'), 0o600, false); err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return ClaimReceipt{}, rec, ErrAlreadyConsumed
 		}
 		return ClaimReceipt{}, rec, fmt.Errorf("approval: acquire atomic claim tombstone: %w", err)
 	}
-	if _, werr := f.Write(append(rawClaim, '\n')); werr != nil {
-		_ = f.Close()
-		return ClaimReceipt{}, rec, werr
-	}
-	if serr := f.Sync(); serr != nil {
-		_ = f.Close()
-		return ClaimReceipt{}, rec, serr
-	}
-	if cerr := f.Close(); cerr != nil {
-		return ClaimReceipt{}, rec, cerr
-	}
 
-	// Step 3: Persist CLAIMED state on request if tracked. Failure here never clears the claim tombstone.
+	// Step 3: Persist CLAIMED state on request while still holding lock. Failure here never clears the claim tombstone.
 	if rec.RequestID != "" {
-		unlock, err := s.acquireLock()
-		if err == nil {
-			defer unlock()
-			if latest, gerr := s.getUnlocked(rec.RequestID, nowUTC); gerr == nil {
-				latest.Status = StatusClaimed
-				latest.ClaimedAtUTC = payload.ClaimedAtUTC
-				latest.ClaimedByPID = payload.PID
-				latest.UpdatedAtUTC = payload.ClaimedAtUTC
-				_ = s.saveRequestUnlocked(latest)
-				rec = latest
-			}
+		latest, gerr := s.getUnlocked(rec.RequestID, nowUTC)
+		if gerr != nil {
+			return ClaimReceipt{}, rec, gerr
 		}
+		latest.Status = StatusClaimed
+		latest.ClaimedAtUTC = payload.ClaimedAtUTC
+		latest.ClaimedByPID = payload.PID
+		latest.UpdatedAtUTC = payload.ClaimedAtUTC
+		if serr := s.saveRequestUnlocked(latest); serr != nil {
+			return ClaimReceipt{}, latest, serr
+		}
+		rec = latest
 	}
 
 	return ClaimReceipt{
@@ -740,6 +742,38 @@ func (s *Store) ClaimSingleUse(requestID string, capTok *capabilitytoken.Token, 
 		PID:          payload.PID,
 		ClaimedAtUTC: payload.ClaimedAtUTC,
 	}, rec, nil
+}
+
+// InspectClaim validates and returns the recorded single-use claim tombstone for capabilityID.
+// A truncated, empty, or corrupt tombstone returns ErrCorruptState rather than pretending unclaimed.
+func (s *Store) InspectClaim(capabilityID string) (ClaimReceipt, error) {
+	cPath, err := s.claimPath(capabilityID)
+	if err != nil {
+		return ClaimReceipt{}, err
+	}
+	raw, err := safefs.ReadBoundedFile(cPath, MaxRequestBytes)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return ClaimReceipt{}, ErrNotFound
+		}
+		return ClaimReceipt{}, fmt.Errorf("%w: %v", ErrCorruptState, err)
+	}
+	var payload claimFilePayload
+	if err := safefs.DecodeStrictJSON(raw, MaxRequestBytes, &payload); err != nil {
+		return ClaimReceipt{}, fmt.Errorf("%w: corrupt claim tombstone: %v", ErrCorruptState, err)
+	}
+	if payload.CapabilityID != capabilityID {
+		return ClaimReceipt{}, fmt.Errorf("%w: claim capability_id mismatch", ErrCorruptState)
+	}
+	return ClaimReceipt{
+		ClaimPath:    cPath,
+		RequestID:    payload.RequestID,
+		CapabilityID: payload.CapabilityID,
+		SessionID:    payload.SessionID,
+		ActionDigest: payload.ActionDigest,
+		PID:          payload.PID,
+		ClaimedAtUTC: payload.ClaimedAtUTC,
+	}, nil
 }
 
 // RecordOutcome transitions a claimed approval to COMPLETED, FAILED, or OUTCOME_UNKNOWN.
@@ -969,6 +1003,22 @@ func (s *Store) advanceClockFloorUnlocked(nowUTC time.Time) error {
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
+	} else {
+		// Fail closed if clock-floor.json was deleted while persisted requests already exist.
+		reqs, lerr := s.listUnlocked(nowUTC)
+		if lerr == nil {
+			var maxSeen time.Time
+			for _, r := range reqs {
+				for _, ts := range []string{r.UpdatedAtUTC, r.CreatedAtUTC} {
+					if t, terr := time.Parse(time.RFC3339Nano, ts); terr == nil && t.After(maxSeen) {
+						maxSeen = t
+					}
+				}
+			}
+			if !maxSeen.IsZero() && nowUTC.Add(5*time.Second).Before(maxSeen) {
+				return ErrClockRollback
+			}
+		}
 	}
 	raw, err := json.Marshal(clockFloor{LastObservedUTC: nowUTC.Format(time.RFC3339Nano)})
 	if err != nil {
@@ -979,103 +1029,23 @@ func (s *Store) advanceClockFloorUnlocked(nowUTC time.Time) error {
 
 func (s *Store) acquireLock() (func(), error) {
 	s.mu.Lock()
-	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+	fl, err := safefs.LockFile(s.lockPath(), 5*time.Second)
+	if err != nil {
 		s.mu.Unlock()
-		return nil, err
+		return nil, fmt.Errorf("approval: %w", err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	permRetries := 0
-	for {
-		f, err := os.OpenFile(s.lockPath(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_, _ = fmt.Fprintf(f, "pid=%d\n", os.Getpid())
-			_ = f.Close()
-			return func() {
-				_ = os.Remove(s.lockPath())
-				s.mu.Unlock()
-			}, nil
-		}
-		if errors.Is(err, os.ErrPermission) && permRetries < 40 {
-			// On Windows NTFS, concurrent delete/create on the same lock path can briefly
-			// return ERROR_ACCESS_DENIED while a prior handle's unlink finishes.
-			permRetries++
-			time.Sleep(5 * time.Millisecond)
-			continue
-		}
-		if !errors.Is(err, os.ErrExist) {
-			s.mu.Unlock()
-			return nil, err
-		}
-		if time.Now().After(deadline) {
-			s.mu.Unlock()
-			return nil, errors.New("approval: timed out waiting for store lock")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	return func() {
+		_ = fl.Close()
+		s.mu.Unlock()
+	}, nil
 }
 
 func readBoundedFile(path string, maxBytes int64) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(data)) > maxBytes {
-		return nil, errors.New("file exceeds max size")
-	}
-	return data, nil
+	return safefs.ReadBoundedFile(path, maxBytes)
 }
 
 func writeAtomicReplace(target string, data []byte, perm os.FileMode) error {
-	dir := filepath.Dir(target)
-	tmp, err := os.CreateTemp(dir, ".app-tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	keep := false
-	defer func() {
-		if !keep {
-			_ = os.Remove(tmpName)
-		}
-	}()
-	if err := tmp.Chmod(perm); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	n, err := tmp.Write(data)
-	if err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if n != len(data) {
-		_ = tmp.Close()
-		return io.ErrShortWrite
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	var renErr error
-	for attempt := 0; attempt < 10; attempt++ {
-		renErr = os.Rename(tmpName, target)
-		if renErr == nil {
-			keep = true
-			return nil
-		}
-		if !errors.Is(renErr, os.ErrPermission) {
-			break
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	return renErr
+	return safefs.WriteAtomicReplace(target, data, perm, ".app-tmp-*")
 }
 
 func nonEmpty(v, fallback string) string {

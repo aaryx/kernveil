@@ -44,6 +44,7 @@ const (
 	DomainInstaller     = identity.DomainInstaller
 	DomainConfinedExec  = identity.DomainConfinedExec
 	DomainAdminApproval = identity.DomainAdminApproval
+	DomainRecovery      = identity.DomainRecovery
 )
 
 var (
@@ -93,12 +94,19 @@ type ActionSpec struct {
 	// Administrative approval domain fields:
 	ApprovalID         string `json:"approval_id,omitempty"`
 	TargetActionDigest string `json:"target_action_digest,omitempty"`
+
+	// Filesystem recovery domain fields (Mission 05):
+	RecoveryPlanID          string `json:"recovery_plan_id,omitempty"`
+	RecoveryPlanDigest      string `json:"recovery_plan_digest,omitempty"`
+	TargetRoot              string `json:"target_root,omitempty"`
+	SnapshotID              string `json:"snapshot_id,omitempty"`
+	ExpectedPostStateDigest string `json:"expected_post_state_digest,omitempty"`
 }
 
-// ValidDomain reports whether domain is one of the 4 isolated authorization domains.
+// ValidDomain reports whether domain is one of the isolated authorization domains.
 func ValidDomain(domain string) bool {
 	switch domain {
-	case DomainMCP, DomainInstaller, DomainConfinedExec, DomainAdminApproval:
+	case DomainMCP, DomainInstaller, DomainConfinedExec, DomainAdminApproval, DomainRecovery:
 		return true
 	default:
 		return false
@@ -273,6 +281,17 @@ func ComputeActionDigest(spec ActionSpec) (string, error) {
 		}
 		payload["approval_id"] = spec.ApprovalID
 		payload["target_action_digest"] = spec.TargetActionDigest
+
+	case DomainRecovery:
+		if strings.TrimSpace(spec.RecoveryPlanID) == "" || strings.TrimSpace(spec.RecoveryPlanDigest) == "" ||
+			strings.TrimSpace(spec.TargetRoot) == "" || strings.TrimSpace(spec.SnapshotID) == "" {
+			return "", fmt.Errorf("%w: recovery_plan_id, recovery_plan_digest, target_root, and snapshot_id required for filesystem_recovery", ErrTokenMalformed)
+		}
+		payload["recovery_plan_id"] = spec.RecoveryPlanID
+		payload["recovery_plan_digest"] = spec.RecoveryPlanDigest
+		payload["target_root"] = spec.TargetRoot
+		payload["snapshot_id"] = spec.SnapshotID
+		payload["expected_post_state_digest"] = spec.ExpectedPostStateDigest
 	}
 
 	canon, err := identity.MarshalCanonical(payload)

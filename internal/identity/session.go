@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/kernveil/kernveil/internal/safefs"
 )
 
 const (
@@ -29,6 +30,7 @@ const (
 	DomainInstaller     = "installer_apply"
 	DomainConfinedExec  = "confined_exec"
 	DomainAdminApproval = "admin_approval"
+	DomainRecovery      = "filesystem_recovery"
 
 	SessionCreated    = "CREATED"
 	SessionActive     = "ACTIVE"
@@ -85,7 +87,7 @@ func NewSessionID() (string, error) {
 // ValidDomain reports whether domain is one of the segregated KERNVEIL session domains.
 func ValidDomain(domain string) bool {
 	switch domain {
-	case DomainMCP, DomainInstaller, DomainConfinedExec, DomainAdminApproval:
+	case DomainMCP, DomainInstaller, DomainConfinedExec, DomainAdminApproval, DomainRecovery:
 		return true
 	default:
 		return false
@@ -440,6 +442,32 @@ func (s *SessionStore) advanceClockFloorUnlocked(now time.Time) error {
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
+	} else {
+		// Fail closed if clock-floor.json was deleted while persisted sessions already exist.
+		if entries, rerr := os.ReadDir(s.sessionsDir()); rerr == nil {
+			var maxSeen time.Time
+			for _, e := range entries {
+				if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+					continue
+				}
+				b, berr := readBounded(filepath.Join(s.sessionsDir(), e.Name()), MaxSessionRecordBytes)
+				if berr != nil {
+					continue
+				}
+				var rec SessionIdentity
+				if derr := DecodeSessionIdentity(b, &rec); derr != nil {
+					continue
+				}
+				for _, ts := range []string{rec.UpdatedAtUTC, rec.CreatedAtUTC} {
+					if t, terr := time.Parse(time.RFC3339Nano, ts); terr == nil && t.After(maxSeen) {
+						maxSeen = t
+					}
+				}
+			}
+			if !maxSeen.IsZero() && now.Add(5*time.Second).Before(maxSeen) {
+				return ErrSessionClockRollback
+			}
+		}
 	}
 	next, err := json.Marshal(clockFloor{LastObservedUTC: now.Format(time.RFC3339Nano)})
 	if err != nil {
@@ -450,91 +478,21 @@ func (s *SessionStore) advanceClockFloorUnlocked(now time.Time) error {
 
 func (s *SessionStore) acquireLock() (func(), error) {
 	s.mu.Lock()
-	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+	fl, err := safefs.LockFile(s.lockPath(), 5*time.Second)
+	if err != nil {
 		s.mu.Unlock()
-		return nil, err
+		return nil, fmt.Errorf("session store lock: %w", err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	permRetries := 0
-	for {
-		f, err := os.OpenFile(s.lockPath(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_, _ = fmt.Fprintf(f, "pid=%d\n", os.Getpid())
-			_ = f.Close()
-			return func() {
-				_ = os.Remove(s.lockPath())
-				s.mu.Unlock()
-			}, nil
-		}
-		if errors.Is(err, os.ErrPermission) && permRetries < 40 {
-			permRetries++
-			time.Sleep(5 * time.Millisecond)
-			continue
-		}
-		if !errors.Is(err, os.ErrExist) {
-			s.mu.Unlock()
-			return nil, err
-		}
-		if time.Now().After(deadline) {
-			s.mu.Unlock()
-			return nil, errors.New("session store lock timeout")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	return func() {
+		_ = fl.Close()
+		s.mu.Unlock()
+	}, nil
 }
 
 func readBounded(path string, maxBytes int64) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(data)) > maxBytes {
-		return nil, errors.New("file exceeds max bounds")
-	}
-	return data, nil
+	return safefs.ReadBoundedFile(path, maxBytes)
 }
 
 func writeAtomic(target string, data []byte, perm os.FileMode) error {
-	dir := filepath.Dir(target)
-	tmp, err := os.CreateTemp(dir, ".sess-tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	keep := false
-	defer func() {
-		if !keep {
-			_ = os.Remove(tmpName)
-		}
-	}()
-	if err := tmp.Chmod(perm); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	n, err := tmp.Write(data)
-	if err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if n != len(data) {
-		_ = tmp.Close()
-		return io.ErrShortWrite
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmpName, target); err != nil {
-		return err
-	}
-	keep = true
-	return nil
+	return safefs.WriteAtomicReplace(target, data, perm, ".sess-tmp-*")
 }

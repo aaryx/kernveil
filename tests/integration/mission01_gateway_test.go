@@ -639,7 +639,7 @@ func TestMission01_MandatoryAuditFailureBlocksDispatch(t *testing.T) {
 		ToolPattern: "echo", Operation: "tools/call",
 	})
 
-	real, err := audit.OpenJournal(cfg.Audit.Path, nil)
+	real, err := audit.OpenJournal(filepath.Join(t.TempDir(), "sink-audit.jsonl"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
