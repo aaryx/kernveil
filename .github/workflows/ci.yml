@@ -69,9 +69,19 @@ jobs:
           go test -run='^$' -fuzz='^FuzzDecodeCheckpoint$' -fuzztime=10s ./internal/checkpoint
           go test -run='^$' -fuzz='^FuzzDecodeEvidenceManifest$' -fuzztime=10s ./internal/evidence
           go test -run='^$' -fuzz='^FuzzDecodeRecoveryPlan$' -fuzztime=10s ./internal/recovery
+          go test -run='^$' -fuzz='^FuzzVerifyBundle$' -fuzztime=10s ./internal/provenance
+          go test -run='^$' -fuzz='^FuzzEvaluate$' -fuzztime=10s ./internal/typosquat
 
-      - name: Security Vulnerability Check (govulncheck)
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Security Vulnerability & Static Analysis (govulncheck, gosec, actionlint)
+        run: |
+          go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/kernveil ./internal/...
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -no-color
+
+      - name: Secret Hygiene Check (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   linux-kernel-enforcement:
     name: Linux Kernel Confinement & Confined MCP Gate
@@ -93,10 +103,20 @@ jobs:
           go build -o .artifacts/ci-bin/kernveil ./cmd/kernveil
           go build -o .artifacts/ci-bin/confinedmcp ./testdata/confinedmcp
 
+      - name: Ensure native Linux pip3 and npm are available
+        run: |
+          if ! command -v pip3 >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3-pip
+          fi
+          command -v pip3
+          command -v npm
+
       - name: Probe Kernel Capabilities and Fail on Unsupported or Skipped Enforcement
         env:
           KERNVEIL_CONFINEDMCP_BIN: ${{ github.workspace }}/.artifacts/ci-bin/confinedmcp
         run: |
+          set -euo pipefail
           ./.artifacts/ci-bin/kernveil sandbox doctor --json | tee doctor.json
           grep -q '"confined_supported": true' doctor.json
           go test -v -count=1 ./internal/sandbox ./internal/runtimeexec ./internal/installer ./internal/approval ./tests/integration | tee kernel-tests.log
@@ -109,6 +129,9 @@ jobs:
             TestMediator_RealConfinedRunnerOnLinux \
             TestConfinedMCPGateway_EndToEnd \
             TestLinuxConfinedChildCannotReadKeyringOrApprovalCanaries \
+            TestLinuxCgroupV2AggregateLimitsAndFailClosed \
+            TestRealPipInstall_VerifiedOfflineWheel \
+            TestRealNPMInstall_OfflineAndIgnoreScripts \
             TestClaimSingleUseCrossProcessOnceOnly; do
             grep -q -- "--- PASS: $req" kernel-tests.log || {
               echo "ERROR: Required kernel enforcement test did not PASS (skipped or failed): $req"

@@ -75,3 +75,11 @@ Each invariant has a named negative test; see `docs/verification/mission-01-clos
 35. **OS-atomic single-use claim & non-replay.** Single-use capability consumption uses OS-atomic `O_CREATE|O_EXCL` tombstone creation (`claims/<capability_id>.claim`); uncertain execution results (`OUTCOME_UNKNOWN`), timeouts, or audit failures never restore a claimed capability for automatic replay.
 36. **Policy `DENY` & technical integrity finality.** Hard `DENY` rules, missing tool trust, tampered artifact digests, expired plans, and `CONFINED` host-context violations strictly override `REQUIRE_APPROVAL` and cannot be bypassed by any approval or capability token. `CONFINED` processes are also barred by `HostContext` from reading or writing identity, keyring, or approval stores.
 
+## Mission 05 & 06 invariants (durability, recovery, confinement closure & SSRF hardening)
+
+37. **Stale catalog fail-closed.** Any upstream `notifications/tools/list_changed` event immediately marks the session catalog stale (`Snapshot.Stale = true`); `GATEWAY` / `CONFINED` tool execution fails closed (`CATALOG_STALE`) until `tools/list` publishes a fresh generation.
+38. **Dial-time SSRF & DNS-rebinding defense.** All production outbound registry, artifact, and OSV clients bind to resolved socket checks (`netguard.SafeDialContext`) blocking loopback, RFC1918, link-local (`169.254.0.0/16`), CGNAT (`100.64.0.0/10`), multicast, and cross-origin HTTP redirects.
+39. **Fail-closed cgroup v2 & inherited-FD teardown.** Required cgroup v2 budgets verify controller writes and clean up atomically via `cgroup.kill`; host FDs `>= 6` are flagged `FD_CLOEXEC` prior to `syscall.Exec` so zero host handles survive exec into confined workloads.
+40. **Unrooted bundle fail-closed provenance.** Wrapped PEP 740 / Sigstore bundles lacking trusted verification material fail closed (`StatusUnsupported`) while still detecting subject digest mismatches.
+41. **Deterministic non-bypass typosquat scoring.** Zero-ML/LLM typosquatting signals (`internal/typosquat`) operate deterministically and can elevate `DenyHighTyposquat` denials without ever weakening or overriding hard `DENY` rules.
+

@@ -94,3 +94,17 @@ These hold only for inputs KERNVEIL parses and for the two mediated installer op
 - **Software-key custody only (no HSM/TPM sealing).** Private seeds live in owner-only local JSON files; compromised host user accounts can read local seeds.
 - **No external interactive approval UI or multi-party quorum.** Approvals use local durable CLI / programmatic requests (`kernveil approval approve`).
 
+## Mission 05 & 06 guarantees (forensics, recovery, confinement closure & hardening)
+
+| Guarantee | Mechanism | Verification |
+| --- | --- | --- |
+| Confined runtime closes arbitrary inherited host FDs prior to workload `exec` | `markInheritedFDsCloseOnExec` flags all FDs `>= 6` (`FD_CLOEXEC`) cleanly preserving Go runtime netpoll until atomic kernel `syscall.Exec` teardown | `verify-linux.ps1` (`TestLaunchEstablishesAttestedBoundary`, `TestStartConfined_InteractiveStdioAndStderrBackpressure`) |
+| `io_uring` and modern mount APIs blocked in `CONFINED` seccomp policy | `seccomp_linux.go` denylist adds `io_uring_setup/enter/register` & `open_tree/move_mount/fsopen/fsconfig/fsmount/fspick/mount_setattr` | `verify-linux.ps1` (`sandbox.test`, `TestSeccompDeniesDocumentedSyscallInWorkload`) |
+| Aggregate memory, PIDs, and CPU enforced across confined process trees | Ephemeral `kernveil-<sessionID>` cgroups v2 subtree + `cgroup.kill` + fail-closed `ReasonDeniedPlatform` when missing/unwritable | `TestLinuxCgroupV2AggregateLimitsAndFailClosed` (`/bin/sh: can't fork: Resource temporarily unavailable`) |
+| Stale MCP tool catalogs fail closed after upstream change notification | `catalog.Store.MarkStale()` + gateway `CATALOG_STALE` enforcement until refreshed by `tools/list` | `TestGateway_ToolsListChangedInvalidatesCatalogFailClosed` (`MUT-01` killed) |
+| Registry, artifact & OSV HTTP clients reject private/loopback/link-local/CGNAT IPs | `internal/netguard` dial-time IP validation (`SafeDialContext`) & TLS 1.2 + cross-origin redirect lock | `go test -race ./internal/netguard ./internal/registry ./internal/artifact ./internal/vuln` |
+| Installer subprocesses enforce strict offline resolution (`--offline`, `--no-index`) | Fixed-argv `npm ci --offline` & `pip install --no-index --require-hashes` + `os.Lstat` symlink-swap refusal | `TestRealPipInstall_VerifiedOfflineWheel` (`pip 26.2.1`), `TestRealNPMInstall_OfflineAndIgnoreScripts` (`npm 11.11.0`), `MUT-05` |
+| Deterministic typosquatting & confusable signals never override hard policy | `internal/typosquat` Damerau-Levenshtein + confusable detection wired monotonically into `supplypolicy` | `go test -race ./internal/typosquat ./internal/supplychain ./internal/supplypolicy`, `FuzzEvaluate` |
+| SLSA v1.x & PEP 740 bundles reject subject mismatches & unrooted Sigstore payloads fail closed | Canonical `Statement` / bundle unwrapping, fail-closed `StatusUnsupported` on missing trusted Fulcio/CTFE roots | `go test -race ./internal/provenance`, `FuzzVerifyBundle`, `MUT-07` |
+| Cross-journal spliced audit lines rejected even with valid self-hashes | Explicit `rec.PrevHash != expectedPrev` verification in `audit.ValidateRecord` | `TestAudit_ChainSpliceWithValidSelfHashRejected` (`MUT-03` killed) |
+

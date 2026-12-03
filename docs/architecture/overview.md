@@ -28,8 +28,13 @@ in-flight client request. Everything outside that path fails closed.
 | Gateway | `internal/gateway` | Mediation pipeline, authorization record, dispatch, correlation |
 | Audit | `internal/audit` | Durable hash-chained journal (schema v2), verification |
 | Execution | `internal/execution` | Non-shell subprocess supervision, env allowlist |
-| Identity | `internal/identity` | Legacy metadata drift registry (fingerprint fallback only) |
-| Registry / Supply chain | `internal/registry`, `internal/supplychain` | Non-installing package metadata checks |
+| Identity / Keyring | `internal/identity`, `internal/keyring` | Purpose-isolated `Ed25519ctx` keys (`Capability`, `Checkpoint`, `Evidence`) and cryptographic session lifecycle |
+| Approval / Authz | `internal/approval`, `internal/capabilitytoken`, `internal/authorization` | Single-use capability credentials, dual-control approvals, replay tombstones, revocation ledger |
+| Snapshot / Recovery | `internal/snapshot`, `internal/recovery`, `internal/safefs` | Conflict-aware `os.Root` workspace snapshots, crash-durable atomic locking, recovery plans |
+| Audit / Forensics | `internal/audit`, `internal/checkpoint`, `internal/incident`, `internal/evidence` | Append-only SHA-256 JSONL v4 chains, signed checkpoints, timeline reconstruction, offline bundles |
+| Network Guard | `internal/netguard` | Pure-Go SSRF & DNS-rebinding dialer guard + cross-origin redirect lockdown (`registry`, `artifact`, `vuln`) |
+| Supply Chain / Staging | `internal/registry`, `internal/typosquat`, `internal/provenance`, `internal/supplychain`, `internal/installer` | Package identity, deterministic typosquatting/confusable risk signals, SLSA v1/PEP 740 verification, offline `pip`/`npm` staging & confined installation |
+| Sandbox Runtime | `internal/sandbox`, `internal/runtimeexec` | `linux/amd64` 6-namespace + Landlock ABI >= 3 + `seccomp-bpf` (`io_uring` + modern mount APIs denied) + cgroups v2 aggregate limits + `CloseOnExec` FD cleanup |
 
 ## 3. Mediation pipeline (per `tools/call`)
 

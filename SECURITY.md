@@ -2,13 +2,13 @@
 
 ## Project Status
 
-**KERNVEIL (`0.5.0-mission05`) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit and is **not** recommended as a sole production security boundary yet.
+**KERNVEIL (`0.6.0-mission06`) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit and has not yet issued signed production release binaries.
 
 ## Supported Versions
 
 | Version / Branch | Security Support Status |
 |---|---|
-| `main` (`0.5.0-mission05`) | Active development — fixes landed on `main` |
+| `main` (`0.6.0-mission06`) | Active development — fixes landed on `main` |
 | Older pre-release milestones | Unsupported |
 
 ## Reporting a Vulnerability
@@ -32,9 +32,10 @@ Reports are reviewed best-effort by the maintainer without fixed SLA response gu
 Users and reviewers should treat the following boundaries as explicit design limits, not hidden guarantees:
 
 - **Host & Kernel Trust Assumption:** KERNVEIL does not protect against a compromised Linux kernel, host `root`/administrator adversary, hypervisor escape, or physical/side-channel attacks.
-- **Platform Matrix:** Real OS confinement (`CONFINED` mode via Linux namespaces, Landlock ABI >= 3, `no_new_privs`, `seccomp-bpf`, and rlimits) is implemented only for `linux/amd64`. Windows and macOS native confinement remain unsupported and fail closed on `CONFINED` requests (`exit 2`). Linux verification so far ran on WSL2 (`6.6.87.2-microsoft-standard-WSL2`); bare-metal distribution Linux verification is pending CI/runner validation.
-- **MCP Mediation vs OS Confinement:** Unconfined `GATEWAY` mode mediates MCP JSON-RPC traffic only; it does not isolate direct filesystem or network calls made by an unconfined upstream server. Use `--profile` (`CONFINED`) on supported Linux hosts when process isolation is required.
-- **Sandbox & Installer Boundaries:** Multi-call binaries (`/bin/sh`, `busybox`) share executable approval across applets; network confinement is namespace-level (no fine-grained IP/domain firewall); cgroups v2 quotas are not yet enforced; only explicit `kernveil install apply` (`npm_ci_lockfile` / `pip_install_hashes`) is mediated. Real upstream `pip` and `npm` execution under confinement has not yet been run end-to-end.
+- **Platform Matrix:** Real OS confinement (`CONFINED` mode via Linux namespaces, Landlock ABI >= 3, `no_new_privs`, `seccomp-bpf` including `io_uring`/mount denylists, `FD_CLOEXEC`, rlimits, and optional delegated cgroups v2 limits) is implemented only for `linux/amd64`. Windows and macOS native confinement remain unsupported and fail closed on `CONFINED` requests (`exit 2`). Linux verification ran on WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub Actions `ubuntu-latest`.
+- **MCP Mediation vs OS Confinement:** Unconfined `GATEWAY` mode mediates MCP JSON-RPC traffic (and fails closed `CATALOG_STALE` on `notifications/tools/list_changed`); it does not isolate direct filesystem or network calls made by an unconfined upstream server. Use `--profile` (`CONFINED`) on supported Linux hosts when process isolation is required.
+- **Sandbox & Installer Boundaries:** Multi-call binaries (`/bin/sh`, `busybox`) share executable approval across applets; network confinement is namespace-level (while KERNVEIL's own outbound clients bind `internal/netguard` against SSRF/DNS rebinding); delegated cgroups v2 (`memory.max`, `pids.max`, `cpu.max`) require writable controller delegation; real offline `pip install --no-index --require-hashes` (`pip 26.2.1`) and `npm ci --offline --ignore-scripts` (`npm 11.11.0`) pass on Windows and are gated natively in Ubuntu CI.
+- **Provenance Bounds:** SLSA v1.x & PEP 740 verification rejects mismatched subject digests and unwraps bundle envelopes, failing closed (`StatusUnsupported`) on unrooted Sigstore Fulcio/Rekor certificates pending Mission 07 trust-root bundles.
 - **Audit Integrity Limits:** Local SHA-256 hash chaining (`audit.jsonl`, Schema v1–v4) uses an exclusive cross-process OS writer lock (`ErrJournalLocked`) and purpose-bound Ed25519ctx checkpoints (`kernveil-checkpoint-v1`). Detecting tail truncation or genesis rewrites still requires retaining checkpoints outside attacker write scope.
 - **Filesystem Recovery Scope:** Bounded snapshots and `DomainRecovery` rollback operate strictly via `os.Root` on local regular files and directories inside enrolled workspace roots. External network calls, remote APIs/MCP state, symlinks/FIFOs/devices, and concurrent external user edits are non-recoverable or fail closed (`CONFLICT` / `MANUAL_INTERVENTION_REQUIRED`).
 - **Credential & Approval Custody:** Capability tokens (`kvc-*`) are short-lived, single-use, domain-separated bearer credentials verified against `keyring.json` (not proof-of-possession); private Ed25519 seeds live in owner-only (`0600`) local JSON files without HSM/TPM sealing.

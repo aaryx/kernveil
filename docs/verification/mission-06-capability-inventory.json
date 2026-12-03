@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "mission": "06",
+  "go_version": "go1.27.4",
+  "external_module_dependencies": 0,
+  "runtime_ai_ml_dependencies": false,
+  "total_packages": 40,
+  "cli_commands": [
+    "version", "doctor", "init", "proxy", "run",
+    "identity", "capability", "approval", "sandbox", "session",
+    "policy", "package", "dependency", "artifact", "provenance",
+    "install", "sbom", "cache", "tools", "trust",
+    "audit", "incident", "evidence", "snapshot", "recovery"
+  ],
+  "modes": {
+    "GATEWAY": {"implemented": true, "platforms": ["linux", "windows", "darwin"]},
+    "MONITOR": {"implemented": true, "platforms": ["linux", "windows", "darwin"]},
+    "CONFINED": {"implemented": true, "platforms": ["linux/amd64"], "fail_closed_elsewhere": true}
+  },
+  "packages": [
+    "cmd/kernveil",
+    "internal/approval", "internal/artifact", "internal/audit", "internal/authorization",
+    "internal/cache", "internal/capability", "internal/capabilitytoken", "internal/catalog",
+    "internal/checkpoint", "internal/cli", "internal/config", "internal/depgraph",
+    "internal/evidence", "internal/execution", "internal/fingerprint", "internal/gateway",
+    "internal/identity", "internal/incident", "internal/installer", "internal/installplan",
+    "internal/keyring", "internal/pkgid", "internal/policy", "internal/protocol",
+    "internal/provenance", "internal/recovery", "internal/registry", "internal/runtimeexec",
+    "internal/safefs", "internal/sandbox", "internal/sbom", "internal/schema",
+    "internal/snapshot", "internal/supplychain", "internal/supplypolicy", "internal/tooltrust",
+    "internal/vuln", "tests/adversarial", "tests/integration"
+  ]
+}

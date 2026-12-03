@@ -101,3 +101,11 @@ Mission 00 limitations 1–7 remain accurate and are kept. Mission 01 additions 
 35. **No remote IdP/OIDC/Passkey/WebAuthn or multi-approver threshold quorum.** Human approval decisions rely on non-self local operator identities via CLI/store APIs.
 36. **`REQUIRE_APPROVAL` item #6 above is now superseded by Mission 04.** Rules with `REQUIRE_APPROVAL` create durable `PENDING` requests and fail closed until an independent operator approves an exact single-use grant; in `MONITOR` mode, approval rules still never grant enforced approval tokens.
 
+## Mission 05 & 06 additions & resolved gaps
+
+37. **Item #18 & #29 static scanner gap is partially closed:** `govulncheck` (`v1.1.4`), `gosec` (`v2.30.0`), and `actionlint` (`v1.7.12`) all ran locally and cleanly (`0` unmitigated HIGH findings). `gitleaks` is wired in `.github/workflows/ci.yml` while local secret hygiene used regex scanning (`0` hits).
+38. **Item #22 real offline `pip`/`npm` gap closed on Windows; native Linux CI wired:** `TestRealPipInstall_VerifiedOfflineWheel` (`pip 26.2.1`) and `TestRealNPMInstall_OfflineAndIgnoreScripts` (`npm 11.11.0`) pass end-to-end on Windows; WSL2 `docker-desktop` lacks native Linux Python/Node ELFs, so native Linux confined real-installer gates execute on GitHub Actions `ubuntu-latest`.
+39. **Item #23 SLSA v1.x / PEP 740 gap partially closed:** Canonical SLSA v1.x predicate inspection and PEP 740 bundle unwrapping exist, while unrooted Fulcio/Rekor certificate-chain / CTLog / transparency inclusion verification remains fail-closed (`StatusUnsupported`) awaiting Mission 07 trust-root bundle distribution.
+40. **Cgroups v2 delegated limits enforced on Linux when controllers exist:** Requires writable delegated `memory`, `pids`, and `cpu` controllers on cgroup v2 (`RequireCgroupV2=true` fails closed with `SANDBOX_DENIED_PLATFORM` otherwise).
+41. **Remaining non-goals through `0.6.0-mission06`:** Streamable HTTP MCP listener (see [ADR-0020](../adr/ADR-0020-streamable-http-feasibility.md)), Windows/macOS native kernel sandboxing, HSM/TPM hardware key sealing, and release binaries/git tags (deferred to Mission 07).
+

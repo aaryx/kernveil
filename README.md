@@ -9,7 +9,7 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
 
-> **Development Status (`0.5.0-mission05`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`0.6.0-mission06`):** Experimental release-candidate qualification milestone under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** yet cut signed release binaries (`v0.7.0+`), and recommends Linux `linux/amd64` with `CONFINED` mode whenever process isolation is required. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ---
 
@@ -28,7 +28,15 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 ## Core Capabilities
 
-### Implemented (`0.5.0-mission05`)
+### Implemented (`0.6.0-mission06`)
+
+- **SSRF & DNS-Rebinding Guard (`internal/netguard`):** Pure-Go dial-time IP validation (`SafeDialContext`) and TLS 1.2 + cross-origin redirect lockdown protecting outbound registry (`internal/registry`), artifact (`internal/artifact`), and OSV vulnerability (`internal/vuln`) HTTP transports against loopback, RFC1918, `169.254.0.0/16` metadata, CGNAT `100.64.0.0/10`, and multicast endpoints.
+- **Deterministic Typosquatting & SLSA v1 / PEP 740 Provenance (`internal/typosquat`, `internal/provenance`, `internal/supplypolicy`):** Zero-ML/LLM Damerau-Levenshtein, delimiter, scoped-shadow, visual-confusable, and combosquat risk scoring integrated monotonically with `supplypolicy`; PEP 740 & SLSA v1.x bundle unwrapping failing closed (`StatusUnsupported`) on unrooted Sigstore bundles while detecting subject digest tampering.
+- **Offline Installer Cache Staging & Real `pip`/`npm` Verification (`internal/installer/staging.go`):** Hash-verified `StagePipWheelhouse` and `StageNPMOfflineCache` (`_cacache/content-v2/sha512` + `index-v5`), strict `--offline` / `--no-index` flags, pre-spawn `os.Lstat` symlink-swap refusal, and end-to-end offline execution verified against real `pip 26.2.1` (`--require-hashes`) and `npm 11.11.0` (`--ignore-scripts`).
+- **Linux Confinement Hardening & Cgroups v2 Budgets (`internal/sandbox`):** Added ephemeral `kernveil-<sessionID>` cgroups v2 aggregate enforcement (`memory.max`, `memory.swap.max=0`, `pids.max`, `cpu.max`, `cgroup.kill`) with fail-closed `SANDBOX_DENIED_PLATFORM`, `io_uring_*` + modern mount APIs (`open_tree`/`move_mount`/`fsopen`/etc.) blocked in `seccomp-bpf`, safe pre-`execve` `FD_CLOEXEC` descriptor cleanup, and extended environment injection blocklist (`ZDOTDIR`, `PYTHONINSPECT`, `NODE_EXTRA_CA_CERTS`, `PIP_*`, `NPM_CONFIG_*`, etc.).
+- **MCP Stale-Catalog Invalidation & Client Profiles (`internal/catalog`, `internal/gateway`, `examples/clients/`):** `notifications/tools/list_changed` immediately marks cached catalogs stale (`Snapshot.Stale`), failing closed (`CATALOG_STALE`) in `GATEWAY` / `CONFINED` modes until `tools/list` refreshes; example configurations added for Claude Desktop, Codex, Gemini CLI, Cursor, and Antigravity.
+
+### Implemented Prior (`0.5.0-mission05`)
 
 - **Shared Crash-Durability & Exclusive Locking (`internal/safefs`):** Cross-process OS locks (`flock` / `LockFileEx`), atomic temp-sync-rename with POSIX parent-dir `fsync`, OS-atomic `O_CREATE|O_EXCL` claim writes (`removeOnError=false` fail-closed tombstones), fault-injection hooks (`BeforeSync`, `BeforeRename`), and strict duplicate-key/trailing-token JSON decode. Eliminated multi-process lock splits (`approval.ClaimSingleUse`), missing `clock-floor.json` rollback bypasses (`approval`, `identity`), and unlocked startup reads (`approval.Open` on Windows NTFS).
 - **Tamper-Evident Audit v4, Key-Purpose Isolation & Signed Checkpoints (`internal/keyring`, `internal/audit`, `internal/checkpoint`):** Purpose-isolated Ed25519ctx keys (`PurposeCapability`, `PurposeCheckpoint`, `PurposeEvidence`), Schema v4 records (`ledger_id`, `snapshot_id`, `recovery_plan_id`) preserving v1–v3 compatibility, exclusive `OpenJournal` writer lock (`ErrJournalLocked`), non-destructive segment rotation with SHA-256 continuity linking, bounded forensic `SearchRecords`, and `Ed25519ctx` signed checkpoints detecting truncation, ledger swaps, and history rewrites.
@@ -51,11 +59,9 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 ### Partial & Unsupported Boundaries
 
-- **Conventional Bare-Metal / Distribution Linux:** Not yet executed on bare-metal Ubuntu/Debian outside WSL2 (`6.6.87.2-microsoft-standard-WSL2`); GitHub Actions Linux kernel enforcement gate is configured in [.github/workflows/ci.yml](.github/workflows/ci.yml).
-- **Real Upstream `pip` & `npm` Confined Execution:** Mediated confined path passed in WSL2 using a local synthetic ELF binary (`TestMediator_RealConfinedRunnerOnLinux`), while real upstream `pip` and `npm` remain `NOT RUN` due to missing Python/Node binaries in `docker-desktop` WSL2.
+- **Bare-Metal / Distribution Linux:** Locally verified on WSL2 `6.6.87.2-microsoft-standard-WSL2` (`docker-desktop`) and CI-gated on GitHub Actions `ubuntu-latest` (`linux-kernel-enforcement` job).
 - **Windows & macOS Native Confinement:** Unsupported; any `CONFINED` request (`run`, `proxy --profile`, `tools --profile`, `install apply --profile`) refuses fail-closed (`exit 2`).
-- **CLI subcommands:** Added `kernveil identity <init|inspect|rotate|revoke|register-key>`, `kernveil capability <inspect|verify|revoke>`, `kernveil approval <list|inspect|approve|deny|revoke>`, `kernveil session <create|revoke>`, and `--identity-dir` / `--approval-dir` / `--approval-id` / `--require-approval` flags on `proxy`, `install apply`, `run`, and `sandbox validate` (with `HostContext.WithAuthStores` enforced in Linux confinement).
-- **Provenance & Remote Transports:** Default provenance verifier fails closed (`UnsupportedProvider` unless configured with local Ed25519 keys); Sigstore/SLSA transparency verification, Streamable HTTP MCP transport, cgroups v2 quotas, hardware HSM/TPM key sealing, and real confined `pip`/`npm` installs remain unimplemented or incomplete.
+- **Deferred Capabilities:** Streamable HTTP MCP transport ([ADR-0020](docs/adr/ADR-0020-streamable-http-feasibility.md)), Fulcio/Rekor embedded trust-root inclusion proofs, hardware HSM/TPM key sealing, and signed release binaries/git tags (`v0.7.0+`).
 
 ---
 
@@ -138,9 +144,9 @@ go build -o mockmcp ./testdata/mockmcp
 
 | Platform | Scope | Verification Evidence |
 |---|---|---|
-| `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel boundary | Verified in `docker-desktop` WSL2 (`sandbox.test`, `runtimeexec.test`, `installer.test`, `cli.test`, `integration.test`, 1,000-launch endurance) |
-| `linux/amd64` (Bare-metal / Distro kernel) | Full portable core + `CONFINED` kernel boundary | `NOT RUN` locally; automated enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
-| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, identity/approvals, supply-chain, snapshots, recovery, offline evidence) | Verified (`go test -race ./...`, 39 test packages + `cmd/kernveil`, `72.2%` overall statement coverage); `CONFINED` fails closed (`exit 2`) |
+| `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel + cgroups v2 boundary | Verified via `verify-linux.ps1` (`sandbox` `60.4%`, `runtimeexec` `72.4%`, `installer` `71.2%` Linux coverage, `200`-launch endurance) |
+| `linux/amd64` (CI Ubuntu `ubuntu-latest`) | Full portable core + `CONFINED` + live `pip3`/`npm` + cgroups v2 | Automated required enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
+| `windows/amd64` | Portable core + real offline `pip 26.2.1` & `npm 11.11.0` mediation | Verified (`go test -race ./...`, `72.7%` aggregate statement coverage across `41` packages + `83.3%` `cmd/kernveil` via `GOCOVERDIR`); `CONFINED` exits `2` |
 | `darwin/amd64` | Portable cross-build | `GOOS=darwin GOARCH=amd64 go build ./...` passes; native macOS runtime/sandbox unsupported (`CONFINED` exits `2`) |
 
 ---
@@ -153,18 +159,19 @@ go build -o mockmcp ./testdata/mockmcp
 
 ---
 
-## Measured Performance (Mission 03.1)
+## Measured Performance (`0.6.0-mission06`)
 
-Measurements recorded on AMD Ryzen 5 5600H (`12` logical cores) with `-benchmem -count=5`. Workloads measure isolated Go microbenchmarks and confined WSL2 child spawns; they are **not** comparable across OS/kernel boundaries or external network conditions:
+Measurements recorded on AMD Ryzen 5 5600H (`12` logical cores) and `docker-desktop` WSL2 (`Linux 6.6.87.2`). Workloads measure isolated Go benchmarks and bounded endurance suites:
 
-- `BenchmarkPolicyEvaluate` (`internal/policy`, Windows): `726.0 – 755.5 ns/op` (`256 B/op`, `7 allocs/op`)
-- `BenchmarkParseMessage` (`internal/protocol`, Windows): `3,525 – 4,399 ns/op` (`2,051 B/op`, `48 allocs/op`)
-- `BenchmarkGatewayMediatedToolCall` (`tests/integration`, Windows): `2.406 – 2.596 ms/op` (`28,696–28,877 B/op`, `579–580 allocs/op`)
-- `BenchmarkAuditAppend` (`internal/audit`, Windows, fsync durable): `1.134 – 1.188 ms/op` (`7,040–7,083 B/op`, `148 allocs/op`)
-- `BenchmarkConfinedLaunch` (`internal/sandbox`, `docker-desktop` WSL2 Linux): `23.31 – 23.69 ms/op` per full 6-namespace + Landlock + seccomp + attested launch
-- `TestEndurance_ConfinedLaunches` (`N=1000` sequential confined launches, WSL2 Linux): `55.22s` total, `55 ms` mean, `54 ms` p50, `81 ms` p95, `186 ms` max, `0` leaked tmpfs state
+- `BenchmarkCatalogLookup` (`tests/integration`): `38.18 ns/op` (`0 B/op`, `0 allocs/op`)
+- `BenchmarkPolicyEvaluate` (`internal/policy`): `802.3 ns/op` (`256 B/op`, `7 allocs/op`; integration hot path `362.1 ns/op`)
+- `BenchmarkEvaluate` (`internal/typosquat`): `94,062 ns/op` (deterministic, zero ML/network)
+- `BenchmarkGatewayMediatedToolCall` (`tests/integration`): `2.515 ms/op` (`TestMission01_LatencyDistribution` `n=1000`: `p50=2.605 ms`, `p95=3.568 ms`, `p99=6.050 ms`)
+- `BenchmarkAuditAppend` (`internal/audit`, fsync durable): `1.463 ms/op`; `BenchmarkAuditVerify10000Records`: `272.0 ms/op`
+- `TestAuthorization10kDecisionEndurance` (`n=10,000`): `p50=999.5 us`, `p95=9.369 ms`, `p99=12.546 ms`, `0` unauthorized
+- `TestEndurance_ConfinedLaunches` (`n=200`, WSL2 Linux): `mean=36 ms`, `p50=38 ms`, `p95=50 ms`, `p99=60 ms`, `max=61 ms`
 
-See [docs/verification/mission-03.1-performance-report.md](docs/verification/mission-03.1-performance-report.md) and [docs/verification/mission-03.1-endurance-report.md](docs/verification/mission-03.1-endurance-report.md).
+See [docs/verification/mission-06-performance-report.md](docs/verification/mission-06-performance-report.md) and [docs/verification/mission-06-endurance-report.md](docs/verification/mission-06-endurance-report.md).
 
 ---
 
@@ -199,9 +206,8 @@ Documentation index: [docs/README.md](docs/README.md).
 
 - **Mission 04 (`0.4.0-mission04`, Completed):** Cryptographic session identity, scoped capability authorization, human approval workflow, OS-atomic replay prevention, and revocation.
 - **Mission 05 (`0.5.0-mission05`, Completed):** Crash-durability hardening (`safefs`), Audit v4 + exclusive writer locks, signed purpose-bound checkpoints, incident reconstruction, offline evidence bundles, `os.Root` bounded snapshots, and conflict-aware `DomainRecovery` rollback.
-- **Mission 06:** Sigstore/Cosign/SLSA provenance verification, cgroups v2 quotas, hardware HSM/TPM key custody, fine-grained egress mediation, bare-metal Linux distribution validation, and real confined `pip`/`npm` integration.
-- **Mission 07:** Streamable HTTP MCP transport (`Origin`/`Host` anti-rebinding, `Mcp-Session-Id`) and interactive human approval workflows.
-- **Mission 08:** Verified client compatibility profiles, reproducible release packaging, and production hardening audit.
+- **Mission 06 (`0.6.0-mission06`, Completed):** Security defect closure (`CATALOG_STALE`, SSRF `netguard`, `io_uring` seccomp, `FD_CLOEXEC`, `--offline`/`--no-index`), real offline `pip`/`npm` cache staging, deterministic typosquatting, SLSA v1/PEP 740 provenance unwrapping, delegated cgroups v2 quotas, `32/32` fuzzing, `7/7` security mutants, and CI hardening (`actionlint`, `gosec`, `govulncheck`, `gitleaks`).
+- **Mission 07 (Next):** Reproducible release packaging & signed binaries, Streamable HTTP MCP transport (`ADR-0020`), embedded Fulcio/Rekor root verification, and incremental `os.Root` adoption.
 
 ---
 

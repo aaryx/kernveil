@@ -1,6 +1,23 @@
 # KERNVEIL Engineering Mission State
 
-- **Active Phase Completed:** Mission 03 — Secure Execution Runtime (kernel-enforced filesystem,
+- **Active Phase Completed:** **Mission 06 (`0.6.0-mission06`)** — Comprehensive Security Assurance, Capability Closure, Engineering Hardening & Release Candidate Qualification
+- **Mission 06 Status:** COMPLETE (`CONDITIONAL_GO` for Mission 07 — release tagging, Streamable HTTP, Fulcio/Rekor root trust)
+- **Version:** `0.6.0-mission06`
+- **External Go Runtime Dependencies:** `0` (`go list -m all` returns only `github.com/kernveil/kernveil`)
+- **Confinement Status:** VERIFIED ON LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + `TestLinuxCgroupV2AggregateLimitsAndFailClosed`) & CI `ubuntu-latest` kernel gate (`set -euo pipefail`); native Windows/macOS fail closed (`exit 2`)
+- **Next Phase:** Mission 07 (not started). Handoff: [docs/architecture/mission-07-handoff.md](../architecture/mission-07-handoff.md).
+
+## Mission 06 Verification Snapshot
+
+- **Defect Closure (`D-06-01` .. `D-06-06` + `stage2` netpoll/`FD_CLOEXEC`):** All remediated with TDD regression coverage (`CATALOG_STALE` fail-closed, strict `--offline`/`--no-index`/symlink-swap refusal, pure-Go `netguard` SSRF/DNS-rebinding guard, extended dangerous env blocklist, `io_uring_*` + modern mount seccomp denylist, `FD_CLOEXEC` teardown preserving Go netpoll, and pre-start cgroup v2 validation).
+- **Capability Closure:** Real offline `pip` (`pip 26.2.1`) & `npm` (`npm 11.11.0` `--ignore-scripts`) staging and execution verified on Windows and wired into Ubuntu CI; zero-ML deterministic `internal/typosquat`; SLSA v1/PEP 740 unwrapping (`internal/provenance/bundles.go`); delegated Linux cgroups v2 budgets (`internal/sandbox/cgroup_linux.go`); client config examples (`examples/clients/`); Streamable HTTP ADR (`ADR-0020`).
+- **Assurance Suites:** `72.7%` Windows total statement coverage (`41` packages, `0` excluded) + `83.3%` `cmd/kernveil` via `GOCOVERDIR` + Linux coverage (`sandbox` `60.4%`, `runtimeexec` `72.4%`, `installer` `71.2%`); `32/32` fuzz targets (`0` crashes); `7/7` security mutants killed (`MUT-03` uncovered & closed cross-journal splice gap); `gosec v2.30.0` (`0` un-excluded HIGH/MEDIUM), `govulncheck v1.1.4` (`No vulnerabilities found`), `actionlint v1.7.12` (`0` errors), tracked-file secret scan (`SECRET_HITS=0`); `10,000`-op & `200`-confined-launch endurance PASS; O(N^2) `approval` queue bottleneck fixed.
+
+---
+
+## Previous Phases
+
+- **Active Phase Prior:** Mission 03 — Secure Execution Runtime (kernel-enforced filesystem,
   process, network, secret and resource containment on `linux/amd64`)
 - **Mission 03 Status:** PARTIALLY COMPLETE
 - **Confinement Status:** VERIFIED WITHIN DOCUMENTED LINUX PROFILE — WSL2 kernel

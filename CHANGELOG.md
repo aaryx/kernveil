@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Mission 06 (`0.6.0-mission06`, Security Assurance, Capability Closure & Release Candidate Hardening)
+
+### Fixed (Defect Closure `D-06-01` .. `D-06-06` & Netpoll/Cgroup Race Fix)
+- **Gateway Stale Catalog Fail-Closed (`internal/catalog`, `internal/gateway` — `D-06-01`)**: `notifications/tools/list_changed` immediately marks the active catalog snapshot stale (`Snapshot.Stale`); `GATEWAY` and `CONFINED` modes deny tool execution fail-closed (`CATALOG_STALE`) until refreshed by `tools/list`.
+- **Installer Offline Isolation & Symlink-Swap Guard (`internal/installer` — `D-06-02`)**: Replaced `--prefer-offline` with strict `--offline` on `npm ci`, added `--no-index` on `pip install`, enforced `os.Lstat` + `EvalSymlinks` checks on install inputs, added `SpecOptions` cache paths and `WithRecoveryStores` confinement integration.
+- **SSRF & DNS-Rebinding Guard (`internal/netguard`, `registry`, `artifact`, `vuln` — `D-06-03`)**: Pure-Go `SafeDialContext` and cross-origin `CheckRedirect` lockdown blocking loopback, RFC1918, `169.254.0.0/16`, `100.64.0.0/10` CGNAT, and multicast endpoints with TLS 1.2+ enforcement.
+- **Extended Sandbox Env Injection Blocklist (`internal/sandbox/profile.go`, `internal/execution` — `D-06-04`)**: Blocked `ZDOTDIR`, `IFS`, `PROMPT_COMMAND`, `CDPATH`, `PYTHONUSERBASE`, `PYTHONINSPECT`, `PYTHONBREAKPOINT`, `PYTHONWARNINGS`, `NODE_EXTRA_CA_CERTS`, `PIP_*`, `NPM_CONFIG_*`, `HOSTALIASES`, and `WSLENV`.
+- **Seccomp `io_uring` & Modern Mount API Denylist (`internal/sandbox/seccomp_linux.go` — `D-06-05`)**: Added `io_uring_setup/enter/register` and `open_tree`/`move_mount`/`fsopen`/`fsconfig`/`fsmount`/`fspick`/`mount_setattr` to `deniedSyscallsV1`.
+- **Inherited FD Cleanup & Pre-Spawn Cgroups Validation (`internal/sandbox/stage2_linux.go`, `handshake_linux.go` — `D-06-06`)**: Switched stage-2 FD cleanup to `markInheritedFDsCloseOnExec` (`FD_CLOEXEC` for all FDs `>= 6`, preventing Go runtime `epollwait` crashes while closing host descriptors atomically at `syscall.Exec`), moved cgroup creation before `cmd.Start()`, and eliminated `| tee` exit-code masking in `scripts/dev/verify-linux.ps1`.
+- **Approval Queue Scalability & Cross-Journal Splice Test (`internal/approval/approval.go`, `internal/audit/audit_m06_test.go`)**: Fixed O(N^2) filesystem rescanning in `approval.Open`/pending queue accounting and added `TestAudit_ChainSpliceWithValidSelfHashRejected` (identified via `MUT-03`).
+
+### Added (Capability Closure & Assurance)
+- **Offline Installer Staging & Real `pip`/`npm` Tests (`internal/installer/staging.go`, `internal/cli/supply.go`)**: `StagePipWheelhouse`, `StageNPMOfflineCache`, CLI flags `--wheelhouse`/`--pip-target`/`--npm-cache`, plus real `pip 26.2.1` and `npm 11.11.0` (`--ignore-scripts`) tests.
+- **Deterministic Zero-ML Typosquatting (`internal/typosquat`, `internal/supplychain`, `internal/supplypolicy`)**: Damerau-Levenshtein, delimiter, scoped-shadow, visual-confusable, and combosquat detection with `DenyHighTyposquat` monotonic policy toggle.
+- **SLSA v1.x & PEP 740 Provenance (`internal/provenance/bundles.go`)**: Added `workflow.repository`, `AllowedSourceRepos`, PEP 740/Sigstore bundle unwrapping with fail-closed `StatusUnsupported` on missing trusted roots.
+- **Linux Cgroups v2 Aggregate Budgets (`internal/sandbox/cgroup_linux.go`)**: Ephemeral `kernveil-<sessionID>` controller enforcement (`memory.max`, `memory.swap.max=0`, `pids.max`, `cpu.max`, `cgroup.kill`) with fail-closed `ReasonDeniedPlatform`.
+- **Client Compatibility & CI Hardening (`examples/clients/`, `docs/adr/ADR-0020-streamable-http-feasibility.md`, `.github/workflows/ci.yml`)**: Client configuration templates (Claude Desktop, Codex, Gemini CLI, Cursor, Antigravity), Streamable HTTP ADR, Version `0.6.0-mission06`, CI gates for `gosec v2.30.0`, `actionlint v1.7.12`, `govulncheck v1.1.4`, `gitleaks`, `FuzzVerifyBundle`/`FuzzEvaluate`, and native Ubuntu real `pip3`/`npm`/cgroup kernel enforcement.
+
 ## Unreleased — Mission 05 (`0.5.0-mission05`, Tamper-Evident Checkpoints, Forensics & Bounded Recovery)
 
 ### Added
