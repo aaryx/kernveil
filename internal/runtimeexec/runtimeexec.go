@@ -19,8 +19,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kernveil/kernveil/internal/approval"
 	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/kernveil/kernveil/internal/authorization"
+	"github.com/kernveil/kernveil/internal/capabilitytoken"
 	"github.com/kernveil/kernveil/internal/execution"
+	"github.com/kernveil/kernveil/internal/identity"
 	"github.com/kernveil/kernveil/internal/sandbox"
 )
 
@@ -47,8 +51,20 @@ type Spec struct {
 	AuditPath     string
 	AuditJournal  *audit.Journal
 	StateDir      string
+	IdentityDir   string
+	ApprovalDir   string
 	ProtectedDirs []string
 	HostContext   *sandbox.HostContext
+
+	// Optional Mission 04 cryptographic session and single-use capability enforcement:
+	Authorization   *authorization.Service
+	SessionID       string
+	Principal       string
+	PolicyVersion   string
+	PolicyDigest    string
+	RequireApproval bool
+	ApprovalID      string
+	CapabilityToken *capabilitytoken.Token
 }
 
 // RunResult captures completion output for buffered one-shot executions.
@@ -69,6 +85,38 @@ type Process struct {
 	mode     Mode
 	unconf   *execution.ManagedProcess
 	confined *sandbox.ConfinedProcess
+	authSvc  *authorization.Service
+	authDec  *authorization.Decision
+}
+
+// AuthDecision returns any Mission 04 authorization decision recorded on Start.
+func (p *Process) AuthDecision() *authorization.Decision {
+	if p == nil {
+		return nil
+	}
+	return p.authDec
+}
+
+func (s Spec) effectiveHostContext() *sandbox.HostContext {
+	if s.HostContext == nil {
+		if s.IdentityDir == "" && s.ApprovalDir == "" {
+			return nil
+		}
+		resolved := sandbox.ResolveHostContext(s.AuditPath, s.StateDir, nil, nil, nil, s.ProtectedDirs).
+			WithAuthStores(s.IdentityDir, s.ApprovalDir)
+		return &resolved
+	}
+	if s.IdentityDir == "" && s.ApprovalDir == "" {
+		return s.HostContext
+	}
+	cp := *s.HostContext
+	if s.IdentityDir != "" {
+		cp = cp.WithAuthStores(s.IdentityDir, cp.ApprovalDir)
+	}
+	if s.ApprovalDir != "" {
+		cp = cp.WithAuthStores(cp.IdentityDir, s.ApprovalDir)
+	}
+	return &cp
 }
 
 // Validate checks a launch request before any process creation occurs.
@@ -94,7 +142,7 @@ func (s Spec) Validate() error {
 			AuditPath:     s.AuditPath,
 			StateDir:      s.StateDir,
 			ProtectedDirs: s.ProtectedDirs,
-			HostContext:   s.HostContext,
+			HostContext:   s.effectiveHostContext(),
 			ShutdownGrace: s.ShutdownGrace,
 		})
 		return err
@@ -126,12 +174,52 @@ func Start(ctx context.Context, spec Spec) (*Process, error) {
 	if spec.Mode != ModeConfined {
 		return nil, fmt.Errorf("runtimeexec: unsupported mode %q", spec.Mode)
 	}
-	if spec.Profile == nil {
-		return nil, errors.New("runtimeexec: CONFINED mode requires a sandbox profile")
+	if err := spec.Validate(); err != nil {
+		return nil, err
 	}
-	if strings.TrimSpace(spec.AuditPath) == "" {
-		return nil, errors.New("runtimeexec: CONFINED mode requires an audit journal path")
+
+	var authDec *authorization.Decision
+	if spec.Authorization != nil {
+		profDigest := spec.Profile.Digest()
+		polDigest := spec.PolicyDigest
+		if polDigest == "" {
+			polDigest = "sha256:profile-" + strings.TrimPrefix(profDigest, "sha256:")
+		}
+		dec, err := spec.Authorization.AuthorizeAction(ctx, authorization.ActionRequest{
+			Domain:               identity.DomainConfinedExec,
+			Principal:            spec.Principal,
+			SessionID:            spec.SessionID,
+			Audience:             "kernveil-sandbox",
+			ActionCategory:       "confined_exec",
+			TargetSummary:        spec.Command,
+			SandboxProfileDigest: profDigest,
+			PolicyVersion:        spec.PolicyVersion,
+			PolicyDigest:         polDigest,
+			Mode:                 string(ModeConfined),
+			Action: capabilitytoken.ActionSpec{
+				Domain:               identity.DomainConfinedExec,
+				SessionID:            spec.SessionID,
+				PolicyDigest:         polDigest,
+				Executable:           spec.Command,
+				ExecArgs:             spec.Args,
+				WorkingDir:           spec.WorkingDir,
+				Env:                  spec.AllowedEnv,
+				SandboxProfileDigest: profDigest,
+			},
+			ConfinementSummary: profDigest,
+			RequireApproval:    spec.RequireApproval,
+			ApprovalID:         spec.ApprovalID,
+			CapabilityToken:    spec.CapabilityToken,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dec.ReasonCode, err)
+		}
+		if !dec.Authorized {
+			return nil, fmt.Errorf("%s: %s (approval_id=%s)", dec.ReasonCode, dec.Explanation, dec.ApprovalID)
+		}
+		authDec = &dec
 	}
+
 	cp, res, err := sandbox.StartConfined(ctx, sandbox.Request{
 		Profile:       *spec.Profile,
 		Executable:    spec.Command,
@@ -141,16 +229,19 @@ func Start(ctx context.Context, spec Spec) (*Process, error) {
 		AuditJournal:  spec.AuditJournal,
 		StateDir:      spec.StateDir,
 		ProtectedDirs: spec.ProtectedDirs,
-		HostContext:   spec.HostContext,
+		HostContext:   spec.effectiveHostContext(),
 		ShutdownGrace: spec.ShutdownGrace,
 	})
 	if err != nil {
+		if authDec != nil && authDec.Receipt.CapabilityID != "" {
+			_ = spec.Authorization.RecordOutcome(authDec.Receipt, approval.StatusOutcomeUnknown, "confined launch failed: "+err.Error())
+		}
 		if res.ReasonCode != "" {
 			return nil, fmt.Errorf("%s: %w", res.ReasonCode, err)
 		}
 		return nil, err
 	}
-	return &Process{mode: ModeConfined, confined: cp}, nil
+	return &Process{mode: ModeConfined, confined: cp, authSvc: spec.Authorization, authDec: authDec}, nil
 }
 
 // Run executes a command to completion under the requested boundary while capturing bounded tails.
@@ -197,6 +288,17 @@ func Run(ctx context.Context, spec Spec, maxOutputBytes int64) (RunResult, error
 		res.ExitCode = sr.ExitCode
 		res.TimedOut = sr.ReasonCode == sandbox.ReasonTimedOut
 		res.Canceled = sr.ReasonCode == sandbox.ReasonCanceled
+		if proc.authSvc != nil && proc.authDec != nil && proc.authDec.Receipt.CapabilityID != "" {
+			status := approval.StatusCompleted
+			detail := fmt.Sprintf("exit=%d", sr.ExitCode)
+			if res.TimedOut || res.Canceled || sr.ReasonCode == sandbox.ReasonCleanupIncomplete {
+				status = approval.StatusOutcomeUnknown
+				detail = sr.ReasonCode
+			} else if sr.ExitCode != 0 || waitErr != nil {
+				status = approval.StatusFailed
+			}
+			_ = proc.authSvc.RecordOutcome(proc.authDec.Receipt, status, detail)
+		}
 		if res.TimedOut {
 			return res, context.DeadlineExceeded
 		}

@@ -11,6 +11,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kernveil/kernveil/internal/approval"
+	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/kernveil/kernveil/internal/authorization"
+	"github.com/kernveil/kernveil/internal/capabilitytoken"
+	"github.com/kernveil/kernveil/internal/config"
+	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/kernveil/kernveil/internal/keyring"
 	"github.com/kernveil/kernveil/internal/sandbox"
 )
 
@@ -80,15 +87,17 @@ func runSandboxValidate(args []string, ioCfg IO) int {
 	profilePath := fs.String("profile", "", "path to sandbox profile JSON")
 	auditPath := fs.String("audit", "", "optional audit journal path to check against write/read roots")
 	stateDir := fs.String("state-dir", "", "optional session state directory to check against write/read roots")
+	idDir := fs.String("identity-dir", "", "optional identity/keyring directory to check against write/read roots")
+	appDir := fs.String("approval-dir", "", "optional approval store directory to check against write/read roots")
 	structuralOnly := fs.Bool("structural-only", false, "skip supervisor host-context administrative checks")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil || *profilePath == "" {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox validate --profile <profile.json> [--audit <path>] [--state-dir <dir>] [--structural-only] [--json]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox validate --profile <profile.json> [--audit <path>] [--state-dir <dir>] [--identity-dir <dir>] [--approval-dir <dir>] [--structural-only] [--json]")
 		return ExitUsageOrConfig
 	}
 	p, err := readProfile(*profilePath)
 	if err == nil && !*structuralOnly {
-		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, nil, nil, nil, nil)
+		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, nil, nil, nil, nil).WithAuthStores(*idDir, *appDir)
 		err = sandbox.ValidateHostContext(p, hc)
 	}
 	if err != nil {
@@ -251,6 +260,12 @@ func runRun(ctx context.Context, args []string, ioCfg IO) int {
 	profilePath := fs.String("profile", "", "sandbox profile JSON (required)")
 	auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "audit journal path")
 	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory")
+	idDir := fs.String("identity-dir", defaultIdentityDir, "keyring and cryptographic session store directory")
+	appDir := fs.String("approval-dir", defaultApprovalDir, "approval request and revocation store directory")
+	sessionID := fs.String("session-id", "", "optional cryptographic kvs-* session id")
+	approvalID := fs.String("approval-id", "", "optional human approval kva-* request id")
+	requireApp := fs.Bool("require-approval", false, "require verified single-use human approval before launch")
+	principal := fs.String("principal", "confined-operator", "authenticated execution principal")
 	timeout := fs.Int("timeout", 0, "override profile timeout seconds")
 	asJSON := fs.Bool("json", false, "output the result JSON")
 	if err := fs.Parse(args); err != nil {
@@ -261,7 +276,7 @@ func runRun(ctx context.Context, args []string, ioCfg IO) int {
 		argv = argv[1:]
 	}
 	if *profilePath == "" || len(argv) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil run --profile <profile.json> [--audit <path>] [--state-dir <dir>] -- <executable> [args...]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil run --profile <profile.json> [--audit <path>] [--state-dir <dir>] [--identity-dir <dir>] [--approval-dir <dir>] [--require-approval] [--approval-id <id>] -- <executable> [args...]")
 		return ExitUsageOrConfig
 	}
 	p, err := readProfile(*profilePath)
@@ -289,6 +304,72 @@ func runRun(ctx context.Context, args []string, ioCfg IO) int {
 		return ExitUsageOrConfig
 	}
 
+	hc := sandbox.ResolveHostContext(*auditPath, *stateDir, nil, nil, nil, []string{filepath.Dir(*auditPath)}).
+		WithAuthStores(*idDir, *appDir)
+	if verr := sandbox.ValidateHostContext(p, hc); verr != nil {
+		fmt.Fprintf(ioCfg.Stderr, "error: sandbox profile rejected: %v\n", verr)
+		return ExitPolicyDenied
+	}
+
+	var runAuthReceipt approval.ClaimReceipt
+	var runJournal *audit.Journal
+	if *requireApp || *sessionID != "" || *approvalID != "" {
+		j, jerr := audit.OpenJournal(*auditPath, nil)
+		if jerr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open audit journal: %v\n", jerr)
+			return ExitRuntimeError
+		}
+		defer func() { _ = j.Close() }()
+		runJournal = j
+
+		svc, cleanAuth, aerr := openAuthServiceFromDirs(*idDir, *appDir, *sessionID != "", *auditPath)
+		if aerr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open authorization stores: %v\n", aerr)
+			return ExitRuntimeError
+		}
+		defer cleanAuth()
+		svc.Audit = j
+		profDigest := p.Digest()
+		polDigest := "sha256:profile-" + strings.TrimPrefix(profDigest, "sha256:")
+		sessVal := nonEmptyFallback(*sessionID, "cli-run-"+p.Name)
+		dec, derr := svc.AuthorizeAction(ctx, authorization.ActionRequest{
+			Domain:               identity.DomainConfinedExec,
+			Principal:            *principal,
+			SessionID:            sessVal,
+			Audience:             "kernveil-sandbox",
+			ActionCategory:       "confined_exec",
+			TargetSummary:        argv[0],
+			SandboxProfileDigest: profDigest,
+			PolicyDigest:         polDigest,
+			Mode:                 config.ModeConfined,
+			Action: capabilitytoken.ActionSpec{
+				Domain:               identity.DomainConfinedExec,
+				SessionID:            sessVal,
+				PolicyDigest:         polDigest,
+				Executable:           argv[0],
+				ExecArgs:             argv[1:],
+				WorkingDir:           p.WorkDir,
+				Env:                  p.EnvAllowlist,
+				SandboxProfileDigest: profDigest,
+			},
+			ConfinementSummary: profDigest,
+			RequireApproval:    *requireApp || *approvalID != "",
+			ApprovalID:         *approvalID,
+		})
+		if derr != nil || !dec.Authorized {
+			if *asJSON {
+				_ = writeJSON(ioCfg.Stdout, ioCfg.Stderr, map[string]any{
+					"authorized": false, "reason_code": dec.ReasonCode,
+					"approval_id": dec.ApprovalID, "explanation": dec.Explanation,
+				})
+			} else {
+				fmt.Fprintf(ioCfg.Stderr, "error: %s: %s (approval_id=%s)\n", dec.ReasonCode, dec.Explanation, dec.ApprovalID)
+			}
+			return ExitPolicyDenied
+		}
+		runAuthReceipt = dec.Receipt
+	}
+
 	runCtx, cancel := context.WithTimeout(ctx, time.Duration(p.TimeoutSeconds)*time.Second)
 	defer cancel()
 
@@ -298,9 +379,24 @@ func runRun(ctx context.Context, args []string, ioCfg IO) int {
 		Args:          argv[1:],
 		HostEnviron:   ioCfg.Environ,
 		AuditPath:     *auditPath,
+		AuditJournal:  runJournal,
 		StateDir:      *stateDir,
 		ProtectedDirs: []string{filepath.Dir(*auditPath)},
+		HostContext:   &hc,
 	})
+	if runAuthReceipt.CapabilityID != "" {
+		svc, cleanAuth, _ := openAuthServiceFromDirs(*idDir, *appDir, false, *auditPath)
+		if svc != nil {
+			defer cleanAuth()
+			status := approval.StatusCompleted
+			if !res.Confined || res.ReasonCode == sandbox.ReasonTimedOut || res.ReasonCode == sandbox.ReasonCanceled {
+				status = approval.StatusOutcomeUnknown
+			} else if res.ExitCode != 0 {
+				status = approval.StatusFailed
+			}
+			_ = svc.RecordOutcome(runAuthReceipt, status, res.ReasonCode)
+		}
+	}
 
 	if *asJSON {
 		code := writeJSON(ioCfg.Stdout, ioCfg.Stderr, res)
@@ -345,13 +441,93 @@ func nonEmpty(s string) string {
 	return s
 }
 
-// runSession dispatches session inspection commands.
+// runSession dispatches sandbox and cryptographic session inspection/management commands.
 func runSession(args []string, ioCfg IO) int {
 	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session <list|inspect|stop> [flags]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session <list|inspect|create|stop|revoke> [flags]")
 		return ExitUsageOrConfig
 	}
 	switch args[0] {
+	case "create":
+		fs := flag.NewFlagSet("session create", flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		idDir := fs.String("identity-dir", defaultIdentityDir, "identity & keyring storage directory")
+		principal := fs.String("principal", "local-agent", "session principal name")
+		issuer := fs.String("issuer", "local-operator", "signing issuer name")
+		domain := fs.String("domain", identity.DomainMCP, "domain: mcp_tool_call|installer_apply|confined_exec")
+		mode := fs.String("mode", config.ModeGateway, "execution mode")
+		polDigest := fs.String("policy-digest", "sha256:default", "bound policy digest")
+		ttlStr := fs.String("ttl", "30m", "session lifetime")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil {
+			return ExitUsageOrConfig
+		}
+		ttl, err := time.ParseDuration(*ttlStr)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: invalid --ttl: %v\n", err)
+			return ExitUsageOrConfig
+		}
+		kr, err := keyring.Open(*idDir)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open keyring: %v\n", err)
+			return ExitRuntimeError
+		}
+		ss, err := identity.OpenSessionStore(filepath.Join(*idDir, "sessions"))
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open session store: %v\n", err)
+			return ExitRuntimeError
+		}
+		rec, err := ss.CreateSession(identity.SessionIdentity{
+			Principal:    *principal,
+			Issuer:       *issuer,
+			Mode:         *mode,
+			Domain:       *domain,
+			PolicyDigest: *polDigest,
+		}, ttl, kr, time.Now().UTC())
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: create session: %v\n", err)
+			return ExitPolicyDenied
+		}
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, rec)
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Created session %s domain=%s principal=%s authenticated=%v expires=%s\n",
+			rec.SessionID, rec.Domain, rec.Principal, rec.Authenticated, rec.ExpiresAtUTC)
+		return ExitOK
+
+	case "revoke":
+		fs := flag.NewFlagSet("session revoke", flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		idDir := fs.String("identity-dir", defaultIdentityDir, "identity & keyring storage directory")
+		appDir := fs.String("approval-dir", defaultApprovalDir, "approval store directory")
+		id := fs.String("id", "", "cryptographic session id kvs-... (required)")
+		actor := fs.String("actor", "cli-operator", "revoking actor")
+		reason := fs.String("reason", "revoked by operator", "revocation reason")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session revoke --id <kvs-...> [--identity-dir <dir>] [--approval-dir <dir>] [--json]")
+			return ExitUsageOrConfig
+		}
+		ss, err := identity.OpenSessionStore(filepath.Join(*idDir, "sessions"))
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open session store: %v\n", err)
+			return ExitRuntimeError
+		}
+		now := time.Now().UTC()
+		rec, err := ss.Transition(*id, identity.SessionRevoked, *reason, now)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: revoke session: %v\n", err)
+			return ExitPolicyDenied
+		}
+		if appStore, aerr := approval.Open(*appDir, approval.DefaultMaxPending); aerr == nil {
+			_ = appStore.RevokeTarget("session", *id, *actor, *reason, now)
+		}
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, rec)
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Revoked session %s (state=%s)\n", rec.SessionID, rec.State)
+		return ExitOK
+
 	case "list":
 		fs := flag.NewFlagSet("session list", flag.ContinueOnError)
 		fs.SetOutput(ioCfg.Stderr)

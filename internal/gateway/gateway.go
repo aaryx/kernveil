@@ -24,8 +24,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/kernveil/kernveil/internal/approval"
 	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/kernveil/kernveil/internal/authorization"
 	"github.com/kernveil/kernveil/internal/capability"
+	"github.com/kernveil/kernveil/internal/capabilitytoken"
 	"github.com/kernveil/kernveil/internal/catalog"
 	"github.com/kernveil/kernveil/internal/config"
 	"github.com/kernveil/kernveil/internal/identity"
@@ -77,17 +80,22 @@ func (p *PipeEndpoint) Close() error {
 
 // AuthorizationRecord binds an allow decision to the exact operation that may be dispatched.
 type AuthorizationRecord struct {
-	SessionID         string `json:"session_id"`
-	RequestID         string `json:"request_id"`
-	ServerID          string `json:"server_id"`
-	ToolName          string `json:"tool_name"`
-	Operation         string `json:"operation"`
-	ToolFingerprint   string `json:"tool_fingerprint,omitempty"`
-	CatalogGeneration uint64 `json:"catalog_generation,omitempty"`
-	TrustState        string `json:"trust_state,omitempty"`
-	PolicyVersion     string `json:"policy_version"`
-	ArgumentDigest    string `json:"argument_digest,omitempty"`
-	ReasonCode        string `json:"reason_code"`
+	SessionID         string                 `json:"session_id"`
+	RequestID         string                 `json:"request_id"`
+	ServerID          string                 `json:"server_id"`
+	ToolName          string                 `json:"tool_name"`
+	Operation         string                 `json:"operation"`
+	ToolFingerprint   string                 `json:"tool_fingerprint,omitempty"`
+	CatalogGeneration uint64                 `json:"catalog_generation,omitempty"`
+	TrustState        string                 `json:"trust_state,omitempty"`
+	PolicyVersion     string                 `json:"policy_version"`
+	ArgumentDigest    string                 `json:"argument_digest,omitempty"`
+	ReasonCode        string                 `json:"reason_code"`
+	KeyID             string                 `json:"key_id,omitempty"`
+	CapabilityID      string                 `json:"capability_id,omitempty"`
+	ApprovalID        string                 `json:"approval_id,omitempty"`
+	ActionDigest      string                 `json:"action_digest,omitempty"`
+	ClaimReceipt      *approval.ClaimReceipt `json:"-"`
 }
 
 type internalResult struct {
@@ -129,6 +137,9 @@ type Gateway struct {
 	cat      *catalog.Store
 	trust    *tooltrust.Store
 	trustErr error
+
+	authSvc   *authorization.Service
+	principal string
 
 	sessionID string
 	stateMu   sync.Mutex
@@ -199,6 +210,23 @@ func New(cfg *config.Config, engine *policy.Engine, auditSink AuditSink, clientI
 
 // SessionID returns the unique gateway session identifier.
 func (g *Gateway) SessionID() string { return g.sessionID }
+
+// SetSessionID overrides the gateway session identifier with a supervisor-minted
+// Mission 04 cryptographic SessionIdentity ID before Run starts.
+func (g *Gateway) SetSessionID(id string) {
+	if strings.TrimSpace(id) != "" {
+		g.sessionID = strings.TrimSpace(id)
+	}
+}
+
+// SetAuthorization attaches Mission 04 cryptographic session, capability, and
+// human-approval verification to the gateway.
+func (g *Gateway) SetAuthorization(svc *authorization.Service, principal string) {
+	g.authSvc = svc
+	if strings.TrimSpace(principal) != "" {
+		g.principal = strings.TrimSpace(principal)
+	}
+}
 
 // State returns the current MCP session lifecycle state.
 func (g *Gateway) State() string { return g.getState() }
@@ -444,6 +472,17 @@ func (g *Gateway) handleToolCall(ctx context.Context, msg *protocol.Message) err
 		return g.sendClientError(msg.ID, protocol.ErrCodeInvalidParams, "invalid tools/call params")
 	}
 
+	approvalID, capTok, sanitizedParams, metaErr := extractAndStripKernveilMeta(msg.Params, params.Meta)
+	if metaErr != nil {
+		return g.sendClientError(msg.ID, protocol.ErrCodeInvalidParams, "invalid _meta.kernveil payload: "+metaErr.Error())
+	}
+	fwdMsg := msg
+	if sanitizedParams != nil {
+		cp := *msg
+		cp.Params = sanitizedParams
+		fwdMsg = &cp
+	}
+
 	toolID := identity.ToolID{ServerID: g.cfg.Gateway.ServerID, Name: params.Name}
 
 	// Session-scoped metadata drift gate (Mission 00 behavior, preserved).
@@ -569,7 +608,64 @@ func (g *Gateway) handleToolCall(ctx context.Context, msg *protocol.Message) err
 				PolicyVersion: g.cfg.PolicyVersion, ArgumentDigest: argDigest,
 				ReasonCode: decRes.ReasonCode,
 			}
-			return g.forwardClientRequest(ctx, msg, auth)
+			return g.forwardClientRequest(ctx, fwdMsg, auth)
+		}
+		if decRes.RequiresApproval && g.authSvc != nil {
+			principal := g.principal
+			if principal == "" {
+				principal = "mcp-client"
+			}
+			polDigest := g.engine.PolicyDigest()
+			authDec, authErr := g.authSvc.AuthorizeAction(ctx, authorization.ActionRequest{
+				Domain:          identity.DomainMCP,
+				Principal:       principal,
+				SessionID:       g.sessionID,
+				Audience:        "kernveil-mcp",
+				ActionCategory:  "mcp_tool_call",
+				ServerID:        g.cfg.Gateway.ServerID,
+				TargetSummary:   toolID.String(),
+				ToolName:        params.Name,
+				ToolFingerprint: observedFP,
+				PolicyVersion:   g.cfg.PolicyVersion,
+				PolicyDigest:    polDigest,
+				Mode:            g.cfg.Mode,
+				Action: capabilitytoken.ActionSpec{
+					Domain:          identity.DomainMCP,
+					SessionID:       g.sessionID,
+					PolicyDigest:    polDigest,
+					ServerID:        g.cfg.Gateway.ServerID,
+					ToolName:        params.Name,
+					ToolFingerprint: observedFP,
+					Args:            args,
+				},
+				RedactedSummary: map[string]string{
+					"argument_count": fmt.Sprintf("%d", len(args)),
+					"argument_keys":  strings.Join(sortedKeys(args), ","),
+				},
+				RequireApproval: true,
+				ApprovalID:      approvalID,
+				CapabilityToken: capTok,
+			})
+			if authErr != nil || !authDec.Authorized {
+				return g.sendClientErrorData(msg.ID, protocol.ErrCodePolicyDenied,
+					fmt.Sprintf("policy requires approval for tool %q (%s)", params.Name, authDec.ReasonCode),
+					map[string]any{
+						"reason_code":   authDec.ReasonCode,
+						"approval_id":   authDec.ApprovalID,
+						"action_digest": authDec.ActionDigest,
+					})
+			}
+			recCopy := authDec.Receipt
+			auth := &AuthorizationRecord{
+				SessionID: g.sessionID, RequestID: msg.IDKey(), ServerID: g.cfg.Gateway.ServerID,
+				ToolName: params.Name, Operation: "tools/call", ToolFingerprint: observedFP,
+				CatalogGeneration: snap.Generation, TrustState: string(trustState),
+				PolicyVersion: g.cfg.PolicyVersion, ArgumentDigest: argDigest,
+				ReasonCode: authDec.ReasonCode, KeyID: authDec.KeyID,
+				CapabilityID: authDec.CapabilityID, ApprovalID: authDec.ApprovalID,
+				ActionDigest: authDec.ActionDigest, ClaimReceipt: &recCopy,
+			}
+			return g.forwardClientRequest(ctx, fwdMsg, auth)
 		}
 		denied := baseAudit
 		denied.Decision = config.ActionDeny
@@ -577,6 +673,13 @@ func (g *Gateway) handleToolCall(ctx context.Context, msg *protocol.Message) err
 		_, _ = g.audit.Append(ctx, denied)
 		return g.sendClientError(msg.ID, protocol.ErrCodePolicyDenied,
 			fmt.Sprintf("policy denied tool %q (%s)", params.Name, decRes.ReasonCode))
+	}
+
+	if g.authSvc != nil {
+		if err := g.authSvc.VerifySession(ctx, g.sessionID, identity.DomainMCP, g.engine.PolicyDigest(), "mcp_tool_call", g.cfg.Mode); err != nil {
+			return g.sendClientError(msg.ID, protocol.ErrCodePolicyDenied,
+				fmt.Sprintf("session rejected for tool %q (%s)", params.Name, authorization.MapAuthError(err)))
+		}
 	}
 
 	// Mandatory pre-dispatch audit MUST persist before forwarding upstream.
@@ -595,7 +698,7 @@ func (g *Gateway) handleToolCall(ctx context.Context, msg *protocol.Message) err
 		PolicyVersion: g.cfg.PolicyVersion, ArgumentDigest: argDigest,
 		ReasonCode: decRes.ReasonCode,
 	}
-	return g.forwardClientRequest(ctx, msg, auth)
+	return g.forwardClientRequest(ctx, fwdMsg, auth)
 }
 
 func decodeArguments(raw json.RawMessage) (map[string]any, error) {
@@ -714,6 +817,9 @@ func (g *Gateway) handleRequestTimeout(upIDStr string) {
 		}
 		<-g.inflightSem
 		if pr.isToolCall {
+			if pr.auth != nil && pr.auth.ClaimReceipt != nil && g.authSvc != nil {
+				_ = g.authSvc.RecordOutcome(*pr.auth.ClaimReceipt, approval.StatusOutcomeUnknown, "upstream request timed out")
+			}
 			_, _ = g.audit.Append(context.Background(), audit.EventInput{
 				SessionID:         g.sessionID,
 				RequestID:         pr.clientIDKey,
@@ -728,6 +834,10 @@ func (g *Gateway) handleRequestTimeout(upIDStr string) {
 				ToolFingerprint:   auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ToolFingerprint }),
 				CatalogGeneration: auditGen(pr.auth),
 				TrustState:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.TrustState }),
+				KeyID:             auditField(pr.auth, func(a *AuthorizationRecord) string { return a.KeyID }),
+				CapabilityID:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.CapabilityID }),
+				ApprovalID:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ApprovalID }),
+				ActionDigest:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ActionDigest }),
 			})
 		}
 		_ = g.sendClientError(pr.clientID, protocol.ErrCodeInternalError, "upstream request timed out")
@@ -847,16 +957,23 @@ func (g *Gateway) completePending(upIDStr string, resp *protocol.Message, sendEr
 
 		if pr.isToolCall {
 			outcome := audit.OutcomeSucceeded
+			appStatus := approval.StatusCompleted
 			reason := "UPSTREAM_OK"
 			if upstreamWriteFailed || sendErr != nil {
 				outcome = audit.OutcomeUnknown
+				appStatus = approval.StatusOutcomeUnknown
 				reason = "UPSTREAM_DISPATCH_ERROR"
 			} else if resp != nil && resp.Error != nil {
 				outcome = audit.OutcomeFailed
+				appStatus = approval.StatusFailed
 				reason = fmt.Sprintf("UPSTREAM_RPC_ERR_%d", resp.Error.Code)
 			} else if resp != nil && isToolResultError(resp.Result) {
 				outcome = audit.OutcomeFailed
+				appStatus = approval.StatusFailed
 				reason = "UPSTREAM_TOOL_IS_ERROR"
+			}
+			if pr.auth != nil && pr.auth.ClaimReceipt != nil && g.authSvc != nil {
+				_ = g.authSvc.RecordOutcome(*pr.auth.ClaimReceipt, appStatus, reason)
 			}
 			_, _ = g.audit.Append(context.Background(), audit.EventInput{
 				SessionID:         g.sessionID,
@@ -872,6 +989,10 @@ func (g *Gateway) completePending(upIDStr string, resp *protocol.Message, sendEr
 				ToolFingerprint:   auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ToolFingerprint }),
 				CatalogGeneration: auditGen(pr.auth),
 				TrustState:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.TrustState }),
+				KeyID:             auditField(pr.auth, func(a *AuthorizationRecord) string { return a.KeyID }),
+				CapabilityID:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.CapabilityID }),
+				ApprovalID:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ApprovalID }),
+				ActionDigest:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ActionDigest }),
 			})
 		}
 
@@ -1319,11 +1440,62 @@ func (g *Gateway) writeUpstreamNonBlocking(msg *protocol.Message) error {
 }
 
 func (g *Gateway) sendClientError(rawID json.RawMessage, code int, message string) error {
-	resp, err := protocol.NewErrorResponse(rawID, code, message, nil)
+	return g.sendClientErrorData(rawID, code, message, nil)
+}
+
+func (g *Gateway) sendClientErrorData(rawID json.RawMessage, code int, message string, data any) error {
+	resp, err := protocol.NewErrorResponse(rawID, code, message, data)
 	if err != nil {
 		return err
 	}
 	return g.writeClient(resp)
+}
+
+func extractAndStripKernveilMeta(rawParams, rawMeta json.RawMessage) (approvalID string, capTok *capabilitytoken.Token, sanitized json.RawMessage, err error) {
+	if len(bytes.TrimSpace(rawMeta)) == 0 || bytes.Equal(bytes.TrimSpace(rawMeta), []byte("null")) {
+		return "", nil, nil, nil
+	}
+	var metaMap map[string]json.RawMessage
+	if err := json.Unmarshal(rawMeta, &metaMap); err != nil {
+		return "", nil, nil, errors.New("_meta must be a JSON object")
+	}
+	kvRaw, hasKV := metaMap["kernveil"]
+	if !hasKV {
+		return "", nil, nil, nil
+	}
+	var kv struct {
+		ApprovalID      string          `json:"approval_id,omitempty"`
+		CapabilityToken json.RawMessage `json:"capability_token,omitempty"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(kvRaw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&kv); err != nil {
+		return "", nil, nil, err
+	}
+	approvalID = strings.TrimSpace(kv.ApprovalID)
+	if len(bytes.TrimSpace(kv.CapabilityToken)) > 0 && !bytes.Equal(bytes.TrimSpace(kv.CapabilityToken), []byte("null")) {
+		t, decErr := capabilitytoken.DecodeToken(kv.CapabilityToken)
+		if decErr != nil {
+			return "", nil, nil, decErr
+		}
+		capTok = &t
+	}
+	delete(metaMap, "kernveil")
+	var paramsObj map[string]json.RawMessage
+	if err := json.Unmarshal(rawParams, &paramsObj); err != nil {
+		return "", nil, nil, err
+	}
+	if len(metaMap) == 0 {
+		delete(paramsObj, "_meta")
+	} else {
+		newMeta, err := json.Marshal(metaMap)
+		if err != nil {
+			return "", nil, nil, err
+		}
+		paramsObj["_meta"] = newMeta
+	}
+	sanitized, err = json.Marshal(paramsObj)
+	return approvalID, capTok, sanitized, err
 }
 
 func (g *Gateway) protocolVersion() string {

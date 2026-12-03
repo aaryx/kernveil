@@ -61,6 +61,11 @@ jobs:
           go test -run='^$' -fuzz='^FuzzValidateHostContext$' -fuzztime=10s ./internal/sandbox
           go test -run='^$' -fuzz='^FuzzDecodeSessionRecord$' -fuzztime=10s ./internal/sandbox
           go test -run='^$' -fuzz='^FuzzSpecValidate$' -fuzztime=10s ./internal/runtimeexec
+          go test -run='^$' -fuzz='^FuzzDecodeAndVerifySignature$' -fuzztime=10s ./internal/keyring
+          go test -run='^$' -fuzz='^FuzzDecodeSessionIdentity$' -fuzztime=10s ./internal/identity
+          go test -run='^$' -fuzz='^FuzzDecodeCapabilityToken$' -fuzztime=10s ./internal/capabilitytoken
+          go test -run='^$' -fuzz='^FuzzComputeActionDigest$' -fuzztime=10s ./internal/capabilitytoken
+          go test -run='^$' -fuzz='^FuzzDecodeRequest$' -fuzztime=10s ./internal/approval
 
       - name: Security Vulnerability Check (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
@@ -91,7 +96,7 @@ jobs:
         run: |
           ./.artifacts/ci-bin/kernveil sandbox doctor --json | tee doctor.json
           grep -q '"confined_supported": true' doctor.json
-          go test -v -count=1 ./internal/sandbox ./internal/runtimeexec ./internal/installer ./tests/integration | tee kernel-tests.log
+          go test -v -count=1 ./internal/sandbox ./internal/runtimeexec ./internal/installer ./internal/approval ./tests/integration | tee kernel-tests.log
           for req in \
             TestLaunchEstablishesAttestedBoundary \
             TestNetworkNamespaceHasNoConnectivity \
@@ -99,7 +104,9 @@ jobs:
             TestStartConfined_InteractiveStdioAndStderrBackpressure \
             TestModeConfined_EndToEndOnLinux \
             TestMediator_RealConfinedRunnerOnLinux \
-            TestConfinedMCPGateway_EndToEnd; do
+            TestConfinedMCPGateway_EndToEnd \
+            TestLinuxConfinedChildCannotReadKeyringOrApprovalCanaries \
+            TestClaimSingleUseCrossProcessOnceOnly; do
             grep -q -- "--- PASS: $req" kernel-tests.log || {
               echo "ERROR: Required kernel enforcement test did not PASS (skipped or failed): $req"
               exit 1

@@ -26,6 +26,7 @@ try {
         @('sandbox.test', './internal/sandbox'),
         @('runtimeexec.test', './internal/runtimeexec'),
         @('installer.test', './internal/installer'),
+        @('approval.test', './internal/approval'),
         @('cli.test', './internal/cli'),
         @('integration.test', './tests/integration')
     )) {
@@ -47,7 +48,12 @@ $wslCmd = @(
     "grep -q -- '--- PASS: TestLaunchEstablishesAttestedBoundary' /tmp/kv-sandbox.log",
     "grep -q -- '--- PASS: TestSeccompDeniesDocumentedSyscallInWorkload' /tmp/kv-sandbox.log",
     "grep -q -- '--- PASS: TestStartConfined_InteractiveStdioAndStderrBackpressure' /tmp/kv-sandbox.log",
+    "grep -q -- '--- PASS: TestLinuxConfinedChildCannotReadKeyringOrApprovalCanaries' /tmp/kv-sandbox.log",
     'rm -f /tmp/kv-sandbox.log',
+    "echo '=== 3b. approval.test ==='",
+    './.artifacts/linux-bin/approval.test -test.v -test.count=1 | tee /tmp/kv-approval.log',
+    "grep -q -- '--- PASS: TestClaimSingleUseCrossProcessOnceOnly' /tmp/kv-approval.log",
+    'rm -f /tmp/kv-approval.log',
     "echo '=== 4. runtimeexec.test ==='",
     './.artifacts/linux-bin/runtimeexec.test -test.v -test.count=1 | tee /tmp/kv-rtexec.log',
     "grep -q -- '--- PASS: TestModeConfined_EndToEndOnLinux' /tmp/kv-rtexec.log",

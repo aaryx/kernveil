@@ -17,8 +17,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kernveil/kernveil/internal/approval"
 	"github.com/kernveil/kernveil/internal/artifact"
 	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/kernveil/kernveil/internal/authorization"
+	"github.com/kernveil/kernveil/internal/capabilitytoken"
+	"github.com/kernveil/kernveil/internal/identity"
 	"github.com/kernveil/kernveil/internal/installplan"
 	"github.com/kernveil/kernveil/internal/pkgid"
 	"github.com/kernveil/kernveil/internal/runtimeexec"
@@ -81,6 +85,8 @@ type SandboxOptions struct {
 	AuditPath    string
 	AuditJournal *audit.Journal
 	StateDir     string
+	IdentityDir  string
+	ApprovalDir  string
 	HostContext  *sandbox.HostContext
 }
 
@@ -127,6 +133,8 @@ func runViaRuntimeExec(ctx context.Context, spec Spec, sb *SandboxOptions) (Resu
 		rxSpec.AuditPath = sb.AuditPath
 		rxSpec.AuditJournal = sb.AuditJournal
 		rxSpec.StateDir = sb.StateDir
+		rxSpec.IdentityDir = sb.IdentityDir
+		rxSpec.ApprovalDir = sb.ApprovalDir
 		rxSpec.HostContext = sb.HostContext
 	}
 	rr, err := runtimeexec.Run(runCtx, rxSpec, spec.MaxOutputBytes)
@@ -153,6 +161,9 @@ type Request struct {
 	PlanDigest string
 	// Confirm is the explicit user authorization to execute.
 	Confirm bool
+	// ApprovalID and CapabilityToken bind optional Mission 04 single-use capability approval.
+	ApprovalID      string
+	CapabilityToken *capabilitytoken.Token
 }
 
 // Outcome distinguishes authorization, dispatch, installation and verification.
@@ -164,6 +175,9 @@ type Outcome struct {
 	Confined             bool   `json:"confined"`
 	SandboxSessionID     string `json:"sandbox_session_id,omitempty"`
 	SandboxProfileDigest string `json:"sandbox_profile_digest,omitempty"`
+	ApprovalID           string `json:"approval_id,omitempty"`
+	CapabilityID         string `json:"capability_id,omitempty"`
+	ActionDigest         string `json:"action_digest,omitempty"`
 	ReasonCode           string `json:"reason_code"`
 	Explanation          string `json:"explanation"`
 	PlanID               string `json:"plan_id,omitempty"`
@@ -179,14 +193,17 @@ type Outcome struct {
 
 // Mediator applies one validated plan under one compiled policy.
 type Mediator struct {
-	Plan      installplan.Plan
-	Engine    *supplypolicy.Engine
-	Journal   *audit.Journal
-	Executor  Executor
-	Store     *artifact.Store
-	Sandbox   *SandboxOptions
-	SessionID string
-	Mode      string
+	Plan            installplan.Plan
+	Engine          *supplypolicy.Engine
+	Journal         *audit.Journal
+	Authorization   *authorization.Service
+	RequireApproval bool
+	Principal       string
+	Executor        Executor
+	Store           *artifact.Store
+	Sandbox         *SandboxOptions
+	SessionID       string
+	Mode            string
 	// Commands maps ecosystem -> approved installer executable.
 	Commands    map[string]string
 	AllowedEnv  []string
@@ -250,11 +267,15 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		out.SandboxProfileDigest = m.Sandbox.Profile.Digest()
 		hc := m.Sandbox.HostContext
 		if hc == nil {
-			resolved := sandbox.ResolveHostContext(m.Sandbox.AuditPath, m.Sandbox.StateDir, nil, nil, []string{m.Store.Root()}, nil)
+			resolved := sandbox.ResolveHostContext(m.Sandbox.AuditPath, m.Sandbox.StateDir, nil, nil, []string{m.Store.Root()}, nil).
+				WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir)
 			hc = &resolved
-		} else if m.Store != nil {
+		} else {
 			copyHC := *hc
-			copyHC.ArtifactDirs = append(append([]string(nil), copyHC.ArtifactDirs...), m.Store.Root())
+			if m.Store != nil {
+				copyHC.ArtifactDirs = append(append([]string(nil), copyHC.ArtifactDirs...), m.Store.Root())
+			}
+			copyHC = copyHC.WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir)
 			hc = &copyHC
 		}
 		if _, err := sandbox.Prepare(sandbox.Request{
@@ -273,9 +294,56 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		return m.deny(out, CodeDeniedAudit, "mandatory audit journal is not configured")
 	}
 
+	var authDec authorization.Decision
+	if m.Authorization != nil {
+		artMap := make(map[string]string, len(m.Plan.Artifacts))
+		for _, a := range m.Plan.Artifacts {
+			artMap[a.Name+"@"+a.Version] = a.VerifiedDigest
+		}
+		target := m.Plan.Ecosystem + "/" + m.Plan.RootIdentity.CanonicalName + "@" + m.Plan.RootIdentity.ExactVersion
+		var err error
+		authDec, err = m.Authorization.AuthorizeAction(ctx, authorization.ActionRequest{
+			Domain:               identity.DomainInstaller,
+			Principal:            m.Principal,
+			SessionID:            m.SessionID,
+			Audience:             "kernveil-installer",
+			ActionCategory:       "supply_chain_install",
+			TargetSummary:        target,
+			PlanID:               m.Plan.PlanID,
+			PlanDigest:           m.Plan.PlanDigest,
+			SandboxProfileDigest: out.SandboxProfileDigest,
+			PolicyVersion:        m.Engine.PolicyVersion(),
+			PolicyDigest:         m.Engine.PolicyDigest(),
+			Mode:                 m.Mode,
+			Action: capabilitytoken.ActionSpec{
+				Domain:               identity.DomainInstaller,
+				SessionID:            m.SessionID,
+				PolicyDigest:         m.Engine.PolicyDigest(),
+				PlanID:               m.Plan.PlanID,
+				PlanDigest:           m.Plan.PlanDigest,
+				Ecosystem:            m.Plan.Ecosystem,
+				InputDigest:          m.Plan.InstallInputDigest,
+				ArtifactDigests:      artMap,
+				TargetDir:            m.Plan.TargetDir,
+				SandboxProfileDigest: out.SandboxProfileDigest,
+			},
+			ConfinementSummary: out.SandboxProfileDigest,
+			RequireApproval:    m.RequireApproval,
+			ApprovalID:         req.ApprovalID,
+			CapabilityToken:    req.CapabilityToken,
+		})
+		out.ApprovalID = authDec.ApprovalID
+		out.CapabilityID = authDec.CapabilityID
+		out.ActionDigest = authDec.ActionDigest
+		if err != nil || !authDec.Authorized {
+			return m.deny(out, authDec.ReasonCode, authDec.Explanation)
+		}
+	}
+
 	// Mandatory durable authorization evidence precedes dispatch.
 	pre, err := m.Journal.Append(ctx, audit.EventInput{
 		SessionID:      m.SessionID,
+		RequestID:      out.ApprovalID,
 		ActionCategory: "supply_chain_install",
 		TargetIdentity: m.Plan.Ecosystem + "/" + m.Plan.RootIdentity.CanonicalName + "@" + m.Plan.RootIdentity.ExactVersion,
 		PolicyVersion:  m.Engine.PolicyVersion(),
@@ -283,15 +351,23 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		ReasonCode:     CodeAuthorized,
 		Outcome:        audit.OutcomeAuthorizedPreDispatch,
 		Mode:           m.Mode,
+		KeyID:          authDec.KeyID,
+		CapabilityID:   authDec.CapabilityID,
+		ApprovalID:     authDec.ApprovalID,
+		ActionDigest:   authDec.ActionDigest,
 		Metadata:       m.auditMetadata(out, spec),
 	})
 	if err != nil {
+		if m.Authorization != nil {
+			_ = m.Authorization.RecordOutcome(authDec.Receipt, approval.StatusOutcomeUnknown, "pre-dispatch audit failed")
+		}
 		return m.deny(out, CodeDeniedAudit, "mandatory pre-dispatch audit failed: "+err.Error())
 	}
 	out.AuditSequence = pre.Sequence
 
 	disp, err := m.Journal.Append(ctx, audit.EventInput{
 		SessionID:      m.SessionID,
+		RequestID:      out.ApprovalID,
 		ActionCategory: "supply_chain_install",
 		TargetIdentity: m.Plan.Ecosystem + "/" + m.Plan.RootIdentity.CanonicalName + "@" + m.Plan.RootIdentity.ExactVersion,
 		PolicyVersion:  m.Engine.PolicyVersion(),
@@ -299,9 +375,16 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		ReasonCode:     CodeAuthorized,
 		Outcome:        audit.OutcomeDispatched,
 		Mode:           m.Mode,
+		KeyID:          authDec.KeyID,
+		CapabilityID:   authDec.CapabilityID,
+		ApprovalID:     authDec.ApprovalID,
+		ActionDigest:   authDec.ActionDigest,
 		Metadata:       m.auditMetadata(out, spec),
 	})
 	if err != nil {
+		if m.Authorization != nil {
+			_ = m.Authorization.RecordOutcome(authDec.Receipt, approval.StatusOutcomeUnknown, "dispatch audit failed")
+		}
 		out.ReasonCode = CodeDeniedAudit
 		out.Explanation = "dispatch audit failed: " + err.Error()
 		return out, err
@@ -366,17 +449,21 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 	}
 
 	outcome := audit.OutcomeSucceeded
+	appStatus := approval.StatusCompleted
 	if !out.Installed {
 		outcome = audit.OutcomeFailed
+		appStatus = approval.StatusFailed
 	}
-	if out.ReasonCode == CodeUnknown {
+	if out.ReasonCode == CodeUnknown || out.ReasonCode == CodePostVerifyFailed || out.ReasonCode == CodeTimedOut || out.ReasonCode == CodeCanceled {
 		outcome = audit.OutcomeUnknown
+		appStatus = approval.StatusOutcomeUnknown
 	}
-	if out.ReasonCode == CodePostVerifyFailed {
-		outcome = audit.OutcomeUnknown
+	if m.Authorization != nil && authDec.Receipt.CapabilityID != "" {
+		_ = m.Authorization.RecordOutcome(authDec.Receipt, appStatus, out.ReasonCode)
 	}
 	completion, auditErr := m.Journal.Append(ctx, audit.EventInput{
 		SessionID:      m.SessionID,
+		RequestID:      out.ApprovalID,
 		ActionCategory: "supply_chain_install",
 		TargetIdentity: m.Plan.Ecosystem + "/" + m.Plan.RootIdentity.CanonicalName + "@" + m.Plan.RootIdentity.ExactVersion,
 		PolicyVersion:  m.Engine.PolicyVersion(),
@@ -384,6 +471,10 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		ReasonCode:     out.ReasonCode,
 		Outcome:        outcome,
 		Mode:           m.Mode,
+		KeyID:          authDec.KeyID,
+		CapabilityID:   authDec.CapabilityID,
+		ApprovalID:     authDec.ApprovalID,
+		ActionDigest:   authDec.ActionDigest,
 		Metadata:       m.auditMetadata(out, spec),
 	})
 	if auditErr != nil {

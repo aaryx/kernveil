@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	Version = "0.3.1-mission03.1"
+	Version = "0.4.0-mission04"
 
 	ExitOK              = 0
 	ExitRuntimeError    = 1
@@ -99,6 +99,12 @@ func Run(ctx context.Context, args []string, ioCfg IO) int {
 		return runTools(ctx, args[1:], ioCfg)
 	case "trust":
 		return runTrust(args[1:], ioCfg)
+	case "identity":
+		return runIdentity(args[1:], ioCfg)
+	case "capability":
+		return runCapability(args[1:], ioCfg)
+	case "approval":
+		return runApproval(args[1:], ioCfg)
 	default:
 		fmt.Fprintf(ioCfg.Stderr, "error: unknown command %q\n", args[0])
 		printUsage(ioCfg.Stderr)
@@ -107,7 +113,7 @@ func Run(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, `KERNVEIL — Zero-Trust Runtime Security for Autonomous AI Agents (Mission 00)
+	fmt.Fprintln(w, `KERNVEIL — Zero-Trust Runtime Security for Autonomous AI Agents
 
 Usage:
   kernveil <command> [flags]
@@ -118,13 +124,14 @@ Commands:
   init               Generate a default-deny starter kernveil.json configuration
   proxy              Run stdio MCP security gateway mediating an upstream server (--profile for CONFINED)
   run                Launch one command inside a verified kernel sandbox (CONFINED)
+  identity           Manage cryptographic Ed25519ctx keyring and issuer keys (init|inspect|rotate|revoke|register-key)
+  capability         Inspect, verify, or revoke scoped capability credentials (inspect|verify|revoke)
+  approval           Manage human approval requests (list|inspect|approve|deny|revoke)
   sandbox doctor     Measure kernel enforcement capabilities on this host
   sandbox validate   Strictly validate a sandbox profile
   sandbox explain    Explain every enforced control of a sandbox profile
   sandbox init       Generate an explicit strict-offline sandbox profile
-  session list       List recorded execution sessions
-  session inspect    Inspect one session record and its boundary evidence
-  session stop       Terminate a verified-owned session supervisor
+  session            Manage sandbox and cryptographic sessions (list|inspect|create|stop|revoke)
   policy validate    Strictly validate a kernveil.json configuration file
   policy explain     Explain deterministic authorization for a simulated tool call
   policy simulate    Non-executing policy simulation with trust and fingerprint context
@@ -299,6 +306,10 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 	cfgPath := fs.String("config", "", "path to kernveil.json config (required)")
 	profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON for upstream MCP confinement")
 	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
+	idDir := fs.String("identity-dir", defaultIdentityDir, "keyring and cryptographic session store directory")
+	appDir := fs.String("approval-dir", defaultApprovalDir, "human approval request and revocation store directory")
+	sessionID := fs.String("session-id", "", "optional existing cryptographic kvs-* session id")
+	principal := fs.String("principal", "mcp-client", "authenticated client principal name")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsageOrConfig
 	}
@@ -307,7 +318,7 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		rem = rem[1:]
 	}
 	if *cfgPath == "" || len(rem) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil proxy --config <kernveil.json> [--profile <sandbox.json>] [--state-dir <dir>] -- <upstream-cmd> [args...]")
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil proxy --config <kernveil.json> [--profile <sandbox.json>] [--state-dir <dir>] [--identity-dir <dir>] [--approval-dir <dir>] [--session-id <kvs-...>] -- <upstream-cmd> [args...]")
 		return ExitUsageOrConfig
 	}
 
@@ -347,7 +358,8 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		if cfg.Trust.Path != "" {
 			trustDirs = append(trustDirs, filepath.Dir(cfg.Trust.Path))
 		}
-		hc = sandbox.ResolveHostContext(cfg.Audit.Path, *stateDir, policyDirs, trustDirs, nil, nil)
+		hc = sandbox.ResolveHostContext(cfg.Audit.Path, *stateDir, policyDirs, trustDirs, nil, nil).
+			WithAuthStores(*idDir, *appDir)
 		if verr := sandbox.ValidateHostContext(prof, hc); verr != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: sandbox profile rejected: %v\n", verr)
 			return ExitPolicyDenied
@@ -356,6 +368,8 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 		rxSpec.Profile = &prof
 		rxSpec.AuditPath = cfg.Audit.Path
 		rxSpec.StateDir = *stateDir
+		rxSpec.IdentityDir = *idDir
+		rxSpec.ApprovalDir = *appDir
 		rxSpec.HostContext = &hc
 		if err := rxSpec.Validate(); err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: confinement validation failed: %v\n", err)
@@ -406,6 +420,25 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: initialize gateway: %v\n", err)
 		return ExitRuntimeError
+	}
+	if *sessionID != "" {
+		gw.SetSessionID(*sessionID)
+	}
+	needAuth := *sessionID != "" || configHasRequireApproval(cfg)
+	if !needAuth {
+		if _, serr := os.Stat(filepath.Join(*idDir, "keyring.json")); serr == nil {
+			needAuth = true
+		}
+	}
+	if needAuth {
+		svc, cleanAuth, aerr := openAuthServiceFromDirs(*idDir, *appDir, *sessionID != "", cfg.Audit.Path)
+		if aerr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: initialize authorization stores: %v\n", aerr)
+			return ExitRuntimeError
+		}
+		defer cleanAuth()
+		svc.Audit = journal
+		gw.SetAuthorization(svc, *principal)
 	}
 	boundaryLabel := "UNCONFINED"
 	if proc.Confined() {

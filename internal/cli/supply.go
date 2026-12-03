@@ -15,6 +15,7 @@ import (
 
 	"github.com/kernveil/kernveil/internal/artifact"
 	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/kernveil/kernveil/internal/authorization"
 	"github.com/kernveil/kernveil/internal/cache"
 	"github.com/kernveil/kernveil/internal/config"
 	"github.com/kernveil/kernveil/internal/depgraph"
@@ -578,6 +579,12 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "mandatory audit journal path")
 	profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON for confined installer execution")
 	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
+	idDir := fs.String("identity-dir", defaultIdentityDir, "keyring and cryptographic session store directory")
+	appDir := fs.String("approval-dir", defaultApprovalDir, "human approval store directory")
+	sessionID := fs.String("session-id", "", "optional cryptographic kvs-* session id")
+	approvalID := fs.String("approval-id", "", "optional human approval kva-* request id")
+	requireApp := fs.Bool("require-approval", false, "require verified single-use human approval before install")
+	principal := fs.String("principal", "local-installer", "authenticated installer principal")
 	timeoutMS := fs.Int("timeout-ms", 600000, "installer lifetime bound")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil || *planPath == "" {
@@ -614,11 +621,14 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 		if *storeDir != "" {
 			artifactDirs = append(artifactDirs, *storeDir)
 		}
-		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, policyDirs, nil, artifactDirs, nil)
+		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, policyDirs, nil, artifactDirs, nil).
+			WithAuthStores(*idDir, *appDir)
 		sbOpts = &installer.SandboxOptions{
 			Profile:     &prof,
 			AuditPath:   *auditPath,
 			StateDir:    *stateDir,
+			IdentityDir: *idDir,
+			ApprovalDir: *appDir,
 			HostContext: &hc,
 		}
 	}
@@ -660,18 +670,32 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 		fmt.Fprintf(ioCfg.Stderr, "error: open artifact store: %v\n", err)
 		return ExitRuntimeError
 	}
+	var authSvc *authorization.Service
+	if *requireApp || *sessionID != "" || *approvalID != "" {
+		svc, cleanAuth, aerr := openAuthServiceFromDirs(*idDir, *appDir, *sessionID != "", *auditPath)
+		if aerr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open authorization stores: %v\n", aerr)
+			return ExitRuntimeError
+		}
+		defer cleanAuth()
+		svc.Audit = journal
+		authSvc = svc
+	}
 	mediator := &installer.Mediator{
-		Plan:        plan,
-		Engine:      engine,
-		Journal:     journal,
-		Store:       st,
-		Sandbox:     sbOpts,
-		SessionID:   "cli-install-" + plan.PlanID,
-		Mode:        config.ModeGateway,
-		Commands:    commands,
-		AllowedEnv:  append([]string(nil), config.DefaultConfig().Execution.AllowedEnv...),
-		HostEnviron: ioCfg.Environ,
-		Timeout:     time.Duration(*timeoutMS) * time.Millisecond,
+		Plan:            plan,
+		Engine:          engine,
+		Journal:         journal,
+		Authorization:   authSvc,
+		RequireApproval: *requireApp || *approvalID != "",
+		Principal:       *principal,
+		Store:           st,
+		Sandbox:         sbOpts,
+		SessionID:       nonEmptyFallback(*sessionID, "cli-install-"+plan.PlanID),
+		Mode:            config.ModeGateway,
+		Commands:        commands,
+		AllowedEnv:      append([]string(nil), config.DefaultConfig().Execution.AllowedEnv...),
+		HostEnviron:     ioCfg.Environ,
+		Timeout:         time.Duration(*timeoutMS) * time.Millisecond,
 	}
 	if sbOpts != nil {
 		mediator.Mode = sandbox.ModeConfined
@@ -679,7 +703,11 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	if len(mediator.HostEnviron) == 0 {
 		mediator.HostEnviron = os.Environ()
 	}
-	out, applyErr := mediator.Apply(ctx, installer.Request{PlanDigest: plan.PlanDigest, Confirm: true})
+	out, applyErr := mediator.Apply(ctx, installer.Request{
+		PlanDigest: plan.PlanDigest,
+		Confirm:    true,
+		ApprovalID: *approvalID,
+	})
 	if *asJSON {
 		code := writeJSON(ioCfg.Stdout, ioCfg.Stderr, out)
 		return installOutcomeExit(out, applyErr, code)
