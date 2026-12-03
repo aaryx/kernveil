@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Mission 05 (`0.5.0-mission05`, Tamper-Evident Checkpoints, Forensics & Bounded Recovery)
+
+### Added
+- **Shared Crash-Durability & Locking (`internal/safefs`)**: Exclusive cross-process file locking (`flock`/`LockFileEx`), atomic temp+sync+rename+POSIX parent-dir `fsync`, exclusive `O_CREATE|O_EXCL` claim writes, fault-injection hooks (`BeforeSync`, `BeforeRename`), and strict duplicate-key/trailing-token JSON decode.
+- **Key-Purpose Separation, Audit v4, Rotation & Checkpoints (`internal/keyring`, `internal/audit`, `internal/checkpoint`)**: Added isolated `PurposeCapability`, `PurposeCheckpoint`, and `PurposeEvidence` key roles (`ErrKeyPurposeMismatch`); Schema v4 audit records (`ledger_id`, `snapshot_id`, `recovery_plan_id`) retaining full v1–v3 verification; exclusive `OpenJournal` writer lock (`ErrJournalLocked`); segment archive rotation preserving SHA-256 continuity; bounded forensic `SearchRecords`; and Ed25519ctx checkpoints (`kernveil-checkpoint-v1`) detecting truncation, ledger replacement, and divergent history.
+- **Incident Reconstruction & Offline Evidence Bundles (`internal/incident`, `internal/evidence`)**: Correlated forensic reconstruction separating `ObservedEvents`, `DerivedConclusions`, and `UnknownGaps`; secret-scrubbed Ed25519ctx evidence bundles (`COMPLETE_JOURNAL`, `VERIFIED_PREFIX`, `SELECTED_EVENTS`, `PARTIAL_RECONSTRUCTION`) verified offline via `os.Root` against explicit pinned public keys.
+- **Bounded `os.Root` Snapshots & Approval-Bound Recovery (`internal/snapshot`, `internal/recovery`, `internal/runtimeexec`, `internal/sandbox`)**: Enrolled workspace validation, content-addressed SHA-256 blob storage, `os.OpenRoot` traversal refusing symlinks/FIFOs/sockets/devices/reparse points, pre/post-exec snapshot integration in `runtimeexec`, `HostContext.WithRecoveryStores` confinement protection, immutable `DomainRecovery` plans, non-destructive conflict-aware preview/apply, durable recovery journaling (`PLANNED->APPLYING->RECOVERED_VERIFIED`), and explicit irreversibility documentation.
+- **CLI & Verification Gates (`internal/cli`, `scripts/dev/`)**: Added `audit checkpoint|search|rotate`, `incident inspect|timeline`, `evidence export|inspect|verify`, `snapshot create|list|inspect|verify|diff`, `recovery plan|inspect|preview|request-approval|apply|verify`, `identity --purpose`, Version `0.5.0-mission05`, 3 new fuzz targets (`1,773,041` combined fuzz executions), 100-cycle endurance test, snapshot/audit benchmarks, Linux FIFO/symlink/cross-process lock tests in `verify-linux.ps1`, and `11/11` `mission05-mutation-tests.ps1`.
+
+### Fixed
+- **Approval Claim & Clock-Floor Hardening (`internal/approval`, `internal/identity`)**: Unified `ClaimSingleUse` under one store lock (closing concurrent `RevokeTarget` TOCTOU and Step 3 write error drops), added corrupt tombstone detection (`InspectClaim`), serialized `approval.Open` startup checks under store lock (`ERROR_SHARING_VIOLATION` under 10-process Windows load), propagated `RecoveryPlanID`/`RecoveryPlanDigest` in `CreateRequest`, and scanned existing records when `clock-floor.json` is absent.
+
 ## Unreleased — Mission 04 (`0.4.0-mission04`, Identity, Scoped Capabilities & Human Approval)
 
 ### Added

@@ -9,7 +9,7 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
 
-> **Development Status (`0.4.0-mission04`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`0.5.0-mission05`):** Experimental pre-release under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** been validated on a bare-metal distribution Linux kernel outside CI/WSL2 yet, and is **not** recommended as a standalone production security boundary. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ---
 
@@ -28,7 +28,14 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 ## Core Capabilities
 
-### Implemented (`0.4.0-mission04`)
+### Implemented (`0.5.0-mission05`)
+
+- **Shared Crash-Durability & Exclusive Locking (`internal/safefs`):** Cross-process OS locks (`flock` / `LockFileEx`), atomic temp-sync-rename with POSIX parent-dir `fsync`, OS-atomic `O_CREATE|O_EXCL` claim writes (`removeOnError=false` fail-closed tombstones), fault-injection hooks (`BeforeSync`, `BeforeRename`), and strict duplicate-key/trailing-token JSON decode. Eliminated multi-process lock splits (`approval.ClaimSingleUse`), missing `clock-floor.json` rollback bypasses (`approval`, `identity`), and unlocked startup reads (`approval.Open` on Windows NTFS).
+- **Tamper-Evident Audit v4, Key-Purpose Isolation & Signed Checkpoints (`internal/keyring`, `internal/audit`, `internal/checkpoint`):** Purpose-isolated Ed25519ctx keys (`PurposeCapability`, `PurposeCheckpoint`, `PurposeEvidence`), Schema v4 records (`ledger_id`, `snapshot_id`, `recovery_plan_id`) preserving v1–v3 compatibility, exclusive `OpenJournal` writer lock (`ErrJournalLocked`), non-destructive segment rotation with SHA-256 continuity linking, bounded forensic `SearchRecords`, and `Ed25519ctx` signed checkpoints detecting truncation, ledger swaps, and history rewrites.
+- **Incident Reconstruction & Portable Offline Evidence (`internal/incident`, `internal/evidence`):** Correlated timelines explicitly separating `ObservedEvents`, `DerivedConclusions`, and `UnknownGaps` with deterministic classifications; secret-scrubbed Ed25519ctx-signed offline bundles explicitly labeled (`COMPLETE_JOURNAL`, `VERIFIED_PREFIX`, `SELECTED_EVENTS`, `PARTIAL_RECONSTRUCTION`) and offline-verified via `os.Root` containment against caller-pinned public keys.
+- **Bounded `os.Root` Snapshots & Approval-Bound Recovery (`internal/snapshot`, `internal/recovery`, `internal/runtimeexec`, `internal/sandbox`):** Enrolled root validation (refusing `/`, drive roots, home directories, and KERNVEIL stores), content-addressed SHA-256 blob storage, `os.OpenRoot` traversal refusing symlinks/FIFOs/sockets/devices/reparse points, mandatory pre-exec & optional post-exec snapshot hooks in `runtimeexec`, `HostContext.WithRecoveryStores` isolation in Linux confinement, immutable `RecoveryPlan` manifests (`DomainRecovery` single-use approval required), non-destructive `PreviewPlan` conflict refusal, crash-consistent per-root recovery journaling (`PLANNED->APPLYING->RECOVERED_VERIFIED`), and explicit irreversibility limits.
+
+### Implemented Prior (`0.4.0-mission04`)
 
 - **Cryptographic Identity & Keyring (`internal/keyring`, `internal/identity`):** RFC 8032 `Ed25519ctx` key generation, rotation (`ROTATED`), revocation (`REVOKED`), external public-key trust registration, owner-only private seed storage separated from public `keyring.json`, domain-isolated cryptographic sessions (`kvs-*`), and persistent 5s monotonic `clock-floor.json` rollback protection.
 - **Scoped Capabilities & Canonical Action Binding (`internal/capabilitytoken`):** Versioned, domain-separated (`"kernveil-cap-v1:" + domain`), short-lived, single-use/bounded signed bearer credentials bound to salted canonical `ActionDigest`, blocking cross-domain, cross-session, policy-changed, expired, key-revoked, and argument-tampered calls (`subtle.ConstantTimeCompare`).
@@ -133,7 +140,7 @@ go build -o mockmcp ./testdata/mockmcp
 |---|---|---|
 | `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel boundary | Verified in `docker-desktop` WSL2 (`sandbox.test`, `runtimeexec.test`, `installer.test`, `cli.test`, `integration.test`, 1,000-launch endurance) |
 | `linux/amd64` (Bare-metal / Distro kernel) | Full portable core + `CONFINED` kernel boundary | `NOT RUN` locally; automated enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
-| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, identity/approvals, supply-chain) | Verified (`go test -race ./...`, 34 test packages, `73.1%` overall statement coverage); `CONFINED` fails closed (`exit 2`) |
+| `windows/amd64` | Portable core (`GATEWAY`, policy, audit, identity/approvals, supply-chain, snapshots, recovery, offline evidence) | Verified (`go test -race ./...`, 39 test packages + `cmd/kernveil`, `72.2%` overall statement coverage); `CONFINED` fails closed (`exit 2`) |
 | `darwin/amd64` | Portable cross-build | `GOOS=darwin GOARCH=amd64 go build ./...` passes; native macOS runtime/sandbox unsupported (`CONFINED` exits `2`) |
 
 ---
@@ -181,6 +188,7 @@ powershell -NoProfile -File scripts/dev/mission01-mutation-tests.ps1
 powershell -NoProfile -File scripts/dev/mission02-mutation-tests.ps1
 powershell -NoProfile -File scripts/dev/mission031-mutation-tests.ps1
 powershell -NoProfile -File scripts/dev/mission04-mutation-tests.ps1
+powershell -NoProfile -File scripts/dev/mission05-mutation-tests.ps1
 ```
 
 Documentation index: [docs/README.md](docs/README.md).
@@ -190,8 +198,8 @@ Documentation index: [docs/README.md](docs/README.md).
 ## Roadmap
 
 - **Mission 04 (`0.4.0-mission04`, Completed):** Cryptographic session identity, scoped capability authorization, human approval workflow, OS-atomic replay prevention, and revocation.
-- **Mission 05:** External cryptographic audit checkpoints, bounded filesystem recovery/rollback safety, and hardware-assisted key custody.
-- **Mission 06:** Sigstore/Cosign/SLSA provenance verification, cgroups v2 quotas, fine-grained egress mediation, and real confined `pip`/`npm` integration.
+- **Mission 05 (`0.5.0-mission05`, Completed):** Crash-durability hardening (`safefs`), Audit v4 + exclusive writer locks, signed purpose-bound checkpoints, incident reconstruction, offline evidence bundles, `os.Root` bounded snapshots, and conflict-aware `DomainRecovery` rollback.
+- **Mission 06:** Sigstore/Cosign/SLSA provenance verification, cgroups v2 quotas, hardware HSM/TPM key custody, fine-grained egress mediation, bare-metal Linux distribution validation, and real confined `pip`/`npm` integration.
 - **Mission 07:** Streamable HTTP MCP transport (`Origin`/`Host` anti-rebinding, `Mcp-Session-Id`) and interactive human approval workflows.
 - **Mission 08:** Verified client compatibility profiles, reproducible release packaging, and production hardening audit.
 

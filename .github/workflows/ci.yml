@@ -66,6 +66,9 @@ jobs:
           go test -run='^$' -fuzz='^FuzzDecodeCapabilityToken$' -fuzztime=10s ./internal/capabilitytoken
           go test -run='^$' -fuzz='^FuzzComputeActionDigest$' -fuzztime=10s ./internal/capabilitytoken
           go test -run='^$' -fuzz='^FuzzDecodeRequest$' -fuzztime=10s ./internal/approval
+          go test -run='^$' -fuzz='^FuzzDecodeCheckpoint$' -fuzztime=10s ./internal/checkpoint
+          go test -run='^$' -fuzz='^FuzzDecodeEvidenceManifest$' -fuzztime=10s ./internal/evidence
+          go test -run='^$' -fuzz='^FuzzDecodeRecoveryPlan$' -fuzztime=10s ./internal/recovery
 
       - name: Security Vulnerability Check (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

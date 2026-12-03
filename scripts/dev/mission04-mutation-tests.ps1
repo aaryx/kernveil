@@ -60,9 +60,9 @@ $mutants = @(
     },
     @{
         Name    = "M7_approval_disable_atomic_o_excl_claim"
-        File    = "internal\approval\approval.go"
-        Find    = 'os.OpenFile(cPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)'
-        Replace = 'os.OpenFile(cPath, os.O_CREATE|os.O_WRONLY, 0o600)'
+        File    = "internal\safefs\safefs.go"
+        Find    = 'os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)'
+        Replace = 'os.OpenFile(path, os.O_CREATE|os.O_WRONLY, perm)'
         Pkg     = "./internal/approval"
     },
     @{
@@ -82,7 +82,7 @@ $mutants = @(
     @{
         Name    = "M10_sandbox_allow_reading_identity_approval_stores"
         File    = "internal\sandbox\hostcontext.go"
-        Find    = 'for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
+        Find    = 'for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
         Replace = 'for _, single := range []string{h.AuditDir, h.StateDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
         Pkg     = "./internal/sandbox"
     }
