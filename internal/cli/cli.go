@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	Version = "0.5.0-mission05"
+	Version = "0.6.0-mission06"
 
 	ExitOK              = 0
 	ExitRuntimeError    = 1

@@ -91,7 +91,7 @@ func DetectCapabilities() Capabilities {
 	c.Missing = missing
 	c.ConfinedSupported = len(missing) == 0
 
-	c.Note = "CONFINED mode requires Landlock ABI>=3, seccomp filter mode, no_new_privs and a full namespace set. Missing controls cause a fail-closed refusal; they never downgrade to GATEWAY/MONITOR. Cgroup limits are probed but not used for enforcement (see resource governance contract)."
+	c.Note = "CONFINED mode requires Landlock ABI>=3, seccomp filter mode, no_new_privs and a full namespace set. Missing controls cause a fail-closed refusal; they never downgrade to GATEWAY/MONITOR. Optional aggregate cgroup v2 limits (pids.max, memory.max, cpu.max) enforce fail-closed when delegated controllers are required."
 	return c
 }
 

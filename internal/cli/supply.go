@@ -575,6 +575,9 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	confirm := fs.Bool("confirm", false, "explicitly authorize installer execution")
 	dryRun := fs.Bool("dry-run", false, "print the exact installer invocation without executing")
 	storeDir := fs.String("store", "", "verified artifact store directory")
+	wheelhouse := fs.String("wheelhouse", "", "optional verified offline pip wheelhouse directory (--find-links)")
+	pipTarget := fs.String("pip-target", "", "optional isolated workspace target directory for pip install (--target)")
+	npmCache := fs.String("npm-cache", "", "optional verified offline npm cache directory (--cache)")
 	installerCmd := fs.String("installer", "", "approved installer executable (default: npm/pip)")
 	auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "mandatory audit journal path")
 	profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON for confined installer execution")
@@ -643,7 +646,11 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	commands[plan.Ecosystem] = defaultCmd
 
 	if *dryRun {
-		spec, err := installer.BuildSpec(plan, engine, commands)
+		spec, err := installer.BuildSpecWithOptions(plan, engine, commands, installer.SpecOptions{
+			PipFindLinks: *wheelhouse,
+			PipTargetDir: *pipTarget,
+			NPMCacheDir:  *npmCache,
+		})
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
 			return ExitPolicyDenied
@@ -682,20 +689,23 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 		authSvc = svc
 	}
 	mediator := &installer.Mediator{
-		Plan:            plan,
-		Engine:          engine,
-		Journal:         journal,
-		Authorization:   authSvc,
-		RequireApproval: *requireApp || *approvalID != "",
-		Principal:       *principal,
-		Store:           st,
-		Sandbox:         sbOpts,
-		SessionID:       nonEmptyFallback(*sessionID, "cli-install-"+plan.PlanID),
-		Mode:            config.ModeGateway,
-		Commands:        commands,
-		AllowedEnv:      append([]string(nil), config.DefaultConfig().Execution.AllowedEnv...),
-		HostEnviron:     ioCfg.Environ,
-		Timeout:         time.Duration(*timeoutMS) * time.Millisecond,
+		Plan:               plan,
+		Engine:             engine,
+		Journal:            journal,
+		Authorization:      authSvc,
+		RequireApproval:    *requireApp || *approvalID != "",
+		Principal:          *principal,
+		Store:              st,
+		Sandbox:            sbOpts,
+		SessionID:          nonEmptyFallback(*sessionID, "cli-install-"+plan.PlanID),
+		Mode:               config.ModeGateway,
+		Commands:           commands,
+		OfflineWheelDir:    *wheelhouse,
+		PipTargetDir:       *pipTarget,
+		OfflineNPMCacheDir: *npmCache,
+		AllowedEnv:         append([]string(nil), config.DefaultConfig().Execution.AllowedEnv...),
+		HostEnviron:        ioCfg.Environ,
+		Timeout:            time.Duration(*timeoutMS) * time.Millisecond,
 	}
 	if sbOpts != nil {
 		mediator.Mode = sandbox.ModeConfined

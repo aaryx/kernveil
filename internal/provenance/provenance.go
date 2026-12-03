@@ -54,6 +54,8 @@ type Expected struct {
 	PredicateTypes []string `json:"predicate_types,omitempty"`
 	// BuilderIDs, when non-empty, restricts accepted builder identities.
 	BuilderIDs []string `json:"builder_ids,omitempty"`
+	// AllowedSourceRepos, when non-empty, restricts accepted SLSA/PEP 740 source repositories.
+	AllowedSourceRepos []string `json:"allowed_source_repos,omitempty"`
 }
 
 // Result is deterministic evidence for one verification attempt.
@@ -64,6 +66,7 @@ type Result struct {
 	SignerID      string `json:"signer_id,omitempty"`
 	PredicateType string `json:"predicate_type,omitempty"`
 	BuilderID     string `json:"builder_id,omitempty"`
+	SourceRepo    string `json:"source_repo,omitempty"`
 	SubjectDigest string `json:"subject_digest,omitempty"`
 	Explanation   string `json:"explanation,omitempty"`
 }
@@ -141,9 +144,20 @@ type intotoStatement struct {
 		BuildDefinition struct {
 			ExternalParameters struct {
 				BuilderID string `json:"builderId"`
+				Source    string `json:"source,omitempty"`
+				Workflow  struct {
+					Repository string `json:"repository,omitempty"`
+					Path       string `json:"path,omitempty"`
+					Ref        string `json:"ref,omitempty"`
+				} `json:"workflow,omitempty"`
 			} `json:"externalParameters"`
 			BuildType string `json:"buildType"`
 		} `json:"buildDefinition"`
+		RunDetails struct {
+			Builder struct {
+				ID string `json:"id,omitempty"`
+			} `json:"builder,omitempty"`
+		} `json:"runDetails,omitempty"`
 	} `json:"predicate"`
 }
 
@@ -253,7 +267,8 @@ func (k *KeyedAttestationProvider) Verify(_ context.Context, envelope []byte, ex
 		return res, nil
 	}
 	res.PredicateType = stmt.PredicateType
-	res.BuilderID = stmt.Predicate.BuildDefinition.ExternalParameters.BuilderID
+	res.BuilderID = extractBuilderID(stmt)
+	res.SourceRepo = extractSourceRepo(stmt)
 
 	if stmt.PredicateType == "" || len(stmt.Subject) == 0 || len(stmt.Subject) > 16 {
 		res.Status = StatusMalformed
@@ -270,31 +285,17 @@ func (k *KeyedAttestationProvider) Verify(_ context.Context, envelope []byte, ex
 		res.Explanation = "builder identity is not allowed by the configured trust policy"
 		return res, nil
 	}
+	if err := enforceSourceRepo(res.SourceRepo, exp.AllowedSourceRepos); err != nil {
+		res.Status = StatusPolicyMismatch
+		res.Explanation = err.Error()
+		return res, nil
+	}
 
 	// The subject digest must match one of the artifact's expected digests. The
 	// strongest expected digest is authoritative.
-	strongest := 0
-	for _, d := range exp.Digests {
-		if d.Rank() > strongest {
-			strongest = d.Rank()
-		}
-	}
-	subjectMatch := false
-	for _, subj := range stmt.Subject {
-		for algo, value := range subj.Digest {
-			target := ""
-			for _, d := range exp.Digests {
-				if d.Algorithm == strings.ToLower(algo) && d.Rank() == strongest {
-					target = d.Hex
-				}
-			}
-			if target != "" && strings.EqualFold(strings.TrimSpace(value), target) {
-				subjectMatch = true
-				res.SubjectDigest = strings.ToLower(algo) + ":" + strings.ToLower(value)
-			}
-		}
-	}
-	if !subjectMatch {
+	if matched, subDigest := matchStrongestDigest(stmt, exp.Digests); matched {
+		res.SubjectDigest = subDigest
+	} else {
 		res.Status = StatusSubjectMismatch
 		res.Explanation = "attestation subject digest does not match the verified artifact digest"
 		return res, nil
@@ -304,6 +305,58 @@ func (k *KeyedAttestationProvider) Verify(_ context.Context, envelope []byte, ex
 	res.Verified = true
 	res.Explanation = "Ed25519 DSSE signature verified against a configured trusted key and the subject digest matches the artifact"
 	return res, nil
+}
+
+func extractBuilderID(stmt intotoStatement) string {
+	if strings.TrimSpace(stmt.Predicate.RunDetails.Builder.ID) != "" {
+		return strings.TrimSpace(stmt.Predicate.RunDetails.Builder.ID)
+	}
+	return strings.TrimSpace(stmt.Predicate.BuildDefinition.ExternalParameters.BuilderID)
+}
+
+func extractSourceRepo(stmt intotoStatement) string {
+	if strings.TrimSpace(stmt.Predicate.BuildDefinition.ExternalParameters.Workflow.Repository) != "" {
+		return strings.TrimSpace(stmt.Predicate.BuildDefinition.ExternalParameters.Workflow.Repository)
+	}
+	return strings.TrimSpace(stmt.Predicate.BuildDefinition.ExternalParameters.Source)
+}
+
+func enforceSourceRepo(got string, allowed []string) error {
+	if len(allowed) == 0 {
+		return nil
+	}
+	if strings.TrimSpace(got) == "" || !contains(allowed, got) {
+		return fmt.Errorf("source repository %q is not allowed by configured provenance policy", got)
+	}
+	return nil
+}
+
+func subjectMatchesExpected(stmt intotoStatement, digests []artifact.Digest) bool {
+	ok, _ := matchStrongestDigest(stmt, digests)
+	return ok
+}
+
+func matchStrongestDigest(stmt intotoStatement, digests []artifact.Digest) (bool, string) {
+	strongest := 0
+	for _, d := range digests {
+		if d.Rank() > strongest {
+			strongest = d.Rank()
+		}
+	}
+	for _, subj := range stmt.Subject {
+		for algo, value := range subj.Digest {
+			target := ""
+			for _, d := range digests {
+				if d.Algorithm == strings.ToLower(algo) && d.Rank() == strongest {
+					target = d.Hex
+				}
+			}
+			if target != "" && strings.EqualFold(strings.TrimSpace(value), target) {
+				return true, strings.ToLower(algo) + ":" + strings.ToLower(value)
+			}
+		}
+	}
+	return false, ""
 }
 
 func preAuthEncoding(payloadType string, payload []byte) []byte {

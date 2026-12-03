@@ -106,6 +106,8 @@ type Result struct {
 	Evidence      *BoundaryEvidence `json:"evidence,omitempty"`
 	SupervisorPID int               `json:"supervisor_pid"`
 	WorkloadPID   int               `json:"workload_pid,omitempty"`
+	CgroupActive  bool              `json:"cgroup_active,omitempty"`
+	CgroupPath    string            `json:"cgroup_path,omitempty"`
 	Leftover      int               `json:"leftover_processes"`
 	CleanupOK     bool              `json:"cleanup_complete"`
 	Detail        string            `json:"detail,omitempty"`

@@ -26,6 +26,7 @@ import (
 	"github.com/kernveil/kernveil/internal/identity"
 	"github.com/kernveil/kernveil/internal/pkgid"
 	"github.com/kernveil/kernveil/internal/provenance"
+	"github.com/kernveil/kernveil/internal/typosquat"
 	"github.com/kernveil/kernveil/internal/vuln"
 )
 
@@ -54,6 +55,7 @@ const (
 	CodeDependencyGraphTooLarge   = "DEPENDENCY_GRAPH_TOO_LARGE"
 	CodeDependencyDepthExceeded   = "DEPENDENCY_DEPTH_EXCEEDED"
 	CodeInstallScriptProhibited   = "INSTALL_SCRIPT_PROHIBITED"
+	CodeSuspectedTyposquat        = "TYPOSQUAT_RISK_HIGH"
 	CodePolicyChecksSatisfied     = "POLICY_CHECKS_SATISFIED"
 	CodeExplicitlyAllowed         = "PACKAGE_EXPLICITLY_ALLOWED"
 )
@@ -96,6 +98,7 @@ type Policy struct {
 	MaxDependencyCount int      `json:"max_dependency_count"`
 	// MaxMetadataAgeSeconds bounds acceptable metadata freshness; 0 disables the check.
 	MaxMetadataAgeSeconds int                 `json:"max_metadata_age_seconds"`
+	DenyHighTyposquat     bool                `json:"deny_high_typosquat,omitempty"`
 	Vulnerabilities       VulnerabilityPolicy `json:"vulnerabilities"`
 }
 
@@ -277,14 +280,15 @@ type Failure struct {
 
 // Decision is the deterministic policy outcome.
 type Decision struct {
-	Allowed       bool      `json:"allowed"`
-	PrimaryReason string    `json:"primary_reason"`
-	ReasonCodes   []string  `json:"reason_codes"`
-	Failures      []Failure `json:"failures,omitempty"`
-	PolicyVersion string    `json:"policy_version"`
-	PolicyDigest  string    `json:"policy_digest"`
-	EvaluatedAt   string    `json:"evaluated_at"`
-	Explanation   string    `json:"explanation"`
+	Allowed       bool              `json:"allowed"`
+	PrimaryReason string            `json:"primary_reason"`
+	ReasonCodes   []string          `json:"reason_codes"`
+	Failures      []Failure         `json:"failures,omitempty"`
+	Typosquat     *typosquat.Report `json:"typosquat,omitempty"`
+	PolicyVersion string            `json:"policy_version"`
+	PolicyDigest  string            `json:"policy_digest"`
+	EvaluatedAt   string            `json:"evaluated_at"`
+	Explanation   string            `json:"explanation"`
 }
 
 // Engine is a compiled, immutable policy.
@@ -351,6 +355,11 @@ func (e *Engine) Evaluate(c Candidate, now time.Time) Decision {
 	if id.Ecosystem == "" || id.CanonicalName == "" {
 		fail(CodeIdentityAmbiguous, "package identity is incomplete")
 		return e.finish(dec)
+	}
+	tsRep := typosquat.Evaluate(id.Ecosystem, id.CanonicalName, typosquat.Options{})
+	dec.Typosquat = &tsRep
+	if e.policy.DenyHighTyposquat && tsRep.RiskLevel == typosquat.RiskHigh && !containsNormalized(e.allow, id.CanonicalName) && !func() bool { _, ok := e.allow[id.Ecosystem+":"+id.CanonicalName]; return ok }() {
+		fail(CodeSuspectedTyposquat, tsRep.Explanation)
 	}
 	if _, ok := e.ecosystems[id.Ecosystem]; !ok {
 		fail(CodeEcosystemDenied, "ecosystem "+id.Ecosystem+" is not approved")

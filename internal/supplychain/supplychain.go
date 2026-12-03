@@ -17,6 +17,7 @@ import (
 
 	"github.com/kernveil/kernveil/internal/config"
 	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/kernveil/kernveil/internal/typosquat"
 )
 
 const (
@@ -61,6 +62,7 @@ type CheckResult struct {
 	MinAgeDays        int                       `json:"min_age_days"`
 	MinVersionAgeDays int                       `json:"min_version_age_days"`
 	Metadata          *registry.PackageMetadata `json:"metadata,omitempty"`
+	Typosquat         *typosquat.Report         `json:"typosquat,omitempty"`
 	Explanation       string                    `json:"explanation"`
 	TrustDisclaimer   string                    `json:"trust_disclaimer"`
 }
@@ -110,6 +112,9 @@ func (c *Checker) Evaluate(ctx context.Context, ecosystem, name, version string)
 		return base
 	}
 	base.CanonicalName = canon
+
+	tsRep := typosquat.Evaluate(eco, canon, typosquat.Options{ApprovedNames: c.approvedForEco(eco)})
+	base.Typosquat = &tsRep
 
 	if c.isDenied(eco, canon) {
 		base.Status = StatusExplicitlyDenied
@@ -240,6 +245,13 @@ func (c *Checker) isAllowed(eco, canon string) bool {
 		list = c.cfg.NPMAllowlist
 	}
 	return containsNormalized(eco, list, canon)
+}
+
+func (c *Checker) approvedForEco(eco string) []string {
+	if eco == registry.EcosystemPyPI {
+		return c.cfg.PyPIAllowlist
+	}
+	return c.cfg.NPMAllowlist
 }
 
 func containsNormalized(eco string, list []string, target string) bool {

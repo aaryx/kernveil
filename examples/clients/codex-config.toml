@@ -1,0 +1,12 @@
+[mcp_servers.filesystem_guarded]
+command = "kernveil"
+args = [
+  "proxy",
+  "--config",
+  "/etc/kernveil/kernveil.json",
+  "--profile",
+  "/etc/kernveil/sandbox-strict.json",
+  "--",
+  "/usr/bin/node",
+  "/opt/mcp/server.js"
+]

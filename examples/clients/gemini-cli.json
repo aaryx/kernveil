@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "filesystem-guarded": {
+      "command": "kernveil",
+      "args": [
+        "proxy",
+        "--config",
+        "/etc/kernveil/kernveil.json",
+        "--",
+        "python3",
+        "/opt/mcp/server.py"
+      ]
+    }
+  }
+}

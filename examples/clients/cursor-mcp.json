@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "kernveil-guarded": {
+      "command": "kernveil",
+      "args": [
+        "proxy",
+        "--config",
+        "/etc/kernveil/kernveil.json",
+        "--",
+        "/usr/local/bin/mcp-server"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "filesystem-guarded": {
+      "command": "kernveil",
+      "args": [
+        "proxy",
+        "--config",
+        "/etc/kernveil/kernveil.json",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/workspace"
+      ]
+    }
+  }
+}

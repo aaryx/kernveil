@@ -89,16 +89,33 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	cmd.SysProcAttr = attr
 	cmd.ExtraFiles = []*os.File{cfgR, statusW, ackR}
 
+	var cg *cgroupLease
+	if spec.Profile.Limits.HasCgroupPolicy() {
+		var cgErr error
+		cg, cgErr = setupSessionCgroup(spec.SessionID, spec.Profile.Limits)
+		if cgErr != nil {
+			return out, &launchFailure{ReasonDeniedPlatform, "cgroup v2 confinement failed: " + cgErr.Error()}
+		}
+		res.CgroupActive = true
+		res.CgroupPath = cg.dir
+	}
+
 	if _, aerr := journal.Append(ctx, audit.EventInput{
 		SessionID: res.SessionID, ActionCategory: "sandbox_execute",
 		TargetIdentity: spec.Profile.Name, Decision: "ALLOW", ReasonCode: ReasonStarted,
 		Outcome: audit.OutcomeSandboxDispatched, Mode: ModeConfined,
 		Metadata: map[string]any{"executable": spec.Executable, "network": spec.Profile.Network},
 	}); aerr != nil {
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonDeniedAudit, "mandatory dispatch audit failed: " + aerr.Error()}
 	}
 
 	if serr := cmd.Start(); serr != nil {
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonConfinementFailed, "start confined stage 2: " + serr.Error()}
 	}
 	out.pid = cmd.Process.Pid
@@ -108,10 +125,16 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	cfgPayload, merr := json.Marshal(spec)
 	if merr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonConfinementFailed, "encode stage 2 config: " + merr.Error()}
 	}
 	if _, werr := cfgW.Write(cfgPayload); werr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonConfinementFailed, "send stage 2 config: " + werr.Error()}
 	}
 	_ = cfgW.Close()
@@ -123,6 +146,9 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 		// Capture the stage-2 exit status so a silent child death is diagnosable rather than
 		// reported as an opaque setup failure.
 		waitErr := cmd.Wait()
+		if cg != nil {
+			cg.cleanup()
+		}
 		code, sig := exitStatus(cmd, waitErr)
 		detail += fmt.Sprintf(" (stage2 exit=%d signal=%s", code, sig)
 		if waitErr != nil {
@@ -134,13 +160,26 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	ev, derr := decodeEvidence(evidence)
 	if derr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonAttestationFailed, "decode boundary evidence: " + derr.Error()}
 	}
 	res.Evidence = &ev
 
 	if aerr := attestBoundary(cmd.Process.Pid, ev, spec); aerr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonAttestationFailed, aerr.Error()}
+	}
+	if cg != nil {
+		if cgErr := cg.attachPID(cmd.Process.Pid); cgErr != nil {
+			abortProcess(cmd)
+			cg.cleanup()
+			return out, &launchFailure{ReasonDeniedPlatform, "cgroup v2 confinement failed: " + cgErr.Error()}
+		}
 	}
 	out.confined = true
 	res.State = StateConfined
@@ -148,6 +187,9 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	// Release the workload: stage 2 execs only after this single byte.
 	if _, werr := ackW.Write([]byte{1}); werr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		return out, &launchFailure{ReasonConfinementFailed, "release workload: " + werr.Error()}
 	}
 	_ = ackW.Close()
@@ -155,6 +197,9 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	res.State = StateRunning
 
 	waitErr := cmd.Wait()
+	if cg != nil {
+		cg.cleanup()
+	}
 	if ctx.Err() != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			out.timedOut = true
@@ -569,6 +614,18 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	cmd.SysProcAttr = attr
 	cmd.ExtraFiles = []*os.File{cfgR, statusW, ackR}
 
+	var cg *cgroupLease
+	if spec.Profile.Limits.HasCgroupPolicy() {
+		var cgErr error
+		cg, cgErr = setupSessionCgroup(spec.SessionID, spec.Profile.Limits)
+		if cgErr != nil {
+			cleanupHandshakeFDs()
+			return nil, &launchFailure{ReasonDeniedPlatform, "cgroup v2 confinement failed: " + cgErr.Error()}
+		}
+		res.CgroupActive = true
+		res.CgroupPath = cg.dir
+	}
+
 	if _, aerr := journal.Append(ctx, audit.EventInput{
 		SessionID: res.SessionID, ActionCategory: "sandbox_execute",
 		TargetIdentity: spec.Profile.Name, Decision: "ALLOW", ReasonCode: ReasonStarted,
@@ -576,11 +633,17 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 		Metadata: map[string]any{"executable": spec.Executable, "network": spec.Profile.Network, "streaming": true},
 	}); aerr != nil {
 		cleanupHandshakeFDs()
+		if cg != nil {
+			cg.cleanup()
+		}
 		return nil, &launchFailure{ReasonDeniedAudit, "mandatory dispatch audit failed: " + aerr.Error()}
 	}
 
 	if serr := cmd.Start(); serr != nil {
 		cleanupHandshakeFDs()
+		if cg != nil {
+			cg.cleanup()
+		}
 		return nil, &launchFailure{ReasonConfinementFailed, "start confined stage 2: " + serr.Error()}
 	}
 	res.WorkloadPID = cmd.Process.Pid
@@ -597,12 +660,18 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	cfgPayload, merr := json.Marshal(spec)
 	if merr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		closeAll(cfgW, statusR, ackW)
 		stderrWG.Wait()
 		return nil, &launchFailure{ReasonConfinementFailed, "encode stage 2 config: " + merr.Error()}
 	}
 	if _, werr := cfgW.Write(cfgPayload); werr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		closeAll(cfgW, statusR, ackW)
 		stderrWG.Wait()
 		return nil, &launchFailure{ReasonConfinementFailed, "send stage 2 config: " + werr.Error()}
@@ -613,6 +682,9 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	_ = statusR.Close()
 	if everr != nil {
 		waitErr := cmd.Wait()
+		if cg != nil {
+			cg.cleanup()
+		}
 		stderrWG.Wait()
 		code, sig := exitStatus(cmd, waitErr)
 		_ = ackW.Close()
@@ -621,6 +693,9 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	ev, derr := decodeEvidence(evidence)
 	if derr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		_ = ackW.Close()
 		stderrWG.Wait()
 		return nil, &launchFailure{ReasonAttestationFailed, "decode boundary evidence: " + derr.Error()}
@@ -629,15 +704,30 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 
 	if aerr := attestBoundary(cmd.Process.Pid, ev, spec); aerr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		_ = ackW.Close()
 		stderrWG.Wait()
 		return nil, &launchFailure{ReasonAttestationFailed, aerr.Error()}
+	}
+	if cg != nil {
+		if cgErr := cg.attachPID(cmd.Process.Pid); cgErr != nil {
+			abortProcess(cmd)
+			cg.cleanup()
+			_ = ackW.Close()
+			stderrWG.Wait()
+			return nil, &launchFailure{ReasonDeniedPlatform, "cgroup v2 confinement failed: " + cgErr.Error()}
+		}
 	}
 	res.Confined = true
 	res.State = StateConfined
 
 	if _, werr := ackW.Write([]byte{1}); werr != nil {
 		abortProcess(cmd)
+		if cg != nil {
+			cg.cleanup()
+		}
 		_ = ackW.Close()
 		stderrWG.Wait()
 		return nil, &launchFailure{ReasonConfinementFailed, "release workload: " + werr.Error()}
@@ -662,6 +752,9 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	go func() {
 		stderrWG.Wait()
 		waitErr := cmd.Wait()
+		if cg != nil {
+			cg.cleanup()
+		}
 		exitCode, sig := exitStatus(cmd, waitErr)
 		leftover := countNamespaceProcesses(ev.Namespaces["pid"])
 

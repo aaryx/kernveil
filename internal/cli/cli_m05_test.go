@@ -52,8 +52,8 @@ func TestCLISubprocessMission05AuditIncidentEvidenceSnapshotRecovery(t *testing.
 
 	// 1. Version check.
 	vOut, _, vCode := runSubprocessCLI(t, exePath, "version", "--json")
-	if vCode != 0 || !strings.Contains(vOut, "0.5.0-mission05") {
-		t.Fatalf("expected 0.5.0-mission05 version output, got code=%d out=%s", vCode, vOut)
+	if vCode != 0 || !strings.Contains(vOut, "0.6.0-mission06") {
+		t.Fatalf("expected 0.6.0-mission06 version output, got code=%d out=%s", vCode, vOut)
 	}
 
 	ws := filepath.Join(temp, "workspace")
