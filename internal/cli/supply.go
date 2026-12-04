@@ -192,24 +192,42 @@ func runArtifact(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 || args[0] != "verify" {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance verify --envelope <path> --digest <algo:hex> [--key id=hex]... [--predicate-type URL] [--builder ID] [--json]")
+	if len(args) == 0 {
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance <verify|root> ...")
+		return ExitUsageOrConfig
+	}
+	if args[0] == "root" {
+		return runProvenanceRoot(args[1:], ioCfg)
+	}
+	if args[0] != "verify" {
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance verify --envelope <path> --digest <algo:hex> [--key id=hex | --sigstore-root <dir> --oidc-issuer <url> --cert-san <san>] [--json]")
 		return ExitUsageOrConfig
 	}
 	fs := flag.NewFlagSet("provenance verify", flag.ContinueOnError)
 	fs.SetOutput(ioCfg.Stderr)
-	envPath := fs.String("envelope", "", "attestation envelope JSON file")
+	envPath := fs.String("envelope", "", "attestation envelope or Sigstore/PEP 740 bundle JSON file")
 	ecosystem := fs.String("ecosystem", "", "package ecosystem")
 	name := fs.String("name", "", "package name")
 	version := fs.String("version", "", "package version")
+	sigstoreRoot := fs.String("sigstore-root", "", "trusted Sigstore TrustRootStore directory")
+	historicalRoot := fs.String("historical-root-id", "", "explicit rotated/retired root_id for historical audit")
+	requireGHHosted := fs.Bool("require-github-hosted", false, "require Fulcio github-hosted runner OID extension")
 	var digestFlags repeatedFlag
 	var keys repeatedFlag
 	var predicates repeatedFlag
 	var builders repeatedFlag
+	var oidcIssuers repeatedFlag
+	var certSANs repeatedFlag
+	var sourceRepos repeatedFlag
+	var workflows repeatedFlag
 	fs.Var(&digestFlags, "digest", "expected artifact digest (algorithm:hex), repeatable")
 	fs.Var(&keys, "key", "trusted Ed25519 public key as id=hex, repeatable")
 	fs.Var(&predicates, "predicate-type", "allowed predicate type, repeatable")
 	fs.Var(&builders, "builder", "allowed builder id, repeatable")
+	fs.Var(&oidcIssuers, "oidc-issuer", "allowed OIDC issuer for rooted Sigstore verification, repeatable")
+	fs.Var(&certSANs, "cert-san", "allowed certificate SAN (or regex:<expr>) for rooted Sigstore verification, repeatable")
+	fs.Var(&sourceRepos, "source-repo", "allowed source repository URL, repeatable")
+	fs.Var(&workflows, "workflow", "allowed GitHub Actions workflow URI/ref, repeatable")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args[1:]); err != nil || *envPath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "error: --envelope is required")
@@ -243,20 +261,59 @@ func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
 		fmt.Fprintf(ioCfg.Stderr, "error: read envelope: %v\n", err)
 		return ExitRuntimeError
 	}
+
+	var sigProv *provenance.SigstoreProvider
+	if *sigstoreRoot != "" {
+		trStore, serr := provenance.OpenTrustRootStore(*sigstoreRoot)
+		if serr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open sigstore trust root store: %v\n", serr)
+			return ExitIntegrityFailed
+		}
+		sigProv = &provenance.SigstoreProvider{
+			RootStore:                 trStore,
+			AllowHistoricalRootID:     *historicalRoot,
+			RequireGitHubHostedRunner: *requireGHHosted,
+			AllowedPredicateTypes:     predicates,
+			AllowedBuilders:           builders,
+			AllowedOIDCIssuers:        oidcIssuers,
+			AllowedCertificateSANs:    certSANs,
+		}
+	}
+
 	var provider provenance.Provider
-	if len(trusted) == 0 {
-		provider = provenance.UnsupportedProvider{Reason: "no trusted keys supplied; Sigstore verification is not implemented"}
-	} else {
-		provider = &provenance.KeyedAttestationProvider{
+	switch {
+	case len(trusted) > 0:
+		kap := &provenance.KeyedAttestationProvider{
 			TrustedKeys:           trusted,
 			AllowedPredicateTypes: predicates,
 			AllowedBuilders:       builders,
+			Sigstore:              sigProv,
 		}
+		provider = kap
+	case sigProv != nil:
+		provider = sigProv
+	default:
+		provider = provenance.UnsupportedProvider{Reason: "no trusted keys or --sigstore-root supplied"}
 	}
-	res, err := provider.Verify(ctx, envelope, provenance.Expected{
-		Ecosystem: *ecosystem, Name: *name, Version: *version,
-		Digests: expected, PredicateTypes: predicates, BuilderIDs: builders,
-	})
+
+	exp := provenance.Expected{
+		Ecosystem:              *ecosystem,
+		Name:                   *name,
+		Version:                *version,
+		Digests:                expected,
+		PredicateTypes:         predicates,
+		BuilderIDs:             builders,
+		AllowedSourceRepos:     sourceRepos,
+		AllowedOIDCIssuers:     oidcIssuers,
+		AllowedCertificateSANs: certSANs,
+		AllowedWorkflows:       workflows,
+	}
+	var res provenance.Result
+	if kap, ok := provider.(*provenance.KeyedAttestationProvider); ok {
+		res, err = kap.VerifyBundle(ctx, envelope, exp)
+	} else {
+		res, err = provider.Verify(ctx, envelope, exp)
+	}
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
 		return ExitRuntimeError
@@ -268,12 +325,143 @@ func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
 		}
 		return code
 	}
-	fmt.Fprintf(ioCfg.Stdout, "Status: %s (verified=%v)\nProvider: %s\nSigner: %s\nPredicateType: %s\nBuilder: %s\nSubject: %s\nExplanation: %s\n",
-		res.Status, res.Verified, res.Provider, res.SignerID, res.PredicateType, res.BuilderID, res.SubjectDigest, res.Explanation)
+	fmt.Fprintf(ioCfg.Stdout, "Status: %s (verified=%v)\nProvider: %s\nSigner: %s\nPredicateType: %s\nBuilder: %s\nSourceRepo: %s\nSubject: %s\nExplanation: %s\n",
+		res.Status, res.Verified, res.Provider, res.SignerID, res.PredicateType, res.BuilderID, res.SourceRepo, res.SubjectDigest, res.Explanation)
 	if !res.Verified {
 		return ExitPolicyDenied
 	}
 	return ExitOK
+}
+
+func runProvenanceRoot(args []string, ioCfg IO) int {
+	if len(args) == 0 {
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root <init|update|revoke|status> --store <dir> [...]")
+		return ExitUsageOrConfig
+	}
+	switch args[0] {
+	case "init":
+		fs := flag.NewFlagSet("provenance root init", flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		storeDir := fs.String("store", "", "trust root store directory (required)")
+		profileID := fs.String("profile", "sigstore-public-good", "trust profile identifier")
+		rootID := fs.String("root-id", "", "root record identifier (required)")
+		filePath := fs.String("file", "", "Sigstore trusted_root.json file path (required)")
+		ttlHours := fs.Int("ttl-hours", 720, "validity window hours before root staleness")
+		note := fs.String("note", "", "optional audit note")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *ttlHours <= 0 {
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root init --store <dir> --root-id <id> --file <trusted_root.json> [--ttl-hours 720] [--json]")
+			return ExitUsageOrConfig
+		}
+		raw, err := os.ReadFile(*filePath)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: read %s: %v\n", *filePath, err)
+			return ExitRuntimeError
+		}
+		store, err := provenance.OpenTrustRootStore(*storeDir)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		now := time.Now().UTC()
+		rec, err := store.InitRoot(*profileID, *rootID, raw, now.Add(time.Duration(*ttlHours)*time.Hour), now, *note)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, rec)
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Initialized trust root %s (version=%d sha256=%s expires=%s)\n", rec.RootID, rec.Version, rec.SHA256, rec.ExpiresAtUTC)
+		return ExitOK
+	case "update":
+		fs := flag.NewFlagSet("provenance root update", flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		storeDir := fs.String("store", "", "trust root store directory (required)")
+		rootID := fs.String("root-id", "", "new root record identifier (required)")
+		version := fs.Uint64("version", 0, "monotonic root version > active version (required)")
+		filePath := fs.String("file", "", "Sigstore trusted_root.json file path (required)")
+		expectedSHA := fs.String("sha256", "", "optional expected SHA-256 digest pin")
+		ttlHours := fs.Int("ttl-hours", 720, "validity window hours")
+		note := fs.String("note", "", "optional audit note")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *version == 0 || *ttlHours <= 0 {
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root update --store <dir> --root-id <id> --version <N> --file <trusted_root.json> [--sha256 <hex>] [--json]")
+			return ExitUsageOrConfig
+		}
+		raw, err := os.ReadFile(*filePath)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitRuntimeError
+		}
+		store, err := provenance.OpenTrustRootStore(*storeDir)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		now := time.Now().UTC()
+		rec, err := store.UpdateRoot(*rootID, *version, raw, *expectedSHA, now.Add(time.Duration(*ttlHours)*time.Hour), now, *note)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, rec)
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Updated active trust root to %s (version=%d sha256=%s)\n", rec.RootID, rec.Version, rec.SHA256)
+		return ExitOK
+	case "revoke", "retire":
+		fs := flag.NewFlagSet("provenance root "+args[0], flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		storeDir := fs.String("store", "", "trust root store directory (required)")
+		rootID := fs.String("root-id", "", "root record identifier (required)")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" {
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root revoke|retire --store <dir> --root-id <id> [--json]")
+			return ExitUsageOrConfig
+		}
+		store, err := provenance.OpenTrustRootStore(*storeDir)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		status := provenance.RootStatusRevoked
+		if args[0] == "retire" {
+			status = provenance.RootStatusRetired
+		}
+		if err := store.RevokeRoot(*rootID, status, time.Now().UTC()); err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, map[string]any{"root_id": *rootID, "status": status})
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Marked trust root %s as %s\n", *rootID, status)
+		return ExitOK
+	case "status":
+		fs := flag.NewFlagSet("provenance root status", flag.ContinueOnError)
+		fs.SetOutput(ioCfg.Stderr)
+		storeDir := fs.String("store", "", "trust root store directory (required)")
+		asJSON := fs.Bool("json", false, "output JSON")
+		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" {
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root status --store <dir> [--json]")
+			return ExitUsageOrConfig
+		}
+		store, err := provenance.OpenTrustRootStore(*storeDir)
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			return ExitIntegrityFailed
+		}
+		doc := store.Document()
+		if *asJSON {
+			return writeJSON(ioCfg.Stdout, ioCfg.Stderr, doc)
+		}
+		fmt.Fprintf(ioCfg.Stdout, "Profile: %s\nActiveRoot: %s (version=%d)\nRecords: %d\n", doc.ProfileID, doc.ActiveRootID, doc.ActiveVersion, len(doc.Records))
+		return ExitOK
+	default:
+		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root <init|update|revoke|retire|status> --store <dir>")
+		return ExitUsageOrConfig
+	}
 }
 
 func runInstall(ctx context.Context, args []string, ioCfg IO) int {

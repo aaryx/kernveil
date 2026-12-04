@@ -84,10 +84,19 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 	artifactPath := fs.String("artifact", "", "local artifact file to verify against registry-declared digests")
 	storeDir := fs.String("store", "", "optional artifact store for the verified file")
 	osvEnabled := fs.Bool("osv", false, "query the OSV API for this exact version")
+	sigstoreRoot := fs.String("sigstore-root", "", "trusted Sigstore TrustRootStore directory")
 	var envFlag repeatedFlag
 	var keyFlags repeatedFlag
-	fs.Var(&envFlag, "provenance", "attestation envelope to verify (repeatable; one used)")
+	var oidcIssuers repeatedFlag
+	var certSANs repeatedFlag
+	var sourceRepos repeatedFlag
+	var workflows repeatedFlag
+	fs.Var(&envFlag, "provenance", "attestation envelope or bundle to verify (repeatable; one used)")
 	fs.Var(&keyFlags, "trusted-key", "trusted Ed25519 key id=hex (repeatable)")
+	fs.Var(&oidcIssuers, "oidc-issuer", "allowed OIDC issuer for rooted Sigstore verification")
+	fs.Var(&certSANs, "cert-san", "allowed certificate SAN for rooted Sigstore verification")
+	fs.Var(&sourceRepos, "source-repo", "allowed source repository URL")
+	fs.Var(&workflows, "workflow", "allowed GitHub Actions workflow URI/ref")
 	auditPath := fs.String("audit", "", "optional audit journal path")
 	timeoutMS := fs.Int("timeout-ms", 10000, "registry request timeout")
 	maxBytes := fs.Int("max-response-bytes", 4<<20, "registry response bound")
@@ -148,7 +157,20 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 		}
 	}
 
-	// Provenance: unsupported unless an envelope and trusted keys are both supplied.
+	var sigProv *provenance.SigstoreProvider
+	if *sigstoreRoot != "" {
+		trStore, serr := provenance.OpenTrustRootStore(*sigstoreRoot)
+		if serr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: open sigstore trust root store: %v\n", serr)
+			return ExitIntegrityFailed
+		}
+		sigProv = &provenance.SigstoreProvider{
+			RootStore:              trStore,
+			AllowedOIDCIssuers:     oidcIssuers,
+			AllowedCertificateSANs: certSANs,
+		}
+	}
+
 	var provProvider provenance.Provider = provenance.UnsupportedProvider{}
 	var envelope []byte
 	if len(envFlag) > 0 {
@@ -172,16 +194,26 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 		}
 		trusted[keyID] = key
 	}
-	if len(trusted) > 0 {
-		provProvider = &provenance.KeyedAttestationProvider{TrustedKeys: trusted}
+	switch {
+	case len(trusted) > 0:
+		provProvider = &provenance.KeyedAttestationProvider{TrustedKeys: trusted, Sigstore: sigProv}
+	case sigProv != nil:
+		provProvider = sigProv
 	}
 	var expectedDigests []artifact.Digest
 	for _, ev := range candidate.Artifacts {
 		expectedDigests = append(expectedDigests, ev.DeclaredDigests...)
 	}
-	provRes, err := provProvider.Verify(ctx, envelope, provenance.Expected{
+	exp := provenance.Expected{
 		Ecosystem: *eco, Name: identity.CanonicalName, Version: identity.ExactVersion, Digests: expectedDigests,
-	})
+		AllowedSourceRepos: sourceRepos, AllowedOIDCIssuers: oidcIssuers, AllowedCertificateSANs: certSANs, AllowedWorkflows: workflows,
+	}
+	var provRes provenance.Result
+	if kap, ok := provProvider.(*provenance.KeyedAttestationProvider); ok {
+		provRes, err = kap.VerifyBundle(ctx, envelope, exp)
+	} else {
+		provRes, err = provProvider.Verify(ctx, envelope, exp)
+	}
 	if err != nil {
 		fmt.Fprintf(ioCfg.Stderr, "error: provenance verification: %v\n", err)
 		return ExitRuntimeError

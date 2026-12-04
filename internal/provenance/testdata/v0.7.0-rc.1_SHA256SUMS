@@ -1,0 +1,7 @@
+981dfa5fb594c75541c955323eb26d71391f981b4bc0feeda19a3059fcbf0236  kernveil_v0.7.0-rc.1_darwin_amd64.tar.gz
+af327ce8ea890ad2bd7b85ecf38a9472a4a5b3e1109ef733bb930f1d90898d74  kernveil_v0.7.0-rc.1_darwin_arm64.tar.gz
+59174a26c43898f373421131a7e325cee49c54aa758a720b2a8ea1c34bebb368  kernveil_v0.7.0-rc.1_linux_amd64.tar.gz
+0de14e2a8d9e0b6a2870306b16fc16fe605eadce1b08b901796648a168ee36ac  kernveil_v0.7.0-rc.1_linux_arm64.tar.gz
+ba5aefbfa2644b363cc639bbe31393aa84b73c80157c1a6b4b71472b931e24fd  kernveil_v0.7.0-rc.1_source.sbom.cdx.json
+a13e15dd7e3b9a3a7f9c997c5e5a1e46f7f819052545bb67006d49ad3f948dda  kernveil_v0.7.0-rc.1_source.sbom.spdx.json
+4536ce7b3ea0e714fd973f6c79240d1d171e56dd592c263fc21d62d216d010cf  kernveil_v0.7.0-rc.1_windows_amd64.zip

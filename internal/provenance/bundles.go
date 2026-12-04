@@ -78,6 +78,9 @@ func (k *KeyedAttestationProvider) VerifyBundle(ctx context.Context, raw []byte,
 		return k.verifyPEP740(ctx, raw, exp)
 	}
 	if _, isSigstore := probe["mediaType"]; isSigstore {
+		if k != nil && k.Sigstore != nil && k.Sigstore.RootStore != nil {
+			return k.Sigstore.Verify(ctx, raw, exp)
+		}
 		if _, hasDSSE := probe["dsseEnvelope"]; hasDSSE {
 			return k.verifySigstoreBundle(raw, exp)
 		}
@@ -177,6 +180,9 @@ func (k *KeyedAttestationProvider) verifyPEP740(ctx context.Context, raw []byte,
 	}
 
 	if sawFulcioOIDC && lastResult.Status == StatusUntrustedSigner {
+		if k != nil && k.Sigstore != nil && k.Sigstore.RootStore != nil {
+			return k.Sigstore.Verify(ctx, raw, exp)
+		}
 		lastResult.Status = StatusUnsupported
 		lastResult.Verified = false
 		lastResult.Explanation = "PEP 740 Fulcio/Rekor OIDC attestation requires offline TUF/Sigstore trust roots (not present in keyed-dsse profile); failing closed"

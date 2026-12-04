@@ -1,25 +1,18 @@
-# KERNVEIL Provenance Verification Profile (Mission 06)
+# Runtime Provenance Verification Profile (`M08-006`, `M08-008`)
 
-**Status:** Active (`internal/provenance`)  
-**Zero Implicit Trust Rule:** KERNVEIL NEVER claims cryptographic verification without a cryptographically rooted, offline-verifiable trust chain matching exact artifact digests.
+**Component:** `internal/provenance` (`SigstoreProvider` + `KeyedAttestationProvider`)
 
----
+## 1. Explicit Verification Pipeline Stages (`M08-008`)
 
-## 1. Supported Verification Paths
+1. **Bundle Parsing (`parseUntrustedSigstoreOrPEP740`):** Rejects empty/oversized (`> 2 MiB`) or malformed payloads; parses `.sigstore.json` protobuf JSON bundles (`v0.1`–`v0.3`) and unwraps PyPI PEP 740 `attestation_bundles` carrying `verification_material` + `envelope`.
+2. **Root Resolution (`TrustRootStore.ActiveTrustedMaterial`):** Loads active non-expired, non-revoked `TrustedRoot` strictly from operator store (`nil` store returns `StatusUnsupported`).
+3. **Policy Pre-Checks:** Fails closed (`StatusPolicyMismatch`) unless `Expected.Digests` (strongest algorithm wins: `sha512 > sha256`) AND explicit `AllowedOIDCIssuers` + `AllowedCertificateSANs` are configured. Never calls `WithoutIdentitiesUnsafe()` or `WithoutArtifactUnsafe()`.
+4. **Cryptographic & Transparency Verification (`sigstore-go/pkg/verify`):** Enforces Fulcio CA X.509 certificate chaining, `>= 1` Signed Certificate Timestamp (`SCT`), `>= 1` Rekor transparency log SET/inclusion proof, `>= 1` observer timestamp, DSSE/blob signature integrity, OIDC issuer match, certificate SAN exact/regex match, and exact artifact digest binding.
+5. **Attestation Predicate Interpretation:** Extracts in-toto `Statement.PredicateType`, SLSA `runDetails.builder.id` / `externalParameters`, `SourceRepositoryURI`, and `BuildSignerURI` workflow refs.
+6. **Independent Policy Evaluation:** Enforces `RequireGitHubHostedRunner`, `PredicateTypes`, `BuilderIDs`, `AllowedSourceRepos`, and `AllowedWorkflows` independently of cryptographic validity (a validly signed attestation from an unauthorized repository or workflow returns `StatusPolicyMismatch`).
 
-| Input Format | Verification Behavior | Requirement / Trust Root |
-|---|---|---|
-| Raw DSSE Envelope (`application/vnd.in-toto+json` + Ed25519) | **Cryptographically Verified** (`PROVENANCE_VERIFIED_TRUSTED_SIGNER`) | Explicit Ed25519 public key in `KeyedAttestationProvider.TrustedKeys`, matching `subject.digest`, `predicateType`, `builderId` (`externalParameters.builderId` or SLSA v1 `runDetails.builder.id`), and optional `allowed_source_repos`. |
-| PyPI PEP 740 (`version: 1`, `attestation_bundles`) wrapping keyed DSSE | **Cryptographically Verified** | Unwraps `attestation_bundles[].attestations[].envelope` and enforces `publisher.repository`, `predicateType`, `builderId`, and strongest artifact digest. |
-| PyPI PEP 740 / Sigstore Bundle (`application/vnd.dev.sigstore.bundle*` with Fulcio/Rekor OIDC material) | **Fail-Closed `PROVENANCE_VERIFIER_UNSUPPORTED`** (or `PROVENANCE_SUBJECT_MISMATCH` if subject digest mismatches) | Full Fulcio X.509 certificate-chain + Rekor inclusion/SET transparency-log verification is intentionally NOT fabricated without configured TUF/Sigstore roots (`sigstore-go`). Policies setting `require_provenance: true` fail closed. |
-| Missing / Malformed / Tampered Envelope | **Fail-Closed** (`PROVENANCE_ABSENT`, `PROVENANCE_MALFORMED`, `PROVENANCE_INVALID_SIGNATURE`, `PROVENANCE_UNTRUSTED_SIGNER`, `PROVENANCE_SUBJECT_MISMATCH`, `PROVENANCE_POLICY_MISMATCH`) | Strict bounds (`1 MiB` max envelope, `DisallowUnknownFields`, max 8 signatures, max 16 subjects/bundles). |
+## 2. Supported Profiles vs Unsupported Boundaries
 
----
-
-## 2. SLSA v1.x & Source Repository Claim Enforcement
-
-`KeyedAttestationProvider` inspects both:
-- `predicate.runDetails.builder.id` (SLSA v1.0 / GitHub Actions provenance) and `predicate.buildDefinition.externalParameters.builderId`
-- `predicate.buildDefinition.externalParameters.workflow.repository` / `.source` and PEP 740 `publisher.repository`
-
-If `Expected.AllowedSourceRepos` is specified, any mismatch denies fail closed with `PROVENANCE_POLICY_MISMATCH`.
+- **Rooted Sigstore v0.1–v0.3 & PEP 740 Profile (`sigstore-rooted-v1`):** Supported for offline verification against `TrustRootStore` (`Fulcio + Rekor SCT/Tlog + OIDC SAN/Issuer + DSSE/Blob digest + SLSA v1/v0.2 claims`).
+- **Keyed Local Ed25519 DSSE Profile (`keyed-dsse-ed25519`):** Supported for local pinned Ed25519 keyrings (`KeyedAttestationProvider`), optionally delegating Fulcio/Sigstore bundles when wired with `SigstoreProvider`.
+- **Limitations:** Private/self-hosted Sigstore deployments without an operator-initialized `TrustRootStore`, bundles lacking SCTs or Rekor transparency inclusion evidence, and arbitrary third-party attestation predicate schemas not in `SLSA` / `in-toto` fail closed (`StatusUnsupported`, `StatusUntrustedSigner`, or `StatusPolicyMismatch`). Presence of a SLSA provenance predicate does NOT automatically confer SLSA Build L2/L3 certification labels.

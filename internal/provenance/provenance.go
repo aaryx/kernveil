@@ -56,6 +56,12 @@ type Expected struct {
 	BuilderIDs []string `json:"builder_ids,omitempty"`
 	// AllowedSourceRepos, when non-empty, restricts accepted SLSA/PEP 740 source repositories.
 	AllowedSourceRepos []string `json:"allowed_source_repos,omitempty"`
+	// AllowedOIDCIssuers restricts accepted Fulcio OIDC certificate issuers.
+	AllowedOIDCIssuers []string `json:"allowed_oidc_issuers,omitempty"`
+	// AllowedCertificateSANs restricts accepted Fulcio SAN values (or "regex:<expr>").
+	AllowedCertificateSANs []string `json:"allowed_certificate_sans,omitempty"`
+	// AllowedWorkflows restricts accepted GitHub workflow URIs / refs.
+	AllowedWorkflows []string `json:"allowed_workflows,omitempty"`
 }
 
 // Result is deterministic evidence for one verification attempt.
@@ -110,6 +116,9 @@ type KeyedAttestationProvider struct {
 	AllowedBuilders []string
 	// MaxEnvelopeBytes bounds the raw envelope (default 1 MiB).
 	MaxEnvelopeBytes int
+	// Sigstore, when non-nil and backed by a trusted TrustRootStore, enables rooted
+	// Fulcio/Rekor verification in VerifyBundle for Sigstore and PEP 740 bundles.
+	Sigstore *SigstoreProvider
 }
 
 // ID returns the provider identifier.
