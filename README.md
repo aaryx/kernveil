@@ -9,7 +9,13 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
 
-> **Development Status (`0.6.0-mission06`):** Experimental release-candidate qualification milestone under active development. KERNVEIL has **not** undergone an independent third-party security audit, has **not** yet cut signed release binaries (`v0.7.0+`), and recommends Linux `linux/amd64` with `CONFINED` mode whenever process isolation is required. See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`v0.7.0-rc.1` Pre-Release Candidate):** Experimental release-candidate qualification build under active development (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit; use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+
+## Installation & Quick Start
+
+- **Linux / macOS / Windows Verified Installers:** See [docs/user-guides/installation.md](docs/user-guides/installation.md) (`scripts/install/install.sh`, `scripts/install/install.ps1`).
+- **Source Toolchain Install (`Go 1.24+`):** `go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1`
+- **Quick Start & MCP Client Guides:** [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md) & [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md).
 
 ---
 
@@ -207,7 +213,8 @@ Documentation index: [docs/README.md](docs/README.md).
 - **Mission 04 (`0.4.0-mission04`, Completed):** Cryptographic session identity, scoped capability authorization, human approval workflow, OS-atomic replay prevention, and revocation.
 - **Mission 05 (`0.5.0-mission05`, Completed):** Crash-durability hardening (`safefs`), Audit v4 + exclusive writer locks, signed purpose-bound checkpoints, incident reconstruction, offline evidence bundles, `os.Root` bounded snapshots, and conflict-aware `DomainRecovery` rollback.
 - **Mission 06 (`0.6.0-mission06`, Completed):** Security defect closure (`CATALOG_STALE`, SSRF `netguard`, `io_uring` seccomp, `FD_CLOEXEC`, `--offline`/`--no-index`), real offline `pip`/`npm` cache staging, deterministic typosquatting, SLSA v1/PEP 740 provenance unwrapping, delegated cgroups v2 quotas, `32/32` fuzzing, `7/7` security mutants, and CI hardening (`actionlint`, `gosec`, `govulncheck`, `gitleaks`).
-- **Mission 07 (Next):** Reproducible release packaging & signed binaries, Streamable HTTP MCP transport (`ADR-0020`), embedded Fulcio/Rekor root verification, and incremental `os.Root` adoption.
+- **Mission 07 (`v0.7.0-rc.1`, Release Engineering):** Aligned `go.mod` identity (`github.com/aaryx/kernveil`), deterministic pure-Go cross-platform build/archive builder (`internal/release` + `cmd/kernveil-release`), `internal/buildinfo`, bit-for-bit reproducibility verification, CycloneDX/SPDX SBOM + keyless Sigstore Cosign & SLSA Build Provenance CI pipeline (`.github/workflows/release.yml`), fail-closed `install.sh` / `install.ps1`, and user guides.
+- **Mission 08 (Planned):** Streamable HTTP MCP transport (`ADR-0020`), embedded Fulcio/Rekor root verification, and incremental `os.Root` adoption.
 
 ---
 

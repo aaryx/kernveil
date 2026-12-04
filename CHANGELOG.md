@@ -1,5 +1,16 @@
 # Changelog
 
+## `v0.7.0-rc.1` — Mission 07 (Reproducible Builds, Signed Releases & Installation Infrastructure)
+
+### Changed & Aligned
+- **Module Identity Alignment (`ADR-0021`, `go.mod`)**: Aligned Go module path and imports from `github.com/kernveil/kernveil` to `github.com/aaryx/kernveil` (`0` external Go runtime modules preserved; cryptographic domain separation prefixes unchanged).
+
+### Added
+- **Link-Time Version & Provenance Metadata (`internal/buildinfo`, `internal/cli`)**: Deterministic `version`, `commit`, `channel`, `build_status`, `module_path`, and optional explicit `build_timestamp` (`SOURCE_DATE_EPOCH`) exposed via `kernveil version --json` and `kernveil doctor --json`, plus fixed `doctor` plain-text `CONFINED mode` status reporting on Linux.
+- **Deterministic Pure-Go Release Builder (`internal/release`, `cmd/kernveil-release`, `ADR-0022`)**: Cross-platform `CGO_ENABLED=0 -trimpath -ldflags="-s -w -buildid="` compilation and stdlib deterministic `.tar.gz`/`.zip` archive packaging (`linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`), archive member path-traversal/symlink verification, strict `SHA256SUMS` generation/verification, and `FuzzParseChecksums`/`FuzzParseVersion`.
+- **Fail-Closed Cross-Platform Installers & User Guides (`scripts/install/`, `docs/user-guides/`)**: User-local `install.sh` (POSIX) and `install.ps1` (Windows) enforcing HTTPS transport, pre-extract `SHA256SUMS` & path validation, optional Cosign/GitHub Build Provenance signature enforcement (`--require-signature`), and state-preserving upgrades/uninstalls (`~/.kernveil` untouched).
+- **CI Release Workflow (`.github/workflows/release.yml`)**: SHA-pinned least-privilege release workflow verifying dual-build byte-for-byte reproducibility, generating CycloneDX/SPDX SBOMs (`syft`), keyless Sigstore Cosign bundles (`cosign sign-blob`), GitHub SLSA Build Provenance (`actions/attest-build-provenance`), and gated GitHub pre-releases.
+
 ## Unreleased — Mission 06 (`0.6.0-mission06`, Security Assurance, Capability Closure & Release Candidate Hardening)
 
 ### Fixed (Defect Closure `D-06-01` .. `D-06-06` & Netpoll/Cgroup Race Fix)

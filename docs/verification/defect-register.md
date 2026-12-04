@@ -115,3 +115,14 @@
 | **D-06-05** | **MEDIUM-HIGH** | `internal/sandbox/seccomp_linux.go` | `deniedSyscallsV1` omitted `io_uring_setup` (425), `io_uring_enter` (426), `io_uring_register` (427), and modern mount API syscalls (`open_tree`, `move_mount`, `fsopen`, `fsconfig`, `fsmount`, `fspick`, `mount_setattr`). | Added all 10 syscalls to `deniedSyscallsV1` and `deniedSyscallNumbers()`. Verified via Linux kernel test gate. | Closed (Linux verification pending) |
 | **D-06-06** | **MEDIUM** | `internal/sandbox/stage2_linux.go` | Stage 2 did not sweep any stray inherited file descriptors `>= 6` prior to installing Landlock and `syscall.Exec`. | Added `closeInheritedFDs(stage2AckFD + 1)` reading `/proc/self/fd` before `observeSelf()`/`EnforceFilesystem` and closing any descriptor `>= 6`. Verified via Linux kernel test gate. | Closed (Linux verification pending) |
 
+---
+
+## Mission 07 Defect & Release Hardening Log (`v0.7.0-rc.1`)
+
+| ID | Severity | Area | Finding / Root Cause | Resolution | Status |
+|---|---|---|---|---|---|
+| **D-07-01** | **MEDIUM** | `go.mod`, module imports | `go.mod` and Go imports referenced placeholder `github.com/kernveil/kernveil` instead of canonical GitHub repository `github.com/aaryx/kernveil`, breaking `go install` and splitting SBOM/provenance identity. | Migrated module path and all 153 files to `github.com/aaryx/kernveil` (`ADR-0021`) while keeping cryptographic domain tags intact. | Closed (Verified) |
+| **D-07-02** | **LOW** | `internal/cli/cli.go` | Plain-text `kernveil doctor` output hardcoded `CONFINED mode: NOT AVAILABLE (%s)` even when `confined_mode_ready == true` on Linux. | Updated `runDoctor` to emit `osIsolationNote` cleanly when confined mode is ready (`M07-026`). | Closed (Verified) |
+| **D-07-03** | **MEDIUM** | `.github/workflows/ci.yml` | `gitleaks/gitleaks-action@v2` used a mutable major version tag rather than an immutable 40-char commit SHA. | Pinned `gitleaks/gitleaks-action` to `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` (`v3.0.0`) and validated via `actionlint`. | Closed (Verified) |
+| **D-07-04** | **MEDIUM-HIGH** | `internal/release/release.go` | Initial draft of zip permission conversion (`fs.FileMode(e.Mode)`) and output directory creation (`0755`) triggered `gosec G115` and `G301`. | Enforced explicit `[0..0777]` mode bounds check (`G115`) and `0o750` stage directory permissions (`G301`); `gosec` exits `0`. | Closed (Verified) |
+

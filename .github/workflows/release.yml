@@ -1,0 +1,261 @@
+name: KERNVEIL Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag or rehearsal version (e.g. v0.7.0-rc.1)'
+        required: true
+        default: 'v0.7.0-rc.1'
+        type: string
+      publish_mode:
+        description: 'rehearsal (no release), draft, or prerelease'
+        required: true
+        default: 'rehearsal'
+        type: choice
+        options:
+          - rehearsal
+          - draft
+          - prerelease
+
+permissions: {}
+
+jobs:
+  verify-source:
+    name: Verify Source, Race Suite, Vulns & Skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Verify Formatting, Vet, Race Tests & Module Purity
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l cmd internal testdata tests)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files: $unformatted"
+            exit 1
+          fi
+          mods="$(go list -m all)"
+          if [ "$mods" != "github.com/aaryx/kernveil" ]; then
+            echo "Unexpected Go module dependencies: $mods"
+            exit 1
+          fi
+          go build ./...
+          go vet ./...
+          go test -race -count=1 ./...
+
+      - name: Static Security & Vulnerability Gates
+        run: |
+          set -euo pipefail
+          go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -scan=package ./...
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/... ./internal/...
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -no-color
+
+      - name: Verify Active Workspace Skill Integrity
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/skills/verify.ps1
+
+      - name: Secret Hygiene Scan (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-and-reproduce:
+    name: Reproducible Multi-Platform Build & SBOMs
+    needs: verify-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Determine Deterministic Release Metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.publish_mode }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            VERSION="$REF_NAME"
+          else
+            VERSION="$INPUT_VERSION"
+          fi
+          EPOCH="$(git log -1 --format=%ct)"
+          CHANNEL="release"
+          STATUS="release"
+          if [[ "$VERSION" == *"-rc."* || "$VERSION" == *"-alpha"* || "$VERSION" == *"-beta"* ]]; then
+            CHANNEL="rc"
+            STATUS="pre-release"
+          fi
+          {
+            echo "version=$VERSION"
+            echo "epoch=$EPOCH"
+            echo "channel=$CHANNEL"
+            echo "status=$STATUS"
+            echo "commit=${GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Execute Dual Clean Builds & Assert Byte-for-Byte Reproducibility
+        env:
+          REL_VERSION: ${{ steps.meta.outputs.version }}
+          REL_EPOCH: ${{ steps.meta.outputs.epoch }}
+          REL_CHANNEL: ${{ steps.meta.outputs.channel }}
+          REL_STATUS: ${{ steps.meta.outputs.status }}
+          REL_COMMIT: ${{ steps.meta.outputs.commit }}
+        run: |
+          set -euo pipefail
+          go run ./cmd/kernveil-release -repo . -out .artifacts/build-1 -version "$REL_VERSION" -commit "$REL_COMMIT" -channel "$REL_CHANNEL" -status "$REL_STATUS" -epoch "$REL_EPOCH"
+          go run ./cmd/kernveil-release -repo . -out .artifacts/build-2 -version "$REL_VERSION" -commit "$REL_COMMIT" -channel "$REL_CHANNEL" -status "$REL_STATUS" -epoch "$REL_EPOCH"
+          diff -u .artifacts/build-1/SHA256SUMS .artifacts/build-2/SHA256SUMS
+          mkdir -p .artifacts/dist
+          cp .artifacts/build-1/kernveil_*.tar.gz .artifacts/build-1/kernveil_*.zip .artifacts/dist/
+
+      - name: Generate CycloneDX Source SBOM (Syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: .artifacts/dist/kernveil_${{ steps.meta.outputs.version }}_source.sbom.cdx.json
+          upload-artifact: 'false'
+          upload-release-assets: 'false'
+
+      - name: Generate SPDX Source SBOM (Syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: .artifacts/dist/kernveil_${{ steps.meta.outputs.version }}_source.sbom.spdx.json
+          upload-artifact: 'false'
+          upload-release-assets: 'false'
+
+      - name: Consolidate & Verify Distribution SHA256SUMS
+        run: |
+          set -euo pipefail
+          (
+            cd .artifacts/dist
+            LC_ALL=C sha256sum kernveil_* | sort -k2 > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Test Linux Archive Binary & POSIX Installer Locally
+        env:
+          REL_VERSION: ${{ steps.meta.outputs.version }}
+          REL_COMMIT: ${{ steps.meta.outputs.commit }}
+        run: |
+          set -euo pipefail
+          install_dir="$(mktemp -d)"
+          sh scripts/install/install.sh --version "$REL_VERSION" --local-dir .artifacts/dist --bin-dir "$install_dir"
+          "$install_dir/kernveil" version --json | tee /tmp/ver.json
+          grep -q "\"version\": \"$REL_VERSION\"" /tmp/ver.json
+          grep -q "\"commit\": \"$REL_COMMIT\"" /tmp/ver.json
+          "$install_dir/kernveil" sandbox doctor --json | tee /tmp/sdoc.json
+          grep -q '"confined_supported": true' /tmp/sdoc.json
+          sh scripts/install/install.sh --uninstall --bin-dir "$install_dir"
+
+      - name: Upload Verified Release Bundle Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kernveil-dist
+          path: .artifacts/dist/
+          if-no-files-found: error
+
+  sign-attest-and-publish:
+    name: Sign, Attest Provenance & Publish Release
+    needs: [verify-source, build-and-reproduce]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository (installer & notes context)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download Built Release Bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kernveil-dist
+          path: dist
+
+      - name: Verify Downloaded Checksums Before Signing
+        run: |
+          set -euo pipefail
+          (
+            cd dist
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign Checksums & SBOMs with Keyless Sigstore OIDC
+        env:
+          COSIGN_YES: 'true'
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+          for f in dist/*.sbom.*.json; do
+            cosign sign-blob --yes --bundle "${f}.sigstore.json" "$f"
+          done
+
+      - name: Generate GitHub SLSA Build Provenance Attestations
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/kernveil_*.tar.gz
+            dist/kernveil_*.zip
+            dist/SHA256SUMS
+
+      - name: Publish GitHub Release (Tag Push or Dispatch Draft/Prerelease)
+        if: github.event_name == 'push' || inputs.publish_mode != 'rehearsal'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.publish_mode }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+            FLAGS=""
+            if [[ "$TAG" == *"-rc."* || "$TAG" == *"-alpha"* || "$TAG" == *"-beta"* ]]; then
+              FLAGS="--prerelease"
+            fi
+          else
+            TAG="$INPUT_VERSION"
+            if [ "$INPUT_MODE" = "draft" ]; then
+              FLAGS="--draft --prerelease"
+            else
+              FLAGS="--prerelease"
+            fi
+          fi
+          gh release create "$TAG" dist/* \
+            --title "KERNVEIL $TAG" \
+            --notes "Pre-release / release qualification build for KERNVEIL ($TAG). Verify checksums, Cosign bundles, and GitHub SLSA build provenance per docs/user-guides/verify-release.md." \
+            $FLAGS

@@ -1,17 +1,24 @@
 # KERNVEIL Documentation Index
 
-Documentation for architecture decisions, security contracts, threat models, verification evidence, and client compatibility across KERNVEIL (`0.4.0-mission04`).
+Documentation for architecture decisions, security contracts, threat models, user guides, verification evidence, and client compatibility across KERNVEIL (`v0.7.0-rc.1`).
+
+## User & Distribution Guides
+
+- [Quick Start](user-guides/quick-start.md) & [Installation Guide](user-guides/installation.md)
+- [Release Verification Guide (`cosign` / `gh attestation` / `SHA256SUMS`)](user-guides/verify-release.md)
+- [MCP Client Integration Guide](user-guides/mcp-clients.md)
+- [Upgrades, State Continuity & Recovery](user-guides/upgrade-and-recovery.md)
 
 ## Architecture & Decisions
 
 - [System Overview](architecture/overview.md) & [Component Boundaries](architecture/component-boundaries.md)
 - [Data Flow](architecture/data-flow.md)
-- [Unified Execution Runtime (`runtimeexec`)](architecture/unified-execution-runtime.md)
+- [Unified Execution Runtime (`runtimeexec`)](architecture/unified-execution-runtime.md) & [Release Architecture](architecture/release-architecture.md)
 - [Identity and Authorization Architecture](architecture/identity-and-authorization.md)
 - [Cryptographic Identity](architecture/cryptographic-identity-contract.md), [Capability Authorization](architecture/capability-authorization-contract.md), [Approval State Machine](architecture/approval-state-machine.md), [Replay Prevention](architecture/replay-prevention-contract.md), [Key Management](architecture/key-management-contract.md), and [Revocation Contracts](architecture/revocation-contract.md)
 - [Secure Execution Runtime (`sandbox`)](architecture/secure-execution-runtime.md) & [Sandbox Backend](architecture/sandbox-backend.md)
 - [Supply-Chain Firewall](architecture/supply-chain-firewall.md)
-- [ADR Index (ADR-0001 to ADR-0017)](adr/README.md)
+- [ADR Index (ADR-0001 to ADR-0022)](adr/README.md)
 - [Mission 04 Handoff](architecture/mission-04-handoff.md) & [Mission 05 Handoff](architecture/mission-05-handoff.md)
 
 ## Security Models & Contracts
@@ -24,7 +31,7 @@ Documentation for architecture decisions, security contracts, threat models, ver
 - [Filesystem](security/filesystem-confinement-contract.md), [Network](security/network-confinement-contract.md), [Process](security/process-confinement-contract.md), [Resource](security/resource-confinement-contract.md), and [Secret Confinement Contracts](security/secret-confinement-contract.md)
 - [Server Identity](security/server-identity-contract.md), [Tool Trust State Machine](security/tool-trust-state-machine.md), [Argument Validation](security/argument-validation-contract.md)
 - [Package Identity](security/package-identity-contract.md), [Dependency Resolution](security/dependency-resolution-contract.md), [Artifact Integrity](security/artifact-integrity-contract.md), [Provenance](security/provenance-verification-contract.md), [Installation Plan](security/installation-plan-contract.md), and [Installer Enforcement Boundary](security/installer-enforcement-boundary.md)
-- [Limitations](security/limitations.md) & [Runtime Limitations](security/runtime-limitations.md)
+- [Limitations](security/limitations.md), [Runtime Limitations](security/runtime-limitations.md), [Platform Support](security/platform-support.md), and [Release Verification Contract](security/release-verification-contract.md)
 
 ## Engineering & Compatibility Guides
 

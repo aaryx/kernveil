@@ -71,15 +71,17 @@ jobs:
           go test -run='^$' -fuzz='^FuzzDecodeRecoveryPlan$' -fuzztime=10s ./internal/recovery
           go test -run='^$' -fuzz='^FuzzVerifyBundle$' -fuzztime=10s ./internal/provenance
           go test -run='^$' -fuzz='^FuzzEvaluate$' -fuzztime=10s ./internal/typosquat
+          go test -run='^$' -fuzz='^FuzzParseVersion$' -fuzztime=10s ./internal/buildinfo
+          go test -run='^$' -fuzz='^FuzzParseChecksums$' -fuzztime=10s ./internal/release
 
       - name: Security Vulnerability & Static Analysis (govulncheck, gosec, actionlint)
         run: |
           go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -scan=package ./...
-          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/kernveil ./internal/...
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/... ./internal/...
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -no-color
 
       - name: Secret Hygiene Check (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

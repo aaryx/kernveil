@@ -30,4 +30,4 @@ The 13 original `kernveil-*` skills under `.agents/skills/` are project-original
 
 ## 3. Go Runtime Dependencies
 
-`go list -m all` contains solely `github.com/kernveil/kernveil` and the Go standard library toolchain (`go.sum` not required). Zero third-party Go modules are imported at runtime.
+`go list -m all` contains solely `github.com/aaryx/kernveil` and the Go standard library toolchain (`go.sum` not required). Zero third-party Go modules are imported at runtime.

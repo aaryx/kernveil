@@ -1,11 +1,19 @@
 # KERNVEIL Engineering Mission State
 
-- **Active Phase Completed:** **Mission 06 (`0.6.0-mission06`)** — Comprehensive Security Assurance, Capability Closure, Engineering Hardening & Release Candidate Qualification
-- **Mission 06 Status:** COMPLETE (`CONDITIONAL_GO` for Mission 07 — release tagging, Streamable HTTP, Fulcio/Rekor root trust)
-- **Version:** `0.6.0-mission06`
-- **External Go Runtime Dependencies:** `0` (`go list -m all` returns only `github.com/kernveil/kernveil`)
-- **Confinement Status:** VERIFIED ON LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + `TestLinuxCgroupV2AggregateLimitsAndFailClosed`) & CI `ubuntu-latest` kernel gate (`set -euo pipefail`); native Windows/macOS fail closed (`exit 2`)
-- **Next Phase:** Mission 07 (not started). Handoff: [docs/architecture/mission-07-handoff.md](../architecture/mission-07-handoff.md).
+- **Active Phase Completed:** **Mission 07 (`v0.7.0-rc.1`)** — Secure Software Distribution, Reproducible Builds, Signed Releases, Provenance, Installers & Pre-Release Qualification
+- **Mission 07 Status:** COMPLETE (`SOURCE_PUBLISHED / READY_FOR_TAG_CONFIRMATION` or updated cleanly per release authorization gate)
+- **Version:** `v0.7.0-rc.1` (dev binary default `v0.7.0-rc.1-dev`; release ldflags `v0.7.0-rc.1`, `channel=rc`, `build_status=pre-release`)
+- **Go Module Path & External Deps:** `github.com/aaryx/kernveil` (`0` external Go runtime dependencies in `go.mod`)
+- **Confinement Status:** VERIFIED ON LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + built `v0.7.0-rc.1` Linux binary via `install.sh`) & CI `ubuntu-latest`; `windows`, `darwin`, and `linux/arm64` fail closed (`exit 2`)
+- **Next Phase:** Mission 08 (not started). Handoff: [docs/architecture/mission-08-handoff.md](../architecture/mission-08-handoff.md).
+
+## Mission 07 Verification Snapshot
+
+- **Module Alignment & Build Metadata (`M07-004`, `M07-005`):** Migrated `go.mod`, 153 source/test/doc files, and SBOM coordinates to `github.com/aaryx/kernveil` (`ADR-0021`); added `internal/buildinfo` + `kernveil version --json` & `doctor` release diagnostics (`commit`, `channel`, `build_status`, `module_path`, `build_timestamp`).
+- **Deterministic Release Packaging & Reproducibility (`M07-009`..`M07-016`):** Pure-Go stdlib builder (`internal/release`, `cmd/kernveil-release`, `ADR-0022`) producing bit-for-bit identical executables AND `.tar.gz`/`.zip` archives across dual clean builds for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, and `windows/amd64` (`SHA256SUMS_IDENTICAL=True`).
+- **Installers, CI Release Workflow & Assurance:** Fail-closed `scripts/install/install.sh` (`#!/bin/sh`) & `scripts/install/install.ps1` verified under positive & fault-injection suites; `.github/workflows/release.yml` SHA-pinned with isolated signing permissions (`cosign`, `actions/attest-build-provenance`, `syft`); `74.9%` aggregate coverage (`42` packages, `0` exclusions), `3,530,911` Mission 07 fuzz execs (`0` crashes), `2/2` release mutants killed (`MUT-07-01`, `MUT-07-02`), `gosec=0`, `actionlint=0`, `govulncheck` clean, `scripts/skills/verify.ps1` (`20` skills, `45` files), and `32/32` utility tests PASS.
+
+---
 
 ## Mission 06 Verification Snapshot
 
