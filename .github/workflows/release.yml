@@ -241,21 +241,21 @@ jobs:
           INPUT_MODE: ${{ inputs.publish_mode }}
         run: |
           set -euo pipefail
+          FLAGS=()
           if [ "$EVENT_NAME" = "push" ]; then
             TAG="$REF_NAME"
-            FLAGS=""
             if [[ "$TAG" == *"-rc."* || "$TAG" == *"-alpha"* || "$TAG" == *"-beta"* ]]; then
-              FLAGS="--prerelease"
+              FLAGS=(--prerelease)
             fi
           else
             TAG="$INPUT_VERSION"
             if [ "$INPUT_MODE" = "draft" ]; then
-              FLAGS="--draft --prerelease"
+              FLAGS=(--draft --prerelease)
             else
-              FLAGS="--prerelease"
+              FLAGS=(--prerelease)
             fi
           fi
           gh release create "$TAG" dist/* \
             --title "KERNVEIL $TAG" \
             --notes "Pre-release / release qualification build for KERNVEIL ($TAG). Verify checksums, Cosign bundles, and GitHub SLSA build provenance per docs/user-guides/verify-release.md." \
-            $FLAGS
+            "${FLAGS[@]}"
