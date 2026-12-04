@@ -1,21 +1,24 @@
 # Release Verification Security Contract
 
-**Applies To:** `v0.7.0-rc.1` and subsequent official KERNVEIL releases from `https://github.com/aaryx/kernveil`.
+**Applies To:** Official KERNVEIL releases and pre-releases distributed from `https://github.com/aaryx/kernveil/releases` and source installers `scripts/install/install.sh` / `scripts/install/install.ps1`.
 
-## Guarantees
+## Mandatory Guarantees (Updated Mission 08)
 
-1. **Zero Silent Unverified Execution in Official Installers:**
-   - `scripts/install/install.sh` and `scripts/install/install.ps1` **always** download `SHA256SUMS` over HTTPS (unless operating intentionally via `--local-dir` / `-LocalDir`) and verify exact lowercase 64-character hex SHA-256 of the downloaded archive **before** extracting any file.
-   - Installers inspect archive entry paths prior to extraction to reject `..` traversal, root `/`/`\` prefixes, drive letters, and symlinks (`VerifyArchiveSafety`).
-   - Passing `--require-signature` / `-RequireSignature` fails closed if neither Cosign (`SHA256SUMS.sigstore.json`) nor GitHub SLSA Build Provenance (`gh attestation verify`) succeeds.
-2. **State Preservation Across Upgrade / Uninstall:**
-   - Upgrading or uninstalling replaces or removes only the executable in the user binary directory (`~/.local/bin/kernveil` or `%LOCALAPPDATA%\kernveil\bin\kernveil.exe`) using temp-file staging + `version --json` self-check + replacement.
-   - User security state (`~/.kernveil`, audit journals, keyring stores, pending/claimed approvals, tool trust store, workspace snapshots, `kernveil.json`) is **never deleted or reset**.
-3. **Channel & Stability Transparency:**
-   - Pre-releases embed `channel: "rc"`, `build_status: "pre-release"`, and `prerelease: true` on GitHub Releases. Local development compiles embed `channel: "dev"`, `build_status: "unreleased-dev"`.
+1. **Secure-by-Default Publisher Authentication (`M08-004`, `M08-005`):**
+   - `install.sh` and `install.ps1` **require cryptographic publisher verification BEFORE trusting `SHA256SUMS`, extracting archives, or replacing any installed binary**.
+   - Supported default authenticators:
+     - `cosign verify-blob` on `SHA256SUMS.sigstore.json` bound strictly to `--certificate-identity-regexp '^https://github\.com/aaryx/kernveil/\.github/workflows/release\.yml@refs/tags/<VERSION>$'` and OIDC issuer `https://token.actions.githubusercontent.com` (with optional `--trusted-root` offline mode), OR
+     - `gh attestation verify` enforcing `--repo aaryx/kernveil --signer-workflow aaryx/kernveil/.github/workflows/release.yml --source-ref refs/tags/<VERSION> --deny-self-hosted-runners` (online API or offline `--bundle`).
+   - If neither verified tool is available on the host or authentication fails, the installer **exits non-zero without touching destination binaries** (no silent fallback to checksum-only).
+   - Remote HTTPS URLs disallow unauthenticated installation (`--insecure-local-dev-unauthenticated` / `-UnsafeLocalDevUnauthenticated` is strictly restricted to `--local-dir` CI pre-upload rehearsal with an explicit warning).
+2. **Pre-Extraction Integrity & Archive Member Safety:**
+   - Verified `SHA256SUMS` must contain exactly one valid lowercase 64-hex digest for the target archive matching the local SHA-256 hash.
+   - Installers inspect all `.tar.gz` / `.zip` entries to reject `/`, `\`, `..`, `:`, and symlinks before extraction.
+3. **Existing State & Installation Preservation:**
+   - Any failed verification, interrupted extraction, or self-check refusal leaves any pre-existing executable untouched.
+   - Upgrades and `--uninstall` never delete `~/.kernveil` audit journals, Ed25519 keyrings, approval stores, trust stores, or workspace snapshots.
 
 ## Explicit Limitations
 
-- Official Cosign & GitHub SLSA attestations apply only to artifacts downloaded from official `https://github.com/aaryx/kernveil/releases` CI workflows; local `go build` or `go install` binaries reflect local toolchain provenance.
-- Installer scripts do not install third-party tools automatically when `cosign` or `gh` are absent; cryptographic signature verification requires `--require-signature` plus `cosign` or `gh` CLI availability on the operator host.
-- Package managers (`brew`, `winget`, `scoop`, `apt`, `rpm`) and OCI container images are explicitly deferred beyond `v0.7.0-rc.1`.
+- Official Cosign & GitHub SLSA attestations apply to artifacts published by `.github/workflows/release.yml` on `https://github.com/aaryx/kernveil/releases`; local `go install` relies on Go's HTTPS + `sum.golang.org` source transparency instead of binary release signatures.
+- Package managers (`brew`, `winget`, `scoop`, `apt`, `rpm`) and OCI container images remain deferred unless explicitly authorized.

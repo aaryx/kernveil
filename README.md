@@ -7,15 +7,15 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-linux%2Famd64%20(confined)%20%7C%20windows%20%7C%20macos%20(portable)-slate.svg)](docs/verification/platform-compatibility.md)
 
-KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents, implemented in pure Go (`go list -m all` contains zero third-party runtime modules).
+KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents (`0` ML/LLM/vector-DB modules; includes `sigstore-go` purely for rooted provenance verification per [ADR-0023](docs/adr/ADR-0023-rooted-sigstore-verification.md)).
 
-> **Development Status (`v0.7.0-rc.1` Pre-Release Candidate):** Experimental release-candidate qualification build under active development (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit; use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`v0.8.0-rc.1` Pre-Release Candidate):** Experimental release-candidate qualification build under active development (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md)); use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ## Installation & Quick Start
 
-- **Linux / macOS / Windows Verified Installers:** See [docs/user-guides/installation.md](docs/user-guides/installation.md) (`scripts/install/install.sh`, `scripts/install/install.ps1`).
-- **Source Toolchain Install (`Go 1.24+`):** `go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1`
-- **Quick Start & MCP Client Guides:** [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md) & [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md).
+- **Linux / macOS / Windows Verified Installers:** See [docs/user-guides/installation.md](docs/user-guides/installation.md) (`scripts/install/install.sh`, `scripts/install/install.ps1` — Cosign/GitHub Build Provenance verification enforced by default).
+- **Source Toolchain Install (`Go 1.24+`):** `go install github.com/aaryx/kernveil/cmd/kernveil@latest` (or pin a verified release tag)
+- **5-Minute Offline Demo & Quick Start:** [examples/demo/](examples/demo/README.md), [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md) & [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md)
 
 ---
 
@@ -67,7 +67,7 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 - **Bare-Metal / Distribution Linux:** Locally verified on WSL2 `6.6.87.2-microsoft-standard-WSL2` (`docker-desktop`) and CI-gated on GitHub Actions `ubuntu-latest` (`linux-kernel-enforcement` job).
 - **Windows & macOS Native Confinement:** Unsupported; any `CONFINED` request (`run`, `proxy --profile`, `tools --profile`, `install apply --profile`) refuses fail-closed (`exit 2`).
-- **Deferred Capabilities:** Streamable HTTP MCP transport ([ADR-0020](docs/adr/ADR-0020-streamable-http-feasibility.md)), Fulcio/Rekor embedded trust-root inclusion proofs, hardware HSM/TPM key sealing, and signed release binaries/git tags (`v0.7.0+`).
+- **Deferred Capabilities:** Streamable HTTP MCP transport ([ADR-0020](docs/adr/ADR-0020-streamable-http-feasibility.md), [ADR-0024](docs/adr/ADR-0024-streamable-http-deferral-and-m08-contract.md)), hardware HSM/TPM key sealing, `linux/arm64` / bare-metal distro confinement, and external third-party security audit (`v1.0.0` blockers).
 
 ---
 
@@ -150,9 +150,9 @@ go build -o mockmcp ./testdata/mockmcp
 
 | Platform | Scope | Verification Evidence |
 |---|---|---|
-| `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel + cgroups v2 boundary | Verified via `verify-linux.ps1` (`sandbox` `60.4%`, `runtimeexec` `72.4%`, `installer` `71.2%` Linux coverage, `200`-launch endurance) |
+| `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2`) | Full portable core + `CONFINED` kernel + cgroups v2 boundary | Verified via `verify-linux.ps1` + `KERNVEIL_ENDURANCE_N=500` confined launches (`mean=55ms`) |
 | `linux/amd64` (CI Ubuntu `ubuntu-latest`) | Full portable core + `CONFINED` + live `pip3`/`npm` + cgroups v2 | Automated required enforcement gate configured in [ci.yml](.github/workflows/ci.yml) |
-| `windows/amd64` | Portable core + real offline `pip 26.2.1` & `npm 11.11.0` mediation | Verified (`go test -race ./...`, `72.7%` aggregate statement coverage across `41` packages + `83.3%` `cmd/kernveil` via `GOCOVERDIR`); `CONFINED` exits `2` |
+| `windows/amd64` | Portable core + real offline `pip 26.2.1` & `npm 11.11.0` mediation | Verified (`go test -race ./...`, `78.5%` cross-package coverage across `42` packages, `govulncheck v1.10.0` / `gosec` clean); `CONFINED` exits `2` |
 | `darwin/amd64` | Portable cross-build | `GOOS=darwin GOARCH=amd64 go build ./...` passes; native macOS runtime/sandbox unsupported (`CONFINED` exits `2`) |
 
 ---
@@ -210,11 +210,9 @@ Documentation index: [docs/README.md](docs/README.md).
 
 ## Roadmap
 
-- **Mission 04 (`0.4.0-mission04`, Completed):** Cryptographic session identity, scoped capability authorization, human approval workflow, OS-atomic replay prevention, and revocation.
-- **Mission 05 (`0.5.0-mission05`, Completed):** Crash-durability hardening (`safefs`), Audit v4 + exclusive writer locks, signed purpose-bound checkpoints, incident reconstruction, offline evidence bundles, `os.Root` bounded snapshots, and conflict-aware `DomainRecovery` rollback.
-- **Mission 06 (`0.6.0-mission06`, Completed):** Security defect closure (`CATALOG_STALE`, SSRF `netguard`, `io_uring` seccomp, `FD_CLOEXEC`, `--offline`/`--no-index`), real offline `pip`/`npm` cache staging, deterministic typosquatting, SLSA v1/PEP 740 provenance unwrapping, delegated cgroups v2 quotas, `32/32` fuzzing, `7/7` security mutants, and CI hardening (`actionlint`, `gosec`, `govulncheck`, `gitleaks`).
-- **Mission 07 (`v0.7.0-rc.1`, Release Engineering):** Aligned `go.mod` identity (`github.com/aaryx/kernveil`), deterministic pure-Go cross-platform build/archive builder (`internal/release` + `cmd/kernveil-release`), `internal/buildinfo`, bit-for-bit reproducibility verification, CycloneDX/SPDX SBOM + keyless Sigstore Cosign & SLSA Build Provenance CI pipeline (`.github/workflows/release.yml`), fail-closed `install.sh` / `install.ps1`, and user guides.
-- **Mission 08 (Planned):** Streamable HTTP MCP transport (`ADR-0020`), embedded Fulcio/Rekor root verification, and incremental `os.Root` adoption.
+- **Mission 07 (`v0.7.0-rc.1`, Completed):** Aligned `go.mod` (`github.com/aaryx/kernveil`), deterministic release builds (`internal/release`), build metadata (`internal/buildinfo`), SLSA L3 + Cosign release workflow, and user guides.
+- **Mission 08 (`v0.8.0-rc.1`, Completed):** Rooted Fulcio/SCT/Rekor `sigstore-go` provenance + `TrustRootStore` (`ADR-0023`), fail-closed signed-by-default installers, `net/netip` SSRF hardening (`D-08-01`), subprocess exit/wait channel race fix (`D-08-03`, `D-08-04`), offline demo (`examples/demo/`), and independent reviewer package (`docs/security/external-review/README.md`).
+- **Post-Mission 08 (`v0.9.0` → `v1.0.0`):** See [docs/architecture/post-mission08-roadmap.md](docs/architecture/post-mission08-roadmap.md) for `linux/arm64` seccomp parity, bare-metal Linux distro matrix, hardened Streamable HTTP (`ADR-0024`), external third-party audit, and optional TPM/HSM sealing.
 
 ---
 

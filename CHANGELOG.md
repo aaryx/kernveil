@@ -1,5 +1,18 @@
 # Changelog
 
+## `v0.8.0-rc.1` — Mission 08 (Final Security Assurance, Runtime Provenance & Pre-Release Readiness)
+
+### Security & Fixes (`D-08-01` .. `D-08-06`)
+- **Rooted Runtime Sigstore Verification & Trust-Root Lifecycle (`internal/provenance`, `internal/cli`, `ADR-0023`)**: Added `TrustRootStore` (`provenance root <init|update|revoke|retire|status>`, `safefs` locking, anti-rollback version/timestamp checks, symlink refusal) and `SigstoreProvider` (`github.com/sigstore/sigstore-go@v1.4.1`) verifying Fulcio certificates, SCTs, Rekor inclusion proofs, OIDC issuer/SAN/source-repo/workflow bindings, and SLSA/PEP 740 subject digests offline without TOFU downloads.
+- **Secure-by-Default Cross-Platform Installers (`scripts/install/install.sh`, `install.ps1`)**: Enforced `cosign verify-blob` or `gh attestation verify --signer-workflow aaryx/kernveil/.github/workflows/release.yml --deny-self-hosted-runners` by default prior to atomic install; isolated unsafe bypass flags exclusively to local `--local-dir` / `-LocalDir` dev testing.
+- **SSRF & Proxy Bypass Remediation (`internal/netguard`, `D-08-01`)**: Upgraded `ValidateIP` to `net/netip` with IPv4-in-IPv6 unmapping (`::/96` + `Unmap()`), zone refusal, and full IANA special-purpose/transition prefix blocking (`0.0.0.0/8`, NAT64, Teredo, 6to4, discard, benchmarking, reserved/broadcast); pinned `Proxy: nil` on `NewHTTPTransport`.
+- **HostContext Trust-Root Isolation (`internal/sandbox/hostcontext.go`, `D-08-02`)**: Added `TrustRootDir` / `WithTrustRootStore` protecting provenance trust roots against confined child read/write overlap.
+- **Subprocess Wait Channel Race Fix (`internal/execution`, `internal/sandbox/handshake_linux.go`, `D-08-03`, `D-08-04`)**: Separated broadcast `exited chan struct{}` from `waitDone chan error` so context watchers, `Result()`, and `Shutdown()` never steal non-zero child exit codes.
+- **Release & CI Hardening (`.github/workflows/ci.yml`, `release.yml`, `D-08-05`)**: Upgraded `govulncheck` to `v1.10.0` (symbol scan on Go `1.27.4`), included `dist/*.sbom.*.json` in `attest-build-provenance`, aligned workflow action SHAs (`checkout@v7.0.1`, `setup-go@v7.1.0`), and added `FuzzVerifySigstoreRooted` + `FuzzValidateIP` to CI fuzz smoke checks.
+
+### Added (Adoption, Review & Assurance Infrastructure)
+- **Runnable Offline Demo & Reviewer Package (`examples/demo/`, `docs/security/external-review/README.md`, `standards-control-mapping.md`, `ADR-0024`)**: Self-contained `demo.ps1`/`demo.sh` scripts, independent security audit reproduction guide, OWASP LLM / SLSA / NIST SSDF mapping, honest residual risk register, and post-Mission 08 roadmap.
+
 ## `v0.7.0-rc.1` — Mission 07 (Reproducible Builds, Signed Releases & Installation Infrastructure)
 
 ### Changed & Aligned

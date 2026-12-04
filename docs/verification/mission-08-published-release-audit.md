@@ -1,0 +1,29 @@
+# Mission 08 Published Release Audit (`v0.7.0-rc.1`, `M08-003`)
+
+**Audited Release:** `https://github.com/aaryx/kernveil/releases/tag/v0.7.0-rc.1` (`isPrerelease=true`, `isDraft=false`)
+**Annotated Tag Object SHA:** `07bcfdbca86a4f908e13ec890d0195c1b15006e8` -> **Target Commit:** `bf4a1bfa8b9625949b2553777041b05fd2f9b0ec`
+**Release Workflow Run:** `https://github.com/aaryx/kernveil/actions/runs/47357715876` (`.github/workflows/release.yml@refs/tags/v0.7.0-rc.1`)
+**Method:** Fresh remote download via `gh release download v0.7.0-rc.1` into an isolated disposable temp directory; verified per-asset SHA-256, `gh attestation verify --repo aaryx/kernveil`, X.509 Fulcio certificate SAN/OIDC extensions inside `.sigstore.json` bundles, Rekor log indices, and archive member safety listings.
+
+## 1. Per-Asset Verification Inventory (`11` Remote Assets)
+
+| Asset Filename | Kind | Size (Bytes) | Verified Remote SHA-256 | Direct `gh attestation verify` | Cosign `.sigstore.json` / Manifest Binding | Archive Members / Notes |
+|---|---|---:|---|---|---|---|
+| `kernveil_v0.7.0-rc.1_linux_amd64.tar.gz` | Primary Binary Archive (`linux/amd64`) | `3,860,598` | `59174a26c43898f373421131a7e325cee49c54aa758a720b2a8ea1c34bebb368` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Listed in signed `SHA256SUMS` (`SHA256SUMS.sigstore.json`) | 5 clean files (`kernveil`, `LICENSE`, `README.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`) |
+| `kernveil_v0.7.0-rc.1_linux_arm64.tar.gz` | Primary Binary Archive (`linux/arm64`) | `3,439,646` | `0de14e2a8d9e0b6a2870306b16fc16fe605eadce1b08b901796648a168ee36ac` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Listed in signed `SHA256SUMS` | Same 5-file layout; cross-compiled (`linux/arm64` native runtime **NOT RUN**) |
+| `kernveil_v0.7.0-rc.1_darwin_amd64.tar.gz` | Primary Binary Archive (`darwin/amd64`) | `3,855,960` | `981dfa5fb594c75541c955323eb26d71391f981b4bc0feeda19a3059fcbf0236` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Listed in signed `SHA256SUMS` | Same 5-file layout; cross-compiled (`darwin/amd64` native runtime **NOT RUN**) |
+| `kernveil_v0.7.0-rc.1_darwin_arm64.tar.gz` | Primary Binary Archive (`darwin/arm64`) | `3,557,775` | `af327ce8ea890ad2bd7b85ecf38a9472a4a5b3e1109ef733bb930f1d90898d74` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Listed in signed `SHA256SUMS` | Same 5-file layout; cross-compiled (`darwin/arm64` native runtime **NOT RUN**) |
+| `kernveil_v0.7.0-rc.1_windows_amd64.zip` | Primary Binary Archive (`windows/amd64`) | `4,052,383` | `4536ce7b3ea0e714fd973f6c79240d1d171e56dd592c263fc21d62d216d010cf` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Listed in signed `SHA256SUMS` | 5 clean files (`kernveil.exe`, `LICENSE`, `README.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`) |
+| `SHA256SUMS` | Checksum Manifest | `748` | `70a3697b32564ccccfecabfce17b9934b072fb43eaae169e03a79285da9a824e` | **PASS (`exit 0`, Tlog + GitHub OIDC)** | Directly signed by `SHA256SUMS.sigstore.json` (`logIndex=4253369771`) | Binds all 5 archives + both SBOMs |
+| `SHA256SUMS.sigstore.json` | Sigstore Bundle (`v0.3`) | `10,079` | `eac53cdbdab448ba691ebb23135a32e73f06a20fb1ac601ea27dcb341d6ea55f` | N/A (verification material) | Fulcio `CN=sigstore-intermediate`, SAN `.../release.yml@refs/tags/v0.7.0-rc.1` | OIDs bind `aaryx/kernveil`, commit `bf4a1bfa...`, run `47357715876` |
+| `kernveil_v0.7.0-rc.1_source.sbom.cdx.json` | CycloneDX Source SBOM | `33,545` | `ba5aefbfa2644b363cc639bbe31393aa84b73c80157c1a6b4b71472b931e24fd` | **HTTP 404 (not direct subject)** | Listed in attested `SHA256SUMS` **AND** signed by `*.cdx.json.sigstore.json` (`logIndex=4253369823`) | Finding: omit-from-attestation gap fixed in `v0.8.0-rc.1` workflow |
+| `kernveil_v0.7.0-rc.1_source.sbom.cdx.json.sigstore.json` | Sigstore Bundle (`v0.3`) | `10,099` | `977c294374566fdb814d6504a280e78598beb3109cdcff61bc24e60318f86822` | N/A (verification material) | Fulcio SAN `.../release.yml@refs/tags/v0.7.0-rc.1`, OIDC `token.actions.githubusercontent.com` | Authenticates CycloneDX SBOM directly |
+| `kernveil_v0.7.0-rc.1_source.sbom.spdx.json` | SPDX Source SBOM | `58,267` | `a13e15dd7e3b9a3a7f9c997c5e5a1e46f7f819052545bb67006d49ad3f948dda` | **HTTP 404 (not direct subject)** | Listed in attested `SHA256SUMS` **AND** signed by `*.spdx.json.sigstore.json` | Finding: omit-from-attestation gap fixed in `v0.8.0-rc.1` workflow |
+| `kernveil_v0.7.0-rc.1_source.sbom.spdx.json.sigstore.json` | Sigstore Bundle (`v0.3`) | `10,187` | `6c074c81b5f28c8649f615a344d91feac06cab5749a285c3b6f9658c2a3f0a79` | N/A (verification material) | Fulcio SAN `.../release.yml@refs/tags/v0.7.0-rc.1`, OIDC `token.actions.githubusercontent.com` | Authenticates SPDX SBOM directly |
+
+## 2. Audit Conclusions & Corrective Actions Fed into Mission 08
+
+1. **Executable Distribution Provenance:** All 5 executable archives have independent `gh attestation verify` SLSA v1 provenance proofs bound to `https://github.com/aaryx/kernveil/.github/workflows/release.yml@refs/tags/v0.7.0-rc.1` (`commit bf4a1bfa8b9625949b2553777041b05fd2f9b0ec`), plus membership in Sigstore-signed `SHA256SUMS`.
+2. **Audit Finding 1 — Optional Installer Signature Check (`M08-004`):** `scripts/install/install.sh` and `install.ps1` in `v0.7.0-rc.1` verified signatures *only when `cosign`/`gh` happened to be installed or `--require-signature` was explicitly passed*. Corrected in Mission 08 to **require publisher authentication by default**.
+3. **Audit Finding 2 — SBOM Direct SLSA Provenance Subject Omission:** `actions/attest-build-provenance` in `release.yml` omitted `dist/*.sbom.*.json` globs (`HTTP 404` on direct `gh attestation verify` for SBOMs, though both SBOMs are Cosign-signed and bound via attested `SHA256SUMS`). Corrected in Mission 08 `release.yml` by adding `dist/*.sbom.*.json` to `subject-path`.
+4. **Historical Note:** Published `v0.7.0-rc.1` assets and tag remain immutable and unaltered; fixes ship in the next qualified pre-release (`v0.8.0-rc.1`).

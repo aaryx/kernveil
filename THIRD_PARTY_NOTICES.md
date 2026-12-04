@@ -30,4 +30,17 @@ The 13 original `kernveil-*` skills under `.agents/skills/` are project-original
 
 ## 3. Go Runtime Dependencies
 
-`go list -m all` contains solely `github.com/aaryx/kernveil` and the Go standard library toolchain (`go.sum` not required). Zero third-party Go modules are imported at runtime.
+With [ADR-0023](docs/adr/ADR-0023-rooted-sigstore-verification.md), `cmd/kernveil` adopts `github.com/sigstore/sigstore-go@v1.4.1` (Apache-2.0) and its transitive verification libraries solely for offline/rooted Fulcio, SCT, and Rekor bundle provenance verification (`internal/provenance`). KERNVEIL retains **zero** runtime ML/LLM/embeddings/vector-DB/cloud-control-plane dependencies.
+
+The compiled binary (`go list -deps ./cmd/kernveil`) links permissively licensed Go ecosystem modules (Apache-2.0, MIT, BSD-3-Clause, BSD-2-Clause) including:
+- `github.com/sigstore/sigstore-go@v1.4.1` & `sigstore` / `rekor` / `rekor-tiles/v2` / `timestamp-authority/v2` / `protobuf-specs` (Apache-2.0)
+- `github.com/in-toto/attestation@v1.2.0` & `in-toto-golang@v0.11.0` (Apache-2.0)
+- `github.com/google/certificate-transparency-go@v1.4.0`, `go-containerregistry@v0.22.1`, `go-tuf/v2@v2.4.2` (Apache-2.0 / MIT)
+- `github.com/cyberphone/json-canonicalization`, `go-securesystemslib`, `digitorus/{pkcs7,timestamp}`, `filippo.io/edwards25519` (Apache-2.0 / MIT / BSD-3-Clause)
+- `golang.org/x/{crypto,mod,net,sync,sys,term,text}`, `google.golang.org/{grpc,protobuf,genproto}`, `go.opentelemetry.io/otel` (BSD-3-Clause / Apache-2.0)
+
+Verify module integrity and vulnerability status at any time with:
+```bash
+go mod verify
+govulncheck ./...
+```

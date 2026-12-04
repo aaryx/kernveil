@@ -23,6 +23,8 @@ here because it would bypass the gateway.
 | **REAL CLIENT RUNTIME VERIFIED** | A real client was launched against KERNVEIL and completed initialize/tools/call. |
 | **NOT TESTED** | No claim. |
 
+> **Mission 08 Host Observation:** `codex-cli 0.172.0` (`codex mcp add --help`) was verified locally on this workstation alongside JSON schema parsing of all 4 `.json` snippets (`antigravity-mcp.json`, `claude-desktop.json`, `cursor-mcp.json`, `gemini-cli.json`); live LLM/API-key client invocations remain `NOT TESTED` offline. Notice that Streamable HTTP (`ADR-0024`) remains deferred to `v0.9.0+`. See [examples/demo/](../../examples/demo/README.md) for the offline runnable demo.
+
 ## Matrix
 
 | Client | Doc status | Config validated | Synthetic protocol | Real runtime |

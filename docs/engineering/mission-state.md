@@ -1,14 +1,24 @@
 # KERNVEIL Engineering Mission State
 
-- **Active Phase Completed:** **Mission 07 (`v0.7.0-rc.1`)** — Secure Software Distribution, Reproducible Builds, Signed Releases, Provenance, Installers & Pre-Release Qualification
-- **Mission 07 Status:** COMPLETE (`PUBLISHED_PRERELEASE`: [v0.7.0-rc.1](https://github.com/aaryx/kernveil/releases/tag/v0.7.0-rc.1))
-- **Version:** `v0.7.0-rc.1` (`commit=bf4a1bfa8b9625949b2553777041b05fd2f9b0ec`, `channel=rc`, `build_status=pre-release`; local `go build` dev default `v0.7.0-rc.1-dev`)
-- **Published Release Evidence:** CI run `47348063935`, rehearsal run `47349295337`, and tag release run `47357715876` all succeeded; remote `SHA256SUMS` (`7/7`), `gh attestation verify` (`windows_amd64.zip`, `linux_amd64.tar.gz`, `SHA256SUMS`), live HTTPS `install.ps1`, and clean `go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1` passed.
-- **Go Module Path & External Deps:** `github.com/aaryx/kernveil` (`0` external Go runtime dependencies in `go.mod`)
-- **Confinement Status:** VERIFIED ON LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + built `v0.7.0-rc.1` Linux binary via `install.sh`) & CI `ubuntu-latest`; `windows`, `darwin`, and `linux/arm64` fail closed (`exit 2`)
-- **Next Phase:** Mission 08 (not started). Handoff: [docs/architecture/mission-08-handoff.md](../architecture/mission-08-handoff.md).
+- **Active Phase Completed:** **Mission 08 (`v0.8.0-rc.1`)** — Final Security Assurance, Rooted Runtime Provenance, Secure-by-Default Distribution, Interoperability & Pre-Release Readiness
+- **Mission 08 Status:** COMPLETE (`READY_FOR_TAG_AUTHORIZATION` / pre-release qualification complete; waiting for explicit `v0.8.0-rc.1` tag authorization)
+- **Version:** `v0.8.0-rc.1-dev` default dev build (`v0.8.0-rc.1` target tag via `release.yml`)
+- **Prior Published Release (`v0.7.0-rc.1`):** Untouched at `bf4a1bfa8b9625949b2553777041b05fd2f9b0ec` (all 11 assets audited in `docs/verification/mission-08-published-release-audit.md`)
+- **Go Module Path & Dependencies:** `github.com/aaryx/kernveil` (`github.com/sigstore/sigstore-go@v1.4.1` Apache-2.0 adopted solely for offline/rooted Fulcio+SCT+Rekor provenance verification per [ADR-0023](../adr/ADR-0023-rooted-sigstore-verification.md); **zero** runtime ML/LLM/embeddings/vector-DB modules; `0` findings in `govulncheck v1.10.0` symbol scan on Windows & Linux)
+- **Confinement Status:** VERIFIED ON WSL2 LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + `KERNVEIL_ENDURANCE_N=500` confined launches PASS `mean=55ms`) & CI `ubuntu-latest`; `windows`, `darwin`, and `linux/arm64` fail closed (`exit 2`); Streamable HTTP deferred (`ADR-0024`).
+- **Independent Audit Posture:** Prepared reviewer package ([docs/security/external-review/README.md](../security/external-review/README.md)), **no** independent third-party audit has been completed yet.
+- **Next Phase:** Post-Mission 08 roadmap ([docs/architecture/post-mission08-roadmap.md](../architecture/post-mission08-roadmap.md)) (`v0.9.0` → `v1.0.0` GA).
 
-## Mission 07 Verification Snapshot
+## Mission 08 Verification Snapshot
+
+- **Rooted Runtime Sigstore Verification & Trust Root Lifecycle (`internal/provenance`, `internal/cli`, `ADR-0023`):** `TrustRootStore` (`provenance root init|update|revoke|retire|status`, anti-rollback checks, atomic replacement, symlink refusal) + `SigstoreProvider` (`sigstore-go v1.4.1`) verified on real `v0.7.0-rc.1` Fulcio/Rekor bundles + negative tamper matrix.
+- **Secure-by-Default Installers (`scripts/install/`):** `install.sh` & `install.ps1` enforce `cosign verify-blob` or `gh attestation verify` against `aaryx/kernveil` release workflows by default; dev bypass flags isolated strictly to local rehearsal dirs.
+- **Security Remediations (`D-08-01`..`D-08-06`):** Hardened `internal/netguard` (`net/netip` + IANA special-purpose/transition blocklist + `Proxy: nil`), added `HostContext.TrustRootDir` isolation, fixed subprocess exit-code loss in `internal/execution` & `internal/sandbox/handshake_linux.go` via broadcast `exited chan struct{}`, fixed release workflow SBOM attestation + `govulncheck v1.10.0` + dependency check (`release.yml`), aligned `ci.yml` SHAs & fuzz targets.
+- **Assurance Metrics:** `verify.ps1` PASS (`42` packages `-race`, `78.5%` cross-pkg coverage, `govulncheck v1.10.0` Windows & Linux `0` vulns, `gosec=0`, `actionlint=0`), `verify-linux.ps1` PASS (`ALL LINUX KERNEL GATES PASSED`), `9,918,009` Mission 08 fuzz execs (`10` priority targets, `0` crashes), `4/4` isolated Mission 08 mutants killed, `500/500` Linux confined launches (`55ms` mean), Core Go benchmarks measured, `examples/demo/demo.ps1` verified offline, `skills/verify.ps1` (`20/45`), `test-utilities.ps1` (`32/32`), and `D:\Project\Skills` (`2,185` files, `0` mismatches).
+
+---
+
+## Mission 07 Verification Snapshot (Prior)
 
 - **Module Alignment & Build Metadata (`M07-004`, `M07-005`):** Migrated `go.mod`, 153 source/test/doc files, and SBOM coordinates to `github.com/aaryx/kernveil` (`ADR-0021`); added `internal/buildinfo` + `kernveil version --json` & `doctor` release diagnostics (`commit`, `channel`, `build_status`, `module_path`, `build_timestamp`).
 - **Deterministic Release Packaging & Reproducibility (`M07-009`..`M07-016`):** Pure-Go stdlib builder (`internal/release`, `cmd/kernveil-release`, `ADR-0022`) producing bit-for-bit identical executables AND `.tar.gz`/`.zip` archives across dual clean builds for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, and `windows/amd64` (`SHA256SUMS_IDENTICAL=True`).
