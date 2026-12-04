@@ -1,2 +1,8 @@
 # Preserve exact locked bytes (CRLF/LF) of skills checked against SHA-256 in skills.lock.json
 .agents/skills/** -text
+
+# Preserve exact bytes of cryptographic provenance fixtures across OS checkouts
+internal/provenance/testdata/** -text
+
+# Enforce LF line endings for POSIX shell scripts
+*.sh text eol=lf
