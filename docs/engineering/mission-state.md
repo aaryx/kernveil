@@ -1,8 +1,9 @@
 # KERNVEIL Engineering Mission State
 
 - **Active Phase Completed:** **Mission 07 (`v0.7.0-rc.1`)** — Secure Software Distribution, Reproducible Builds, Signed Releases, Provenance, Installers & Pre-Release Qualification
-- **Mission 07 Status:** COMPLETE (`SOURCE_PUBLISHED / READY_FOR_TAG_CONFIRMATION` or updated cleanly per release authorization gate)
-- **Version:** `v0.7.0-rc.1` (dev binary default `v0.7.0-rc.1-dev`; release ldflags `v0.7.0-rc.1`, `channel=rc`, `build_status=pre-release`)
+- **Mission 07 Status:** COMPLETE (`PUBLISHED_PRERELEASE`: [v0.7.0-rc.1](https://github.com/aaryx/kernveil/releases/tag/v0.7.0-rc.1))
+- **Version:** `v0.7.0-rc.1` (`commit=bf4a1bfa8b9625949b2553777041b05fd2f9b0ec`, `channel=rc`, `build_status=pre-release`; local `go build` dev default `v0.7.0-rc.1-dev`)
+- **Published Release Evidence:** CI run `47348063935`, rehearsal run `47349295337`, and tag release run `47357715876` all succeeded; remote `SHA256SUMS` (`7/7`), `gh attestation verify` (`windows_amd64.zip`, `linux_amd64.tar.gz`, `SHA256SUMS`), live HTTPS `install.ps1`, and clean `go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1` passed.
 - **Go Module Path & External Deps:** `github.com/aaryx/kernveil` (`0` external Go runtime dependencies in `go.mod`)
 - **Confinement Status:** VERIFIED ON LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + built `v0.7.0-rc.1` Linux binary via `install.sh`) & CI `ubuntu-latest`; `windows`, `darwin`, and `linux/arm64` fail closed (`exit 2`)
 - **Next Phase:** Mission 08 (not started). Handoff: [docs/architecture/mission-08-handoff.md](../architecture/mission-08-handoff.md).

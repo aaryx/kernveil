@@ -18,7 +18,7 @@
 | **Coverage, Fuzzing & Security Mutants** | **PASS** | `74.9%` cross-package coverage (`42` packages, `0` excluded); `3,530,911` fuzz execs (`0` crashes on `FuzzParseVersion`, `FuzzParseChecksums`, `FuzzVerifyBundle`); `2/2` release mutants killed (`MUT-07-01`, `MUT-07-02`). |
 | **Linux Kernel Gate (`docker-desktop` WSL2)** | **PASS** | `scripts/dev/verify-linux.ps1`: `ALL LINUX KERNEL GATES PASSED` (Namespaces, Landlock ABI 3, seccomp-BPF, delegated cgroups v2, confined MCP). |
 | **Workspace Skill Integrity** | **PASS** | `scripts/skills/verify.ps1`: `20` skills, `45` files (`PASS`); `test-utilities.ps1`: `32/32 PASS`; `D:\Project\Skills`: `2,185` files unchanged. |
-| **CI Release Pipeline & Publication** | **SOURCE PUBLISHED / AWAITING TAG AUTH** | Source commit pushed cleanly to `origin main` for CI verification; public `v0.7.0-rc.1` tag & pre-release asset signing/attestation gated behind explicit user confirmation. |
+| **CI Release Pipeline & Publication** | **PASS (PRE-RELEASE PUBLISHED)** | Authorization granted; tag `v0.7.0-rc.1` pushed at `bf4a1bfa8b9625949b2553777041b05fd2f9b0ec`. CI run `47348063935`, rehearsal run `47349295337`, and tag release run `47357715876` passed cleanly. Published [v0.7.0-rc.1](https://github.com/aaryx/kernveil/releases/tag/v0.7.0-rc.1) (`isPrerelease=true`, 11 signed/attested assets); remote `SHA256SUMS` (`ALL_DOWNLOADED_SHA256_OK=True`), `gh attestation verify` (`exit=0` on `windows_amd64.zip`, `linux_amd64.tar.gz`, `SHA256SUMS`), live HTTPS `install.ps1`, and clean `go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1` verified. |
 
 ## 2. Explicit Scope & Non-Claims
 
