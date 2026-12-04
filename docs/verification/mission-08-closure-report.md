@@ -31,6 +31,11 @@
 - **Static Security & CI Hygiene:** `gosec` `0` findings (`exit 0`), `actionlint` `0` findings (`exit 0`), Linux `govulncheck v1.10.0` `0` findings (`exit 0`).
 - **Fuzzing, Mutations & Endurance:** `10` priority fuzz targets (`9,918,009` execs, `0` crashes), `4/4` isolated M08 security mutants killed, `500/500` Linux confined endurance launches (`mean=55ms`, `p99=94ms`).
 - **Demo & Skill Preservation:** `examples/demo/demo.ps1` PASS offline; `skills/test-utilities.ps1` (`32/32`); `D:\Project\Skills` (`2,185` files, `0` SHA-256 mismatches).
+- **Remote CI & Published Pre-Release (`v0.8.0-rc.1` at tag commit `863fed3`):**
+  - `KERNVEIL CI` (`47373895524` on `863fed3`): **PASS** (all 4 jobs: `Verify Workspace Skill Manifest`, `Linux Kernel Confinement & Confined MCP Gate`, `Portable Unit & Integration Suite (-race, Windows)`, `Build, Test (-race), Fuzz & Vuln Scan (Linux)`).
+  - Non-publishing `KERNVEIL Release` rehearsal (`47373895216`): **PASS** (publication skipped cleanly).
+  - Authorized `KERNVEIL Release` publication (`47376579848` on tag `v0.8.0-rc.1`): **PASS** (`https://github.com/aaryx/kernveil/releases/tag/v0.8.0-rc.1`, 11 assets; `v0.7.0-rc.1` untouched).
+  - Post-publication live verification: `SHA256SUMS` match on all 7 assets, `gh attestation verify` (`--signer-workflow aaryx/kernveil/.github/workflows/release.yml --source-ref refs/tags/v0.8.0-rc.1 --deny-self-hosted-runners`) PASS on all 8 non-bundle assets, `kernveil provenance verify` (rooted Sigstore Public Good `pg-v1`) PASS on `SHA256SUMS` and both CycloneDX/SPDX SBOM `.sigstore.json` bundles, `scripts/install/install.ps1 -Version v0.8.0-rc.1` PASS, and clean-dir `go install github.com/aaryx/kernveil/cmd/kernveil@v0.8.0-rc.1` PASS.
 
 ---
 

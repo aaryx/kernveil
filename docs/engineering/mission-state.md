@@ -1,8 +1,8 @@
 # KERNVEIL Engineering Mission State
 
 - **Active Phase Completed:** **Mission 08 (`v0.8.0-rc.1`)** — Final Security Assurance, Rooted Runtime Provenance, Secure-by-Default Distribution, Interoperability & Pre-Release Readiness
-- **Mission 08 Status:** COMPLETE (`READY_FOR_TAG_AUTHORIZATION` / pre-release qualification complete; waiting for explicit `v0.8.0-rc.1` tag authorization)
-- **Version:** `v0.8.0-rc.1-dev` default dev build (`v0.8.0-rc.1` target tag via `release.yml`)
+- **Mission 08 Status:** COMPLETE (`v0.8.0-rc.1` PUBLISHED & VERIFIED at commit `863fed3` via `release.yml` run `47376579848`; `v0.7.0-rc.1` left untouched)
+- **Version:** `v0.8.0-rc.1` published GitHub Pre-Release (`https://github.com/aaryx/kernveil/releases/tag/v0.8.0-rc.1`, `11` signed/attested assets; `v0.8.0-rc.1-dev` default source dev build)
 - **Prior Published Release (`v0.7.0-rc.1`):** Untouched at `bf4a1bfa8b9625949b2553777041b05fd2f9b0ec` (all 11 assets audited in `docs/verification/mission-08-published-release-audit.md`)
 - **Go Module Path & Dependencies:** `github.com/aaryx/kernveil` (`github.com/sigstore/sigstore-go@v1.4.1` Apache-2.0 adopted solely for offline/rooted Fulcio+SCT+Rekor provenance verification per [ADR-0023](../adr/ADR-0023-rooted-sigstore-verification.md); **zero** runtime ML/LLM/embeddings/vector-DB modules; `0` findings in `govulncheck v1.10.0` symbol scan on Windows & Linux)
 - **Confinement Status:** VERIFIED ON WSL2 LINUX `6.6.87.2-microsoft-standard-WSL2` (`verify-linux.ps1` + `KERNVEIL_ENDURANCE_N=500` confined launches PASS `mean=55ms`) & CI `ubuntu-latest`; `windows`, `darwin`, and `linux/arm64` fail closed (`exit 2`); Streamable HTTP deferred (`ADR-0024`).
