@@ -9,24 +9,27 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/gateway"
-	"github.com/kernveil/kernveil/internal/policy"
-	"github.com/kernveil/kernveil/internal/registry"
-	"github.com/kernveil/kernveil/internal/runtimeexec"
-	"github.com/kernveil/kernveil/internal/sandbox"
-	"github.com/kernveil/kernveil/internal/supplychain"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/buildinfo"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/gateway"
+	"github.com/aaryx/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/runtimeexec"
+	"github.com/aaryx/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/supplychain"
 )
 
-const (
-	Version = "0.6.0-mission06"
+// Version reflects the compiled binary version (overrideable at link time via internal/buildinfo).
+var Version = buildinfo.Current().Version
 
+const (
 	ExitOK              = 0
 	ExitRuntimeError    = 1
 	ExitUsageOrConfig   = 2
@@ -201,17 +204,25 @@ func runVersion(args []string, ioCfg IO) int {
 	} else {
 		unsupported = append(unsupported, config.ModeConfined+" (no verified kernel enforcement backend)")
 	}
+	bi := buildinfo.Current()
 	info := map[string]any{
 		"schema_version":     1,
-		"version":            Version,
-		"go_version":         runtime.Version(),
-		"goos":               runtime.GOOS,
-		"goarch":             runtime.GOARCH,
+		"version":            bi.Version,
+		"commit":             bi.Commit,
+		"channel":            bi.Channel,
+		"build_status":       bi.BuildStatus,
+		"module_path":        bi.ModulePath,
+		"go_version":         bi.GoVersion,
+		"goos":               bi.GOOS,
+		"goarch":             bi.GOARCH,
 		"implemented_modes":  implemented,
 		"unsupported_modes":  unsupported,
 		"confined_supported": caps.Supported(),
 		"landlock_abi":       caps.LandlockABI,
 		"runtime_ai_ml_deps": false,
+	}
+	if bi.BuildTimestamp != "" {
+		info["build_timestamp"] = bi.BuildTimestamp
 	}
 	if *asJSON {
 		return writeJSON(ioCfg.Stdout, ioCfg.Stderr, info)
@@ -220,8 +231,8 @@ func runVersion(args []string, ioCfg IO) int {
 	if caps.Supported() {
 		confined = fmt.Sprintf("available (landlock ABI %d, namespaces, seccomp)", caps.LandlockABI)
 	}
-	fmt.Fprintf(ioCfg.Stdout, "kernveil %s (%s %s/%s)\nimplemented modes: GATEWAY (default), MONITOR (non-blocking)\nCONFINED mode: %s\n",
-		Version, runtime.Version(), runtime.GOOS, runtime.GOARCH, confined)
+	fmt.Fprintf(ioCfg.Stdout, "kernveil %s (commit=%s channel=%s status=%s %s %s/%s)\nimplemented modes: GATEWAY (default), MONITOR (non-blocking)\nCONFINED mode: %s\n",
+		bi.Version, bi.Commit, bi.Channel, bi.BuildStatus, bi.GoVersion, bi.GOOS, bi.GOARCH, confined)
 	return ExitOK
 }
 
@@ -234,6 +245,7 @@ func runDoctor(args []string, ioCfg IO) int {
 		return ExitUsageOrConfig
 	}
 
+	bi := buildinfo.Current()
 	caps := sandbox.DetectCapabilities()
 	osIsolationAvailable := caps.Supported()
 	osIsolationNote := caps.Note
@@ -254,8 +266,20 @@ func runDoctor(args []string, ioCfg IO) int {
 		}
 	}
 
+	_, npmErr := exec.LookPath("npm")
+	_, pipErr := exec.LookPath("pip3")
+	if pipErr != nil {
+		_, pipErr = exec.LookPath("pip")
+	}
+	_, idDirErr := os.Stat(defaultIdentityDir)
+	_, appDirErr := os.Stat(defaultApprovalDir)
+
 	report := map[string]any{
 		"schema_version":        1,
+		"version":               bi.Version,
+		"channel":               bi.Channel,
+		"build_status":          bi.BuildStatus,
+		"module_path":           bi.ModulePath,
 		"goos":                  runtime.GOOS,
 		"goarch":                runtime.GOARCH,
 		"gateway_mode_ready":    true,
@@ -265,6 +289,10 @@ func runDoctor(args []string, ioCfg IO) int {
 		"landlock_abi":          caps.LandlockABI,
 		"seccomp":               caps.SeccompOK,
 		"namespaces":            caps.UserNamespaces && caps.PIDNamespaces && caps.NetworkNamespaces,
+		"npm_available":         npmErr == nil,
+		"pip_available":         pipErr == nil,
+		"identity_store_exists": idDirErr == nil,
+		"approval_store_exists": appDirErr == nil,
 		"config_status":         cfgStatus,
 		"config_error":          cfgErr,
 		"runtime_ml_dependency": false,
@@ -277,8 +305,12 @@ func runDoctor(args []string, ioCfg IO) int {
 		return code
 	}
 
-	fmt.Fprintf(ioCfg.Stdout, "Platform: %s/%s\nGATEWAY mode: available (MCP stdio mediation only)\nMONITOR mode: available (non-blocking audit)\nCONFINED mode: NOT AVAILABLE (%s)\nConfig status: %s\n",
-		runtime.GOOS, runtime.GOARCH, osIsolationNote, cfgStatus)
+	confinedLine := "NOT AVAILABLE (" + osIsolationNote + ")"
+	if osIsolationAvailable {
+		confinedLine = osIsolationNote
+	}
+	fmt.Fprintf(ioCfg.Stdout, "kernveil %s (channel=%s status=%s)\nPlatform: %s/%s\nGATEWAY mode: available (MCP stdio mediation only)\nMONITOR mode: available (non-blocking audit)\nCONFINED mode: %s\nInstaller tools: npm=%v pip=%v\nConfig status: %s\n",
+		bi.Version, bi.Channel, bi.BuildStatus, runtime.GOOS, runtime.GOARCH, confinedLine, npmErr == nil, pipErr == nil, cfgStatus)
 	if cfgErr != "" {
 		fmt.Fprintf(ioCfg.Stderr, "config error: %s\n", cfgErr)
 		return ExitUsageOrConfig
