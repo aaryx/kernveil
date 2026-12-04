@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/schema"
+	"github.com/aaryx/kernveil/internal/schema"
 )
 
 func TestValidator_NilValidatorFailsClosed(t *testing.T) {

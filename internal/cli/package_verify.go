@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/provenance"
-	"github.com/kernveil/kernveil/internal/registry"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
-	"github.com/kernveil/kernveil/internal/vuln"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/provenance"
+	"github.com/aaryx/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/vuln"
 )
 
 type ed25519PublicKey = ed25519.PublicKey

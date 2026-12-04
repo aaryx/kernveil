@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/cli"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func execCLI(t *testing.T, stdin string, args ...string) (int, string, string) {

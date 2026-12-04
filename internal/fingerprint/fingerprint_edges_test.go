@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/fingerprint"
+	"github.com/aaryx/kernveil/internal/fingerprint"
 )
 
 func TestCompute_RejectsTooManyExtrasAndOversize(t *testing.T) {

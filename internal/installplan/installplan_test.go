@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/depgraph"
-	"github.com/kernveil/kernveil/internal/installplan"
-	"github.com/kernveil/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/pkgid"
 )
 
 var planNow = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)

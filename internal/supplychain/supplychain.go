@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/registry"
-	"github.com/kernveil/kernveil/internal/typosquat"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/typosquat"
 )
 
 const (

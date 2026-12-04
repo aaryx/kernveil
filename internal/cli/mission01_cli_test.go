@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/cli"
 )
 
 func runCLI(t *testing.T, args ...string) (int, string, string) {

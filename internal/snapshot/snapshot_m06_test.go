@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/snapshot"
+	"github.com/aaryx/kernveil/internal/snapshot"
 )
 
 func TestSnapshot_OpenDirDiffTwoSnapshotsAndQuotas(t *testing.T) {

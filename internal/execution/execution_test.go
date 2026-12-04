@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/execution"
+	"github.com/aaryx/kernveil/internal/execution"
 )
 
 func TestBuildEnv_FiltersSecretsAndLoaders(t *testing.T) {

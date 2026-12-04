@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/audit"
 )
 
 // runConfined performs the two-phase confinement handshake with stage 2:

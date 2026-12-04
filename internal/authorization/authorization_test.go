@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/authorization"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/keyring"
-	"github.com/kernveil/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/authorization"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/policy"
 )
 
 func TestAuthorizeActionFullLifecycleAndAuditFailureAbort(t *testing.T) {

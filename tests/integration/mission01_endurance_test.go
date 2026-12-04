@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/tooltrust"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/tooltrust"
 )
 
 // TestMission01_Endurance runs a bounded mixed workload and verifies that only

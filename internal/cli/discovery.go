@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/catalog"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/protocol"
-	"github.com/kernveil/kernveil/internal/runtimeexec"
-	"github.com/kernveil/kernveil/internal/sandbox"
-	"github.com/kernveil/kernveil/internal/tooltrust"
+	"github.com/aaryx/kernveil/internal/catalog"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/protocol"
+	"github.com/aaryx/kernveil/internal/runtimeexec"
+	"github.com/aaryx/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/tooltrust"
 )
 
 // DiscoveryOptions configures optional CONFINED upstream discovery.

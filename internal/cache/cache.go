@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
 )
 
 // Outcomes stored in a cache record.

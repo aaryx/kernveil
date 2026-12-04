@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func setupApprovalHarness(t *testing.T, maxPending int) (*keyring.Store, *approval.Store, string, string, time.Time) {

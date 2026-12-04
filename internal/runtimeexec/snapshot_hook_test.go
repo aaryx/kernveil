@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/snapshot"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/snapshot"
 )
 
 func TestRuntimeExecRequiredSnapshotBlocksOnFailureAndCapturesDiff(t *testing.T) {

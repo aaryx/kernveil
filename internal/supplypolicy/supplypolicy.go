@@ -20,14 +20,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/depgraph"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/provenance"
-	"github.com/kernveil/kernveil/internal/typosquat"
-	"github.com/kernveil/kernveil/internal/vuln"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/provenance"
+	"github.com/aaryx/kernveil/internal/typosquat"
+	"github.com/aaryx/kernveil/internal/vuln"
 )
 
 // Stable reason codes. These are part of the CLI and audit contract.

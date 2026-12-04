@@ -3,7 +3,7 @@ package sandbox_test
 import (
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestProfile_CgroupLimitsValidationAndDigest(t *testing.T) {

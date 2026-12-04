@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/audit"
 )
 
 func TestAudit_RotateSearchHeadPathAndValidate(t *testing.T) {

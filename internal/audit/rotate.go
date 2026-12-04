@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/safefs"
+	"github.com/aaryx/kernveil/internal/safefs"
 )
 
 // SegmentSummary records an archived rotated audit segment and its terminal hash chain state.

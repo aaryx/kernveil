@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/cli"
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestCLI_CoreCommandsAndNoSilentOverwrite(t *testing.T) {

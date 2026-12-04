@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/catalog"
+	"github.com/aaryx/kernveil/internal/catalog"
 )
 
 func tool(name, desc, schemaJSON string) catalog.ToolDef {

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/tooltrust"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/tooltrust"
 )
 
 func testToolObj(name, description, schema string) map[string]any {

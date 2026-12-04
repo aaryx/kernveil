@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/depgraph"
 )
 
 const npmLockV3 = `{

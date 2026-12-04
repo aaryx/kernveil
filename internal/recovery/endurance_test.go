@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/snapshot"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/snapshot"
 )
 
 func TestRecoveryPlanExpirationAndEndurance100Cycles(t *testing.T) {

@@ -19,14 +19,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/authorization"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/execution"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/sandbox"
-	"github.com/kernveil/kernveil/internal/snapshot"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/authorization"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/execution"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/snapshot"
 )
 
 // Mode identifies the runtime execution boundary.

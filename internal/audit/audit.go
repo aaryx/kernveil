@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/safefs"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/safefs"
 )
 
 const (

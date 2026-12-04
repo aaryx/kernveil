@@ -7,8 +7,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/kernveil/kernveil/internal/cli"
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func main() {

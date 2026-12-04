@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/gateway"
-	"github.com/kernveil/kernveil/internal/policy"
-	"github.com/kernveil/kernveil/internal/protocol"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/gateway"
+	"github.com/aaryx/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/protocol"
 )
 
 func TestAdversarial_CancellationRaceAndUpstreamDisconnect(t *testing.T) {

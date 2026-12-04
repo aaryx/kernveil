@@ -17,17 +17,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/authorization"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/installplan"
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/runtimeexec"
-	"github.com/kernveil/kernveil/internal/sandbox"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/authorization"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/runtimeexec"
+	"github.com/aaryx/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
 )
 
 // Mediation reason codes.

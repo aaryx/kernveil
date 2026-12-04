@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/cli"
 )
 
 // TestHelperProcessCLI re-executes the test binary as the real KERNVEIL CLI.

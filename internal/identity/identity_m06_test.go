@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func TestSessionStore_InspectListExpireAndMalformed(t *testing.T) {

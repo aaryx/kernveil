@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/tooltrust"
+	"github.com/aaryx/kernveil/internal/tooltrust"
 )
 
 const (

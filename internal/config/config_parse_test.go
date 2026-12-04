@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/config"
 )
 
 func validJSON(t *testing.T) []byte {

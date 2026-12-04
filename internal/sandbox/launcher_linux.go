@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/audit"
 )
 
 // Stage2Subcommand is the hidden argv[1] used to re-exec this binary as the in-namespace

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
 )
 
 func TestApprovalStoreListingRevocationKindsAndErrors(t *testing.T) {

@@ -3,8 +3,8 @@ package policy_test
 import (
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/policy"
 )
 
 const fpOK = "1111111111111111111111111111111111111111111111111111111111111111"

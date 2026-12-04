@@ -23,10 +23,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/pkgid"
 )
 
 // Source classifies how a node's artifact would be obtained.

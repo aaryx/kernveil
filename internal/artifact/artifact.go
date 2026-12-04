@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/netguard"
+	"github.com/aaryx/kernveil/internal/netguard"
 )
 
 const (

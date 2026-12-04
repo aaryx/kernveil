@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/artifact"
 )
 
 func sha256Digest(b []byte) artifact.Digest {

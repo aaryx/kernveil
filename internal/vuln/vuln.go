@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/netguard"
+	"github.com/aaryx/kernveil/internal/netguard"
 )
 
 // Status is the classification of one vulnerability query.

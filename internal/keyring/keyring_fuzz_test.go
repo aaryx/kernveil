@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func TestKeyringCoverageAndEdgeCases(t *testing.T) {

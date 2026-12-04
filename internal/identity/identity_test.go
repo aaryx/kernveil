@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/identity"
 )
 
 func TestFingerprintTool_DeterministicAndScoped(t *testing.T) {

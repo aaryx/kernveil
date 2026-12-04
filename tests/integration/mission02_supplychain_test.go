@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/depgraph"
-	"github.com/kernveil/kernveil/internal/installplan"
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
-	"github.com/kernveil/kernveil/internal/vuln"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/vuln"
 )
 
 func mission02Policy(t testing.TB) *supplypolicy.Engine {

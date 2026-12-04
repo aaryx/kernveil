@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/keyring"
-	"github.com/kernveil/kernveil/internal/safefs"
+	"github.com/aaryx/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/safefs"
 )
 
 const (

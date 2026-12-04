@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/vuln"
+	"github.com/aaryx/kernveil/internal/vuln"
 )
 
 func TestOSVQueryClassification(t *testing.T) {

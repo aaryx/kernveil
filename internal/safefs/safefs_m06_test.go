@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/safefs"
+	"github.com/aaryx/kernveil/internal/safefs"
 )
 
 func TestSafeFS_FaultHooksStrictJSONAndLocks(t *testing.T) {

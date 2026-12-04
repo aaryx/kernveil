@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/audit"
 )
 
 // Stage2Subcommand exists on all platforms so main can dispatch it uniformly.

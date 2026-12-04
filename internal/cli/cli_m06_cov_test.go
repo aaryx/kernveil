@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/cli"
 )
 
 func runCLIForCov(t *testing.T, args ...string) int {

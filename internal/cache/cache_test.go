@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/cache"
+	"github.com/aaryx/kernveil/internal/cache"
 )
 
 func testKey() cache.Key {

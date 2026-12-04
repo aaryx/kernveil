@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/protocol"
+	"github.com/aaryx/kernveil/internal/protocol"
 )
 
 func TestValidTransitionMatrix(t *testing.T) {

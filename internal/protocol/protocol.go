@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/kernveil/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/config"
 )
 
 const (

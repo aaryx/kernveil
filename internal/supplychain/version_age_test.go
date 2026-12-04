@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/registry"
-	"github.com/kernveil/kernveil/internal/supplychain"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/supplychain"
 )
 
 // fakeClient is a deterministic registry.Client fixture.

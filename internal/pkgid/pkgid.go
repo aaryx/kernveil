@@ -18,7 +18,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/registry"
 )
 
 // EcosystemPyPI and EcosystemNPM are the package ecosystems modelled in Mission 02.

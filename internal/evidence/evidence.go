@@ -17,12 +17,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/checkpoint"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/incident"
-	"github.com/kernveil/kernveil/internal/keyring"
-	"github.com/kernveil/kernveil/internal/safefs"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/checkpoint"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/incident"
+	"github.com/aaryx/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/safefs"
 )
 
 const (

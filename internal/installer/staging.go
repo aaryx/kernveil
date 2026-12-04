@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/installplan"
 )
 
 // StagePipWheelhouse copies every verified .whl artifact from store into

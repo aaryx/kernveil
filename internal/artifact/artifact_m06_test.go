@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/artifact"
 )
 
 func TestArtifact_StoreVerifyStrongestAndFetcherEdgeCases(t *testing.T) {

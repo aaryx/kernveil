@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/pkgid"
 )
 
 func TestParsePyPIPackageIdentity(t *testing.T) {

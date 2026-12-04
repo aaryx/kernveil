@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/installer"
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/installer"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestMediator_ConfinedSandboxPreflightAndEnforcement(t *testing.T) {

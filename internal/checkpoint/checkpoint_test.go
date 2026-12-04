@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func setupJournalWithEvents(t *testing.T, count int) (string, *keyring.Store, keyring.PublicKeyRecord, time.Time) {

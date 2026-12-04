@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/protocol"
+	"github.com/aaryx/kernveil/internal/protocol"
 )
 
 func TestParseMessage_ValidAndIDDistinction(t *testing.T) {

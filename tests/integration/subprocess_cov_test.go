@@ -70,7 +70,7 @@ func TestSubprocessCLI_GOCOVERDIR(t *testing.T) {
 		t.Fatalf("go tool covdata percent failed: %v\n%s", err, string(covOut))
 	}
 	text := string(covOut)
-	if !strings.Contains(text, "github.com/kernveil/kernveil/cmd/kernveil") {
+	if !strings.Contains(text, "github.com/aaryx/kernveil/cmd/kernveil") {
 		t.Fatalf("expected cmd/kernveil subprocess coverage in covdata output:\n%s", text)
 	}
 }

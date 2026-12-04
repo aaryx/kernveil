@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/capabilitytoken"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/capabilitytoken"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func TestDurabilityCorruptClaimTombstoneFailsClosed(t *testing.T) {

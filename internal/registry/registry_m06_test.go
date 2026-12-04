@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/registry"
 )
 
 func TestPyPIAndNPMClients_CompleteEdgeCasesAndFailures(t *testing.T) {

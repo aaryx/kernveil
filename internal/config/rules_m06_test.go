@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/config"
 )
 
 func TestValidateConflicts_AndCanonicalArgConstraints(t *testing.T) {

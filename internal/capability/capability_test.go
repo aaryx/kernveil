@@ -3,7 +3,7 @@ package capability_test
 import (
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/capability"
+	"github.com/aaryx/kernveil/internal/capability"
 )
 
 func TestMatrix_SupportedMediatedSet(t *testing.T) {

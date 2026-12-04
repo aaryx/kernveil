@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/registry"
+	"github.com/aaryx/kernveil/internal/registry"
 )
 
 func TestRegistry_SecurityBoundariesAndBounds(t *testing.T) {

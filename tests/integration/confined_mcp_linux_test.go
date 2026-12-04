@@ -16,12 +16,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/gateway"
-	"github.com/kernveil/kernveil/internal/policy"
-	"github.com/kernveil/kernveil/internal/runtimeexec"
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/gateway"
+	"github.com/aaryx/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/runtimeexec"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestConfinedMCPGateway_EndToEnd(t *testing.T) {

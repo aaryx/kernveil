@@ -26,7 +26,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kernveil/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/artifact"
 )
 
 // Status is the classification of one provenance verification attempt.

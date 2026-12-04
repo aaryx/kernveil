@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/fingerprint"
+	"github.com/aaryx/kernveil/internal/fingerprint"
 )
 
 // Errors returned by Publish.

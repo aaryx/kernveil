@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/fingerprint"
-	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/fingerprint"
+	"github.com/aaryx/kernveil/internal/identity"
 )
 
 // State is an explicit tool trust state.

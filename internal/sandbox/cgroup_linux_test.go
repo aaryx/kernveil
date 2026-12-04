@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestLinuxCgroupV2AggregateLimitsAndFailClosed(t *testing.T) {

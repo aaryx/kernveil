@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/config"
 )
 
 func TestValidate_Mission01Bounds(t *testing.T) {

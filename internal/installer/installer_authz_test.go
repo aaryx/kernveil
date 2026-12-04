@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/approval"
-	"github.com/kernveil/kernveil/internal/authorization"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/installer"
-	"github.com/kernveil/kernveil/internal/keyring"
-	"github.com/kernveil/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/approval"
+	"github.com/aaryx/kernveil/internal/authorization"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/installer"
+	"github.com/aaryx/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/policy"
 )
 
 func TestInstaller_RequireApprovalSingleUseAndTechnicalGatesNeverBypassed(t *testing.T) {

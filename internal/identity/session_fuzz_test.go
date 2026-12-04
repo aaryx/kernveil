@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/keyring"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/keyring"
 )
 
 func TestSessionStoreCoverageAndErrorBranches(t *testing.T) {

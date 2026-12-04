@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestRuntimeExecHelperProcess(t *testing.T) {

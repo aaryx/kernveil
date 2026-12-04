@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/fingerprint"
+	"github.com/aaryx/kernveil/internal/fingerprint"
 )
 
 func def(server, name, desc string, schema string) fingerprint.Definition {

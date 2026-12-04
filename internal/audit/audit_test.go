@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/audit"
 )
 
 func TestJournal_AppendVerifyRedactAndCorruption(t *testing.T) {

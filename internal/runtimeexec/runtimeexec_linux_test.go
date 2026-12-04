@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/sandbox"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/sandbox"
 )
 
 func TestModeConfined_EndToEndOnLinux(t *testing.T) {

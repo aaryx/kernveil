@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/depgraph"
-	"github.com/kernveil/kernveil/internal/installer"
-	"github.com/kernveil/kernveil/internal/installplan"
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/installer"
+	"github.com/aaryx/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
 )
 
 type fakeExecutor struct {

@@ -16,8 +16,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kernveil/kernveil/internal/identity"
-	"github.com/kernveil/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/installplan"
 )
 
 // Schema/spec constants.

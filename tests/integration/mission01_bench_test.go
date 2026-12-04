@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/audit"
-	"github.com/kernveil/kernveil/internal/catalog"
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/fingerprint"
-	"github.com/kernveil/kernveil/internal/policy"
-	"github.com/kernveil/kernveil/internal/protocol"
-	"github.com/kernveil/kernveil/internal/schema"
-	"github.com/kernveil/kernveil/internal/tooltrust"
+	"github.com/aaryx/kernveil/internal/audit"
+	"github.com/aaryx/kernveil/internal/catalog"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/fingerprint"
+	"github.com/aaryx/kernveil/internal/policy"
+	"github.com/aaryx/kernveil/internal/protocol"
+	"github.com/aaryx/kernveil/internal/schema"
+	"github.com/aaryx/kernveil/internal/tooltrust"
 )
 
 var benchSchema = json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","maxLength":256},"depth":{"type":"integer","minimum":1,"maximum":8}},"required":["path"],"additionalProperties":false}`)

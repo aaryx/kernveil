@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/config"
-	"github.com/kernveil/kernveil/internal/depgraph"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/config"
+	"github.com/aaryx/kernveil/internal/depgraph"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
 )
 
 func TestPolicy_FromConfigLoadFileAndEvaluateGraph(t *testing.T) {

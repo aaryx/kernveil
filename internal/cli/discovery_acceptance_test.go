@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/cli"
+	"github.com/aaryx/kernveil/internal/cli"
 )
 
 // TestHelperProcessMCP is not a real test: when re-executed with the helper env var it

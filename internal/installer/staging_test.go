@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/installer"
-	"github.com/kernveil/kernveil/internal/installplan"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/installer"
+	"github.com/aaryx/kernveil/internal/installplan"
 )
 
 func TestStaging_FailClosedOnUnsafeFilenamesAndCorruptStore(t *testing.T) {

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kernveil/kernveil/internal/pkgid"
-	"github.com/kernveil/kernveil/internal/supplypolicy"
-	"github.com/kernveil/kernveil/internal/typosquat"
+	"github.com/aaryx/kernveil/internal/pkgid"
+	"github.com/aaryx/kernveil/internal/supplypolicy"
+	"github.com/aaryx/kernveil/internal/typosquat"
 )
 
 func TestPolicyTyposquatting_MonotonicSignalNeverRelaxesHardDeny(t *testing.T) {

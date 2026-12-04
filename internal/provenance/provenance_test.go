@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/provenance"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/provenance"
 )
 
 func newProvider(t testing.TB, allowedPredicates, allowedBuilders []string) (*provenance.KeyedAttestationProvider, ed25519.PrivateKey) {

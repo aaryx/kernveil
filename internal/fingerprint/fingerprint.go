@@ -28,7 +28,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/kernveil/kernveil/internal/identity"
+	"github.com/aaryx/kernveil/internal/identity"
 )
 
 const (

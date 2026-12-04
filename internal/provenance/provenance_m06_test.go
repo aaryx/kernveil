@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kernveil/kernveil/internal/artifact"
-	"github.com/kernveil/kernveil/internal/provenance"
+	"github.com/aaryx/kernveil/internal/artifact"
+	"github.com/aaryx/kernveil/internal/provenance"
 )
 
 func TestPEP740AndSLSAV1Bundles(t *testing.T) {
