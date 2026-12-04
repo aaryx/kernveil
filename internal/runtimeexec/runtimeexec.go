@@ -157,7 +157,7 @@ func captureExecutionSnapshot(ctx context.Context, spec Spec, label string) (*sn
 	}
 	var protected []string
 	if hc := spec.effectiveHostContext(); hc != nil {
-		for _, single := range []string{hc.AuditDir, hc.StateDir, hc.IdentityDir, hc.ApprovalDir, hc.SnapshotDir, hc.RecoveryDir} {
+		for _, single := range []string{hc.AuditDir, hc.StateDir, hc.IdentityDir, hc.ApprovalDir, hc.SnapshotDir, hc.RecoveryDir, hc.TrustRootDir} {
 			if single != "" {
 				protected = append(protected, single)
 			}

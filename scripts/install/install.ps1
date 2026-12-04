@@ -1,11 +1,14 @@
 <#
 .SYNOPSIS
-    KERNVEIL User-Local Windows Installer & Uninstaller (Fail-Closed).
+    KERNVEIL User-Local Windows Installer & Uninstaller (Secure-by-Default, Fail-Closed).
 .DESCRIPTION
-    Downloads (HTTPS-only) or reads from -LocalDir a KERNVEIL release archive, verifies
-    SHA256SUMS strictly before extraction, inspects all ZIP entry names against traversal/symlinks,
-    optionally verifies Cosign/GitHub attestations, and installs atomically to user bin directory.
-    Uninstall preserves user state directories under $HOME\.kernveil and $env:LOCALAPPDATA\kernveil\state.
+    Authenticates publisher identity BEFORE extracting or installing binaries:
+      - Verifies SHA256SUMS.sigstore.json via Cosign (bound strictly to workflow + exact tag), OR
+      - Verifies archive SLSA Build Provenance via GitHub CLI `gh attestation verify`
+        (bound strictly to aaryx/kernveil, release.yml, refs/tags/<Version>, GitHub-hosted runners).
+    Fails closed by default if verification fails or no trusted verifier is available.
+    Verifies exact SHA-256 checksums, rejects unsafe ZIP member paths, checks staged binary
+    self-test, and replaces the user-local binary atomically while preserving existing state on error or uninstall.
 #>
 [CmdletBinding()]
 param(
@@ -13,7 +16,9 @@ param(
     [string]$BinDir = (Join-Path $env:LOCALAPPDATA 'kernveil\bin'),
     [string]$LocalDir = '',
     [string]$BaseUrl = '',
-    [switch]$RequireSignature,
+    [string]$TrustedRoot = '',
+    [string]$AttestationBundle = '',
+    [switch]$UnsafeLocalDevUnauthenticated,
     [switch]$Uninstall
 )
 
@@ -35,6 +40,10 @@ if ($Uninstall) {
         Write-Output "No kernveil binary found at $targetExe"
     }
     exit 0
+}
+
+if ($UnsafeLocalDevUnauthenticated -and [string]::IsNullOrWhiteSpace($LocalDir)) {
+    throw '-UnsafeLocalDevUnauthenticated is strictly restricted to -LocalDir local rehearsals; remote HTTPS downloads require publisher authentication'
 }
 
 $arch = if ([Environment]::Is64BitOperatingSystem) { 'amd64' } else { throw '32-bit Windows is not supported by KERNVEIL releases' }
@@ -80,30 +89,62 @@ try {
     [void](Get-Asset -Name $archive -Dest $archivePath)
 
     $sigVerified = $false
+    $escapedVer = [Regex]::Escape($Version)
+    $certIdRegex = "^https://github\.com/$Repo/\.github/workflows/release\.yml@refs/tags/$escapedVer$"
+
     $bundlePath = Join-Path $workDir 'SHA256SUMS.sigstore.json'
     if ((Get-Asset -Name 'SHA256SUMS.sigstore.json' -Dest $bundlePath -Optional) -and (Get-Command cosign -ErrorAction SilentlyContinue)) {
-        & cosign verify-blob `
-            --bundle $bundlePath `
-            --certificate-identity-regexp "^https://github\.com/$Repo/\.github/workflows/release\.yml@refs/tags/" `
-            --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' `
-            $sumsPath | Out-Null
+        $cosignArgs = @(
+            'verify-blob',
+            '--bundle', $bundlePath,
+            '--certificate-identity-regexp', $certIdRegex,
+            '--certificate-oidc-issuer', 'https://token.actions.githubusercontent.com'
+        )
+        if (-not [string]::IsNullOrWhiteSpace($TrustedRoot)) {
+            $cosignArgs += @('--trusted-root', $TrustedRoot, '--offline=true')
+        }
+        $cosignArgs += $sumsPath
+        & cosign @cosignArgs | Out-Null
         if ($LASTEXITCODE -ne 0) {
-            throw 'cosign verify-blob failed for SHA256SUMS'
+            throw 'cosign verify-blob rejected SHA256SUMS publisher identity or signature'
         }
         $sigVerified = $true
-        Write-Output 'Verified SHA256SUMS Sigstore Cosign bundle'
+        Write-Output 'Authenticated publisher via Cosign bundle (SHA256SUMS)'
     }
 
-    if (-not $sigVerified -and [string]::IsNullOrWhiteSpace($LocalDir) -and (Get-Command gh -ErrorAction SilentlyContinue)) {
-        & gh attestation verify $archivePath --repo $Repo | Out-Null
-        if ($LASTEXITCODE -eq 0) {
+    if (-not $sigVerified -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+        if (-not [string]::IsNullOrWhiteSpace($AttestationBundle)) {
+            & gh attestation verify $archivePath `
+                --repo $Repo `
+                --bundle $AttestationBundle `
+                --signer-workflow "$Repo/.github/workflows/release.yml" `
+                --source-ref "refs/tags/$Version" `
+                --deny-self-hosted-runners | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "gh attestation verify (--bundle) rejected $archive"
+            }
             $sigVerified = $true
-            Write-Output 'Verified GitHub SLSA Build Provenance attestation'
+            Write-Output "Authenticated publisher via offline GitHub SLSA Build Provenance ($archive)"
+        } elseif ([string]::IsNullOrWhiteSpace($LocalDir)) {
+            & gh attestation verify $archivePath `
+                --repo $Repo `
+                --signer-workflow "$Repo/.github/workflows/release.yml" `
+                --source-ref "refs/tags/$Version" `
+                --deny-self-hosted-runners | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "gh attestation verify rejected $archive"
+            }
+            $sigVerified = $true
+            Write-Output "Authenticated publisher via GitHub SLSA Build Provenance ($archive)"
         }
     }
 
-    if ($RequireSignature -and -not $sigVerified) {
-        throw '-RequireSignature specified but cryptographic signature/attestation verification did not succeed'
+    if (-not $sigVerified) {
+        if ($UnsafeLocalDevUnauthenticated -and -not [string]::IsNullOrWhiteSpace($LocalDir)) {
+            Write-Warning 'UNAUTHENTICATED LOCAL-DEV CHECKSUM-ONLY MODE (-UnsafeLocalDevUnauthenticated); no publisher authenticity verified!'
+        } else {
+            throw "Refusing unauthenticated install for $archive ($Version). Install a trusted verifier (cosign or gh CLI >= 2.49) and supply valid signature/attestation material, or verify manually per docs/security/trusted-verifier-bootstrap.md."
+        }
     }
 
     $lines = Get-Content -LiteralPath $sumsPath

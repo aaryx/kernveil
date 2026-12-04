@@ -10,51 +10,76 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 )
 
 // ErrBlockedAddress indicates an outbound dial or DNS resolution target
-// resolved to a prohibited private, loopback, link-local, or CGNAT address.
+// resolved to a prohibited private, loopback, link-local, transition, or special-purpose address.
 var ErrBlockedAddress = errors.New("outbound network address blocked by SSRF policy")
 
-var cgnatNet = func() *net.IPNet {
-	_, n, _ := net.ParseCIDR("100.64.0.0/10")
-	return n
-}()
+var blockedSpecialPrefixes = []netip.Prefix{
+	// IPv4 special-purpose / non-global ranges (IANA IPv4 Special-Purpose Registry).
+	netip.MustParsePrefix("0.0.0.0/8"),       // "This network" (RFC 1122)
+	netip.MustParsePrefix("10.0.0.0/8"),      // Private (RFC 1918)
+	netip.MustParsePrefix("100.64.0.0/10"),   // Shared Address Space / CGNAT (RFC 6598)
+	netip.MustParsePrefix("169.254.0.0/16"),  // Link-Local & Cloud Metadata (RFC 3927)
+	netip.MustParsePrefix("172.16.0.0/12"),   // Private (RFC 1918)
+	netip.MustParsePrefix("192.0.0.0/24"),    // IETF Protocol Assignments (RFC 6890)
+	netip.MustParsePrefix("192.0.2.0/24"),    // TEST-NET-1 (RFC 5737)
+	netip.MustParsePrefix("192.88.99.0/24"),  // Deprecated 6to4 Relay Anycast (RFC 7526)
+	netip.MustParsePrefix("192.168.0.0/16"),  // Private (RFC 1918)
+	netip.MustParsePrefix("198.18.0.0/15"),   // Benchmarking (RFC 2544)
+	netip.MustParsePrefix("198.51.100.0/24"), // TEST-NET-2 (RFC 5737)
+	netip.MustParsePrefix("203.0.113.0/24"),  // TEST-NET-3 (RFC 5737)
+	netip.MustParsePrefix("224.0.0.0/4"),     // Multicast (RFC 5771)
+	netip.MustParsePrefix("240.0.0.0/4"),     // Reserved & Limited Broadcast 255.255.255.255 (RFC 1112)
+
+	// IPv6 transition, tunneling, special-purpose & non-global ranges (anti-SSRF defense-in-depth).
+	netip.MustParsePrefix("::/96"),          // Deprecated IPv4-compatible IPv6 (::127.0.0.1, ::169.254.169.254) & ::/128
+	netip.MustParsePrefix("::ffff:0:0/96"),  // IPv4-mapped IPv6 fallback guard
+	netip.MustParsePrefix("64:ff9b::/96"),   // NAT64 Well-Known Prefix (RFC 6052)
+	netip.MustParsePrefix("64:ff9b:1::/48"), // NAT64 Local-Use Prefix (RFC 8215)
+	netip.MustParsePrefix("100::/64"),       // Discard-Only (RFC 6666)
+	netip.MustParsePrefix("2001::/32"),      // Teredo Tunneling (RFC 4380)
+	netip.MustParsePrefix("2001:2::/48"),    // Benchmarking (RFC 5180)
+	netip.MustParsePrefix("2001:db8::/32"),  // Documentation (RFC 3849)
+	netip.MustParsePrefix("2002::/16"),      // 6to4 Tunneling (RFC 3056)
+	netip.MustParsePrefix("fc00::/7"),       // Unique Local Addresses (RFC 4193)
+	netip.MustParsePrefix("fe80::/10"),      // Link-Local Unicast (RFC 4291)
+	netip.MustParsePrefix("fec0::/10"),      // Deprecated Site-Local (RFC 3879)
+	netip.MustParsePrefix("ff00::/8"),       // Multicast (RFC 4291)
+}
 
 // ValidateIP checks whether ip is safe for outbound public registry / artifact fetches.
-// When allowLoopback is true (explicit local test fixtures or loopback URLs with opt-in),
-// loopback addresses are permitted while private, link-local, CGNAT, multicast, and
-// unspecified addresses remain blocked.
+// It rejects empty, zone-qualified, unspecified, multicast, private, link-local,
+// CGNAT, IPv4-compatible/transition-tunnel, and non-global special-purpose addresses
+// (and loopback unless allowLoopback is true).
 func ValidateIP(ip net.IP, allowLoopback bool) error {
 	if ip == nil {
 		return fmt.Errorf("%w: empty IP", ErrBlockedAddress)
 	}
-	if ip4 := ip.To4(); ip4 != nil {
-		ip = ip4
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok || !addr.IsValid() || addr.Zone() != "" {
+		return fmt.Errorf("%w: invalid IP %q", ErrBlockedAddress, ip.String())
 	}
-	if ip.IsUnspecified() {
-		return fmt.Errorf("%w: unspecified IP %s", ErrBlockedAddress, ip)
-	}
-	if ip.IsMulticast() {
-		return fmt.Errorf("%w: multicast IP %s", ErrBlockedAddress, ip)
-	}
-	if ip.IsLoopback() {
+	addr = addr.Unmap()
+	if addr.IsLoopback() {
 		if allowLoopback {
 			return nil
 		}
-		return fmt.Errorf("%w: loopback IP %s", ErrBlockedAddress, ip)
+		return fmt.Errorf("%w: loopback IP %s", ErrBlockedAddress, addr)
 	}
-	if ip.IsPrivate() {
-		return fmt.Errorf("%w: private IP %s", ErrBlockedAddress, ip)
+	if addr.IsUnspecified() || addr.IsMulticast() || addr.IsPrivate() ||
+		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() || addr.IsInterfaceLocalMulticast() {
+		return fmt.Errorf("%w: restricted IP %s", ErrBlockedAddress, addr)
 	}
-	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
-		return fmt.Errorf("%w: link-local IP %s", ErrBlockedAddress, ip)
-	}
-	if cgnatNet != nil && cgnatNet.Contains(ip) {
-		return fmt.Errorf("%w: CGNAT IP %s", ErrBlockedAddress, ip)
+	for _, p := range blockedSpecialPrefixes {
+		if p.Contains(addr) {
+			return fmt.Errorf("%w: special-purpose IP %s (%s)", ErrBlockedAddress, addr, p)
+		}
 	}
 	return nil
 }
@@ -128,6 +153,7 @@ func NewHTTPTransport(allowLoopback bool, responseHeaderTimeout time.Duration) *
 		responseHeaderTimeout = 10 * time.Second
 	}
 	return &http.Transport{
+		Proxy: nil, // Fail closed against HTTP_PROXY / HTTPS_PROXY env SSRF bypasses.
 		DialContext: SafeDialContext(allowLoopback, &net.Dialer{
 			Timeout:   5 * time.Second,
 			KeepAlive: 30 * time.Second,

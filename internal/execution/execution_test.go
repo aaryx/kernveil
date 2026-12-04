@@ -55,12 +55,12 @@ func TestStartAndShutdown_RealSubprocessHelper(t *testing.T) {
 	defer cancel()
 
 	// Test helper receives KERNVEIL_EXEC_HELPER only when explicitly allowlisted.
-	env := append(os.Environ(), "KERNVEIL_EXEC_HELPER=1", "UNRELATED_SECRET=must-not-leak")
+	env := append(os.Environ(), "KERNVEIL_EXEC_HELPER=1", "UNRELATED_SECRET=must-not-leak", "TEMP="+tmp, "TMP="+tmp)
 	proc, err := execution.Start(ctx, execution.Spec{
 		Command:       exe,
 		Args:          []string{"-test.run=^TestStartAndShutdown_RealSubprocessHelper$"},
 		WorkingDir:    tmp,
-		AllowedEnv:    []string{"KERNVEIL_EXEC_HELPER", "SYSTEMROOT", "PATH"},
+		AllowedEnv:    []string{"KERNVEIL_EXEC_HELPER", "SYSTEMROOT", "PATH", "TEMP", "TMP"},
 		HostEnviron:   env,
 		ShutdownGrace: 1500 * time.Millisecond,
 	})
@@ -81,12 +81,46 @@ func TestStartAndShutdown_RealSubprocessHelper(t *testing.T) {
 		t.Fatalf("write exit: %v", err)
 	}
 	if err := proc.Shutdown(); err != nil {
-		t.Fatalf("Shutdown failed: %v", err)
+		t.Fatalf("Shutdown failed: %v (stderr=%q)", err, proc.RecentStderr())
 	}
 	if !strings.Contains(proc.RecentStderr(), "helper-stderr-boot") {
 		t.Fatalf("expected stderr capture, got %q", proc.RecentStderr())
 	}
 	if _, err := os.Stat(filepath.Clean(tmp)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestExecution_NonZeroExitNotStolenByContextWatcher(t *testing.T) {
+	if os.Getenv("KERNVEIL_EXEC_HELPER") == "exit7" {
+		os.Exit(7)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	env := []string{"KERNVEIL_EXEC_HELPER=exit7", "TEMP=" + tmp, "TMP=" + tmp, "SYSTEMROOT=" + os.Getenv("SYSTEMROOT")}
+	for i := 0; i < 15; i++ {
+		proc, err := execution.Start(context.Background(), execution.Spec{
+			Command:     exe,
+			Args:        []string{"-test.run=^TestExecution_NonZeroExitNotStolenByContextWatcher$"},
+			WorkingDir:  tmp,
+			AllowedEnv:  []string{"KERNVEIL_EXEC_HELPER", "TEMP", "TMP", "SYSTEMROOT"},
+			HostEnviron: env,
+		})
+		if err != nil {
+			t.Fatalf("iter %d: Start failed: %v", i, err)
+		}
+		waitErr := <-proc.WaitDone()
+		if waitErr == nil {
+			t.Fatalf("iter %d: WaitDone() swallowed non-zero exit error (channel race!)", i)
+		}
+		if shutErr := proc.Shutdown(); shutErr == nil {
+			t.Fatalf("iter %d: Shutdown() returned nil after non-zero exit", i)
+		}
+		if err2 := <-proc.WaitDone(); err2 == nil {
+			t.Fatalf("iter %d: subsequent WaitDone() lost non-zero exit error after Shutdown()", i)
+		}
 	}
 }

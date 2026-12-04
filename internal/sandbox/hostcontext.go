@@ -22,6 +22,7 @@ type HostContext struct {
 	ApprovalDir   string
 	SnapshotDir   string
 	RecoveryDir   string
+	TrustRootDir  string
 	PolicyDirs    []string
 	TrustDirs     []string
 	ArtifactDirs  []string
@@ -39,6 +40,13 @@ func (h HostContext) WithAuthStores(identityDir, approvalDir string) HostContext
 func (h HostContext) WithRecoveryStores(snapshotDir, recoveryDir string) HostContext {
 	h.SnapshotDir = normalizeProtectedDir(snapshotDir)
 	h.RecoveryDir = normalizeProtectedDir(recoveryDir)
+	return h
+}
+
+// WithTrustRootStore attaches a provenance trust-root store directory to HostContext
+// so confined child processes can neither read nor modify trust-root metadata.
+func (h HostContext) WithTrustRootStore(trustRootDir string) HostContext {
+	h.TrustRootDir = normalizeProtectedDir(trustRootDir)
 	return h
 }
 
@@ -129,9 +137,9 @@ func ValidateHostContext(p Profile, h HostContext) error {
 		}
 	}
 
-	// Write access must NEVER overlap any protected control, audit, trust, policy, identity, approval, snapshot, recovery, or store path.
-	allWriteProtected := make([]string, 0, 6+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {
+	// Write access must NEVER overlap any protected control, audit, trust, trust-root, policy, identity, approval, snapshot, recovery, or store path.
+	allWriteProtected := make([]string, 0, 7+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ArtifactDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir, h.TrustRootDir} {
 		if single != "" {
 			allWriteProtected = append(allWriteProtected, single)
 		}
@@ -145,11 +153,11 @@ func ValidateHostContext(p Profile, h HostContext) error {
 	}
 
 	// Read access must never grant KERNVEIL's own audit, session state, identity/keyring,
-	// approval, snapshot, recovery, policy, trust, or explicitly protected stores.
+	// approval, snapshot, recovery, trust-root, policy, trust, or explicitly protected stores.
 	// ArtifactDirs are intentionally excluded here so confined offline installers may mount a
 	// verified store read-only while still forbidden from modifying it.
-	readProtected := make([]string, 0, 6+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ProtectedDirs))
-	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {
+	readProtected := make([]string, 0, 7+len(h.PolicyDirs)+len(h.TrustDirs)+len(h.ProtectedDirs))
+	for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir, h.TrustRootDir} {
 		if single != "" {
 			readProtected = append(readProtected, single)
 		}

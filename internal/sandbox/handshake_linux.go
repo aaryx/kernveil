@@ -468,6 +468,8 @@ type ConfinedProcess struct {
 	stdin         io.WriteCloser
 	stdout        io.ReadCloser
 	stderrBuf     *tailBuffer
+	exited        chan struct{}
+	waitErr       error
 	waitDone      chan error
 	shutdownGrace time.Duration
 	closeOnce     sync.Once
@@ -498,11 +500,21 @@ func (p *ConfinedProcess) RecentStderr() string {
 }
 
 // WaitDone signals completion with the final exit/cleanup status.
-func (p *ConfinedProcess) WaitDone() <-chan error { return p.waitDone }
+func (p *ConfinedProcess) WaitDone() <-chan error {
+	select {
+	case <-p.exited:
+		ch := make(chan error, 1)
+		ch <- p.waitErr
+		close(ch)
+		return ch
+	default:
+		return p.waitDone
+	}
+}
 
 // Result waits until the process exits and returns the full recorded session Result.
 func (p *ConfinedProcess) Result() Result {
-	<-p.waitDone
+	<-p.exited
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.result
@@ -526,7 +538,8 @@ func (p *ConfinedProcess) Shutdown() error {
 		timer := time.NewTimer(grace)
 		defer timer.Stop()
 		select {
-		case err = <-p.waitDone:
+		case <-p.exited:
+			err = p.waitErr
 			return
 		case <-timer.C:
 			if p.cmd != nil && p.cmd.Process != nil {
@@ -534,7 +547,8 @@ func (p *ConfinedProcess) Shutdown() error {
 				_ = p.cmd.Process.Kill()
 			}
 			select {
-			case err = <-p.waitDone:
+			case <-p.exited:
+				err = p.waitErr
 			case <-time.After(2 * time.Second):
 				err = errors.New("timed out waiting for confined process reap after kill")
 			}
@@ -736,12 +750,14 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	res.Started = true
 	res.State = StateRunning
 
+	exited := make(chan struct{})
 	waitDone := make(chan error, 1)
 	proc := &ConfinedProcess{
 		cmd:           cmd,
 		stdin:         stdinPipe,
 		stdout:        stdoutPipe,
 		stderrBuf:     stderrBuf,
+		exited:        exited,
 		waitDone:      waitDone,
 		shutdownGrace: req.ShutdownGrace,
 		result:        *res,
@@ -790,6 +806,8 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 			_ = journal.Close()
 		}
 
+		proc.waitErr = waitErr
+		close(exited)
 		waitDone <- waitErr
 		close(waitDone)
 	}()
@@ -798,7 +816,7 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 		select {
 		case <-ctx.Done():
 			_ = proc.Shutdown()
-		case <-waitDone:
+		case <-exited:
 		}
 	}()
 

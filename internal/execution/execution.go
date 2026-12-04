@@ -67,6 +67,8 @@ type ManagedProcess struct {
 	stdin         io.WriteCloser
 	stdout        io.ReadCloser
 	stderrBuf     *ringBuffer
+	exited        chan struct{}
+	waitErr       error
 	waitDone      chan error
 	shutdownGrace time.Duration
 	closeOnce     sync.Once
@@ -148,7 +150,18 @@ func Start(ctx context.Context, spec Spec) (*ManagedProcess, error) {
 	}
 
 	rb := newRingBuffer(maxStderrBytes)
+	exited := make(chan struct{})
 	waitDone := make(chan error, 1)
+
+	proc := &ManagedProcess{
+		cmd:           cmd,
+		stdin:         stdin,
+		stdout:        stdout,
+		stderrBuf:     rb,
+		exited:        exited,
+		waitDone:      waitDone,
+		shutdownGrace: spec.ShutdownGrace,
+	}
 
 	var stderrWG sync.WaitGroup
 	stderrWG.Add(1)
@@ -160,25 +173,19 @@ func Start(ctx context.Context, spec Spec) (*ManagedProcess, error) {
 	go func() {
 		// Wait for stderr drain before cmd.Wait completes.
 		stderrWG.Wait()
-		waitDone <- cmd.Wait()
+		err := cmd.Wait()
+		proc.waitErr = err
+		close(exited)
+		waitDone <- err
 		close(waitDone)
 	}()
-
-	proc := &ManagedProcess{
-		cmd:           cmd,
-		stdin:         stdin,
-		stdout:        stdout,
-		stderrBuf:     rb,
-		waitDone:      waitDone,
-		shutdownGrace: spec.ShutdownGrace,
-	}
 
 	// Ensure context cancellation triggers orderly single-execution shutdown.
 	go func() {
 		select {
 		case <-ctx.Done():
 			_ = proc.Shutdown()
-		case <-waitDone:
+		case <-exited:
 		}
 	}()
 
@@ -192,7 +199,17 @@ func (p *ManagedProcess) Stdin() io.WriteCloser { return p.stdin }
 func (p *ManagedProcess) Stdout() io.ReadCloser { return p.stdout }
 
 // WaitDone yields the process exit error when the subprocess terminates and is reaped.
-func (p *ManagedProcess) WaitDone() <-chan error { return p.waitDone }
+func (p *ManagedProcess) WaitDone() <-chan error {
+	select {
+	case <-p.exited:
+		ch := make(chan error, 1)
+		ch <- p.waitErr
+		close(ch)
+		return ch
+	default:
+		return p.waitDone
+	}
+}
 
 // RecentStderr returns the bounded tail of upstream stderr diagnostics.
 func (p *ManagedProcess) RecentStderr() string {
@@ -222,13 +239,13 @@ func (p *ManagedProcess) shutdownInternal() error {
 	defer timer.Stop()
 
 	select {
-	case err := <-p.waitDone:
-		return err
+	case <-p.exited:
+		return p.waitErr
 	case <-timer.C:
 		_ = killProcessTree(p.cmd)
 		select {
-		case err := <-p.waitDone:
-			return err
+		case <-p.exited:
+			return p.waitErr
 		case <-time.After(2 * time.Second):
 			return errors.New("timed out waiting for upstream subprocess to reap after kill")
 		}

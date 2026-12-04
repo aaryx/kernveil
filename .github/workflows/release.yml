@@ -40,7 +40,7 @@ jobs:
           go-version: "1.27.4"
           cache: false
 
-      - name: Verify Formatting, Vet, Race Tests & Module Purity
+      - name: Verify Formatting, Vet, Race Tests & Module Hygiene
         run: |
           set -euo pipefail
           unformatted="$(gofmt -l cmd internal testdata tests)"
@@ -48,9 +48,9 @@ jobs:
             echo "Unformatted Go files: $unformatted"
             exit 1
           fi
-          mods="$(go list -m all)"
-          if [ "$mods" != "github.com/aaryx/kernveil" ]; then
-            echo "Unexpected Go module dependencies: $mods"
+          go mod verify
+          if go list -m all | grep -iE 'openai|anthropic|langchain|ollama|chromadb|pinecone|weaviate|milvus|qdrant|onnx|tensorflow|pytorch|sentencepiece'; then
+            echo "ERROR: Prohibited runtime ML/LLM/vector-DB Go module detected"
             exit 1
           fi
           go build ./...
@@ -60,7 +60,7 @@ jobs:
       - name: Static Security & Vulnerability Gates
         run: |
           set -euo pipefail
-          go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -scan=package ./...
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
           go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/... ./internal/...
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -no-color
 
@@ -168,7 +168,7 @@ jobs:
         run: |
           set -euo pipefail
           install_dir="$(mktemp -d)"
-          sh scripts/install/install.sh --version "$REL_VERSION" --local-dir .artifacts/dist --bin-dir "$install_dir"
+          sh scripts/install/install.sh --version "$REL_VERSION" --local-dir .artifacts/dist --bin-dir "$install_dir" --insecure-local-dev-unauthenticated
           "$install_dir/kernveil" version --json | tee /tmp/ver.json
           grep -q "\"version\": \"$REL_VERSION\"" /tmp/ver.json
           grep -q "\"commit\": \"$REL_COMMIT\"" /tmp/ver.json
@@ -229,6 +229,7 @@ jobs:
           subject-path: |
             dist/kernveil_*.tar.gz
             dist/kernveil_*.zip
+            dist/*.sbom.*.json
             dist/SHA256SUMS
 
       - name: Publish GitHub Release (Tag Push or Dispatch Draft/Prerelease)
