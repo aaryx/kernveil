@@ -4,9 +4,10 @@ title = "KERNVEIL gitleaks configuration"
 useDefault = true
 
 [allowlist]
-description = "Allow immutable SHA-256 file-integrity baseline manifests, archived upstream README evidence, and synthetic capability fuzz test seeds"
+description = "Allow immutable SHA-256 file-integrity baseline manifests, archived upstream README evidence, and synthetic secret-detection test seeds"
 paths = [
   '''^docs/skills/central-library-baseline\.json$''',
   '''^docs/skills/research-evidence/''',
   '''^internal/capabilitytoken/capabilitytoken_fuzz_test\.go$''',
+  '''^internal/evidence/evidence_m081_test\.go$''',
 ]

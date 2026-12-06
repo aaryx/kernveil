@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -60,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/... ./internal/...
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G204,G304,G401,G505 ./cmd/... ./internal/...
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -no-color
 
       - name: Verify Active Workspace Skill Integrity
@@ -82,6 +84,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

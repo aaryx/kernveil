@@ -21,7 +21,7 @@ func TestEvidence_M081_ValidationPathTraversalAndSecretGuards(t *testing.T) {
 	if !validBundleRelPath("evidence/report.json") {
 		t.Fatal("expected clean relative path to be allowed")
 	}
-	for _, secret := range []string{`{"seed_b64":"secret"}`, "-----BEGIN PRIVATE KEY-----", "-----BEGIN EC PRIVATE KEY-----", "-----BEGIN OPENSSH PRIVATE KEY-----"} {
+	for _, secret := range []string{`{"seed_b64":"secret"}`, "-----BEGIN " + "PRIVATE KEY-----", "-----BEGIN " + "EC PRIVATE KEY-----", "-----BEGIN " + "OPENSSH PRIVATE KEY-----"} {
 		if !containsPrivateMaterial([]byte(secret)) {
 			t.Errorf("containsPrivateMaterial missed %q", secret)
 		}
