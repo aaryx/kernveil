@@ -54,9 +54,8 @@ func resolveDiscoveryOptions(cfg *config.Config, cfgPath, profilePath, stateDir 
 }
 
 func runTools(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools <list|inspect|fingerprint> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil tools <list|inspect|fingerprint> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "list":
@@ -66,7 +65,10 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 		profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON")
 		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *cfgPath == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools list --config <kernveil.json> [--profile <sandbox.json>] [--json] -- <upstream-cmd> [args...]")
 			return ExitUsageOrConfig
 		}
@@ -115,7 +117,10 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 		profilePath := fs.String("profile", "", "optional CONFINED sandbox profile JSON")
 		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" || *toolName == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *cfgPath == "" || *toolName == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools inspect --config <kernveil.json> --tool <name> [--profile <sandbox.json>] [--json] -- <upstream-cmd>")
 			return ExitUsageOrConfig
 		}
@@ -176,7 +181,10 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		manifestPath := fs.String("manifest", "", "path to a JSON tool manifest (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *manifestPath == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *manifestPath == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil tools fingerprint --manifest <file.json> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -213,9 +221,8 @@ func runTools(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runTrust(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil trust <list|enroll|revoke> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil trust <list|enroll|revoke> [flags]"); !ok {
+		return code
 	}
 	trustPath := func(fs *flag.FlagSet, direct, cfgPath string) (string, error) {
 		if direct != "" {
@@ -238,8 +245,8 @@ func runTrust(args []string, ioCfg IO) int {
 		direct := fs.String("trust", "", "path to trust store")
 		cfgPath := fs.String("config", "", "path to kernveil.json (uses trust.path)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		path, err := trustPath(fs, *direct, *cfgPath)
 		if err != nil {
@@ -272,7 +279,10 @@ func runTrust(args []string, ioCfg IO) int {
 		note := fs.String("note", "", "administrative note")
 		replace := fs.Bool("replace", false, "replace an existing different trust binding")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *serverID == "" || *toolName == "" || *fp == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *serverID == "" || *toolName == "" || *fp == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil trust enroll --trust <file> --server <id> --tool <name> --fingerprint <hex> [--replace] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -319,7 +329,10 @@ func runTrust(args []string, ioCfg IO) int {
 		toolName := fs.String("tool", "", "tool name (required)")
 		note := fs.String("note", "", "administrative note")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *serverID == "" || *toolName == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *serverID == "" || *toolName == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil trust revoke --trust <file> --server <id> --tool <name> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -366,7 +379,10 @@ func runPolicySimulate(args []string, ioCfg IO) int {
 	fp := fs.String("fingerprint", "", "simulated observed tool fingerprint")
 	rawArgs := fs.String("args", "{}", "JSON object of tool arguments")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *cfgPath == "" || *toolName == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *cfgPath == "" || *toolName == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil policy simulate --config <kernveil.json> --tool <name> [--trust-state S] [--fingerprint H] [--args '{}'] [--json]")
 		return ExitUsageOrConfig
 	}

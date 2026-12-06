@@ -40,9 +40,8 @@ func (r *repeatedFlag) Set(v string) error {
 }
 
 func runDependency(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil dependency <scan|graph> (--lockfile <path> | --requirements <path>) [--policy <path>] [--json]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil dependency <scan|graph> (--lockfile <path> | --requirements <path>) [--policy <path>] [--json]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "scan", "graph":
@@ -52,8 +51,8 @@ func runDependency(ctx context.Context, args []string, ioCfg IO) int {
 		reqPath := fs.String("requirements", "", "Python requirements file with --hash pins")
 		policyPath := fs.String("policy", "", "supply-chain policy JSON")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		if (*lockPath == "") == (*reqPath == "") {
 			fmt.Fprintln(ioCfg.Stderr, "error: provide exactly one of --lockfile or --requirements")
@@ -112,9 +111,8 @@ func runDependency(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runArtifact(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil artifact <verify|store> --file <path> (--sha256 <hex> | --sha512 <hex> | --digest <algo:hex> | --sri <sri>) [--size N] [--json]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil artifact <verify|store> --file <path> (--sha256 <hex> | --sha512 <hex> | --digest <algo:hex> | --sri <sri>) [--size N] [--json]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "verify", "store":
@@ -130,7 +128,10 @@ func runArtifact(ctx context.Context, args []string, ioCfg IO) int {
 		maxBytes := fs.Int64("max-bytes", 0, "maximum artifact size in bytes")
 		storeDir := fs.String("store", "", "content-addressed store directory (required for store)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *filePath == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *filePath == "" {
 			fmt.Fprintln(ioCfg.Stderr, "error: --file is required")
 			return ExitUsageOrConfig
 		}
@@ -192,14 +193,14 @@ func runArtifact(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance <verify|root> ...")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil provenance <verify|root> ..."); !ok {
+		return code
 	}
 	if args[0] == "root" {
 		return runProvenanceRoot(args[1:], ioCfg)
 	}
 	if args[0] != "verify" {
+		fmt.Fprintf(ioCfg.Stderr, "error: unknown provenance subcommand %q\n", args[0])
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance verify --envelope <path> --digest <algo:hex> [--key id=hex | --sigstore-root <dir> --oidc-issuer <url> --cert-san <san>] [--json]")
 		return ExitUsageOrConfig
 	}
@@ -229,7 +230,10 @@ func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
 	fs.Var(&sourceRepos, "source-repo", "allowed source repository URL, repeatable")
 	fs.Var(&workflows, "workflow", "allowed GitHub Actions workflow URI/ref, repeatable")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args[1:]); err != nil || *envPath == "" {
+	if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+		return code
+	}
+	if *envPath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "error: --envelope is required")
 		return ExitUsageOrConfig
 	}
@@ -334,9 +338,8 @@ func runProvenance(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runProvenanceRoot(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root <init|update|revoke|status> --store <dir> [...]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil provenance root <init|update|revoke|status> --store <dir> [...]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "init":
@@ -350,7 +353,10 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		ttlHours := fs.Int("ttl-hours", 720, "validity window hours before root staleness")
 		note := fs.String("note", "", "optional audit note")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *ttlHours <= 0 {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *storeDir == "" || *rootID == "" || *filePath == "" || *ttlHours <= 0 {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root init --store <dir> --root-id <id> --file <trusted_root.json> [--updater-pubkey <hex>] [--ttl-hours 720] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -388,7 +394,10 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		ttlHours := fs.Int("ttl-hours", 720, "validity window hours when --expires-at is omitted")
 		note := fs.String("note", "", "optional audit note")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *version == 0 || *ttlHours <= 0 {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *storeDir == "" || *rootID == "" || *filePath == "" || *version == 0 || *ttlHours <= 0 {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root update --store <dir> --root-id <id> --version <N> --file <trusted_root.json> [--sha256 <hex>] [--update-sig <hex>] [--expires-at <rfc3339>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -431,7 +440,10 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		storeDir := fs.String("store", "", "trust root store directory (required)")
 		rootID := fs.String("root-id", "", "root record identifier (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *storeDir == "" || *rootID == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root revoke|retire --store <dir> --root-id <id> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -458,7 +470,10 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		storeDir := fs.String("store", "", "trust root store directory (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *storeDir == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root status --store <dir> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -480,9 +495,8 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 }
 
 func runInstall(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil install <plan|verify|apply> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil install <plan|verify|apply> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "plan":
@@ -525,8 +539,8 @@ func runInstallPlan(ctx context.Context, args []string, ioCfg IO) int {
 	ttl := fs.Int("ttl-minutes", 15, "plan lifetime in minutes")
 	auditPath := fs.String("audit", "", "optional audit journal path")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	if *eco == "" || *targetDir == "" || *output == "" || (*lockPath == "") == (*reqPath == "") {
 		fmt.Fprintln(ioCfg.Stderr, "error: --ecosystem, --target-dir, --output and exactly one input file are required")
@@ -821,7 +835,10 @@ func runInstallVerify(args []string, ioCfg IO) int {
 	policyPath := fs.String("policy", "", "supply-chain policy JSON")
 	strict := fs.Bool("strict", false, "require verified artifacts and a complete closure/pinned set")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *planPath == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *planPath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "error: --plan is required")
 		return ExitUsageOrConfig
 	}
@@ -905,7 +922,10 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	principal := fs.String("principal", "local-installer", "authenticated installer principal")
 	timeoutMS := fs.Int("timeout-ms", 600000, "installer lifetime bound")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *planPath == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *planPath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "error: --plan is required")
 		return ExitUsageOrConfig
 	}
@@ -1048,7 +1068,11 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runSBOM(args []string, ioCfg IO) int {
-	if len(args) == 0 || args[0] != "export" {
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil sbom export --plan <path> (--output <path>|- ) [--json]"); !ok {
+		return code
+	}
+	if args[0] != "export" {
+		fmt.Fprintf(ioCfg.Stderr, "error: unknown sbom subcommand %q\n", args[0])
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sbom export --plan <path> (--output <path>|- ) [--json]")
 		return ExitUsageOrConfig
 	}
@@ -1057,7 +1081,10 @@ func runSBOM(args []string, ioCfg IO) int {
 	planPath := fs.String("plan", "", "installation plan JSON")
 	output := fs.String("output", "", "output path, or - for stdout")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args[1:]); err != nil || *planPath == "" || *output == "" {
+	if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+		return code
+	}
+	if *planPath == "" || *output == "" {
 		fmt.Fprintln(ioCfg.Stderr, "error: --plan and --output are required")
 		return ExitUsageOrConfig
 	}
@@ -1099,9 +1126,8 @@ func runSBOM(args []string, ioCfg IO) int {
 }
 
 func runCache(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil cache <status|verify> --cache <dir> [--json]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil cache <status|verify> --cache <dir> [--json]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "status", "verify":
@@ -1109,8 +1135,8 @@ func runCache(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		dir := fs.String("cache", ".kernveil/cache", "cache directory")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		c, err := cache.Open(*dir, cache.Options{})
 		if err != nil {
