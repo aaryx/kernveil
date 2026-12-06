@@ -40,7 +40,7 @@ powershell -NoProfile -File scripts/dev/verify-linux.ps1
 ## Non-Negotiable Engineering Invariants
 
 1. **Zero external runtime ML/LLM/embeddings/vector-DB dependencies** — `kernveil` is strictly deterministic.
-2. **Zero external third-party runtime Go modules** without explicit architectural justification and ADR review (`go list -m all` currently contains only `github.com/aaryx/kernveil`).
+2. **No unnecessary third-party runtime Go modules** without explicit architectural justification and ADR review (currently pinned strictly to rooted `github.com/sigstore/sigstore-go` + `google.golang.org/protobuf` per [ADR-0023](docs/adr/ADR-0023-rooted-sigstore-verification.md); see [dependency-assurance.md](docs/security/external-review/dependency-assurance.md)).
 3. **Default-deny & fail-closed:** unknown fields, validation failures, missing audit sinks, or missing Linux kernel controls must refuse cleanly rather than silently degrading.
 4. **Tests before fixes (Red-Green-Refactor):** bug fixes and security hardening must include positive and negative regression tests verified with `-race`.
 5. **Honest claims & evidence:** never report unexecuted checks, skipped kernel tests, or mock tests as real kernel/installer passes.

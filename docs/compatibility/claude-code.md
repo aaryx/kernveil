@@ -51,4 +51,4 @@ Project `.mcp.json` equivalent:
 3. In a session, `/mcp` → check server status and tool list.
 4. Call an unauthorized tool and confirm the client shows the `-32003` reason rather than executing
    it; then enroll the tool and confirm it succeeds.
-5. `kernveil audit verify --path <audit path>`.
+5. `kernveil audit verify --audit <audit path>`.

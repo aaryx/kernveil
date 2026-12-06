@@ -24,7 +24,7 @@ If signature verification fails, **stop immediately and discard all downloaded f
 ## 2. Verify GitHub Build Provenance Attestation (`gh`)
 
 ```bash
-gh attestation verify kernveil_v0.7.0-rc.1_linux_amd64.tar.gz --repo aaryx/kernveil
+gh attestation verify kernveil_v0.8.0-rc.2_linux_amd64.tar.gz --repo aaryx/kernveil
 ```
 
 ## 3. Verify Archive SHA-256 Before Extraction
@@ -41,8 +41,8 @@ shasum -a 256 -c SHA256SUMS
 
 ### Windows PowerShell
 ```powershell
-$expected = (Select-String -Path SHA256SUMS -Pattern 'kernveil_v0\.7\.0-rc\.1_windows_amd64\.zip$').Line.Split(' ')[0]
-$actual = (Get-FileHash kernveil_v0.7.0-rc.1_windows_amd64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+$expected = (Select-String -Path SHA256SUMS -Pattern 'kernveil_v0\.8\.0-rc\.2_windows_amd64\.zip$').Line.Split(' ')[0]
+$actual = (Get-FileHash kernveil_v0.8.0-rc.2_windows_amd64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "SHA256 MISMATCH: $actual != $expected" }
 Write-Output "Verified: $actual"
 ```
@@ -58,10 +58,10 @@ Confirm `"module_path": "github.com/aaryx/kernveil"`, expected `"version"`, `"ch
 
 ## 5. Alternative: Direct Go Source Install
 
-With Go `1.24+` (Go `1.27.4` recommended for release parity):
+With Go `1.27+` (`go1.27.4` matching CI & release builds):
 
 ```bash
-go install github.com/aaryx/kernveil/cmd/kernveil@v0.7.0-rc.1
+go install github.com/aaryx/kernveil/cmd/kernveil@v0.8.0-rc.2
 ```
 
 Go verifies source module integrity against the Go Checksum Database (`sum.golang.org`), building locally without GitHub Release Cosign signatures (unless `--ldflags` are reproduced manually).
