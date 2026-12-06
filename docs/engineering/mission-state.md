@@ -1,7 +1,7 @@
 # KERNVEIL Engineering Mission State
 
-- **Active Phase Completed:** **Mission 08.1 (`v0.8.0-rc.2` Qualification Prep)** — Final Engineering Closure, Repository Governance, Comprehensive Security Verification, Developer Adoption & Stable Release Qualification
-- **Mission 08.1 Status:** QUALIFIED FOR PRE-RELEASE RC (`v0.8.0-rc.1` baseline preserved untouched; `v0.8.0-rc.2` / ruleset & `v1.0.0` explicitly gated behind maintainer authorization and external third-party audit)
+- **Active Phase Completed:** **Mission 08.1 (`v0.8.0-rc.2` Published Pre-Release)** — Final Engineering Closure, Repository Governance, Comprehensive Security Verification, Developer Adoption & Stable Release Qualification
+- **Mission 08.1 Status:** COMPLETE (`v0.8.0-rc.2` PUBLISHED & VERIFIED via `release.yml` run `47605199418` at `a84f3416d5a2184150605265c7585a37c41cc640`; `v0.7.0-rc.1` and `v0.8.0-rc.1` untouched; `protect-release-tags` `28849137` + `protect-main-history` `28579709` active; `v1.0.0` GA held pending independent external audit & bare-metal Linux/`arm64` matrix)
 - **Prior Published Releases:** `v0.8.0-rc.1` (`863fed3`) & `v0.7.0-rc.1` (`bf4a1bf`) preserved untouched; all 11 live `v0.8.0-rc.1` assets, `gh attestation verify`, and rooted Sigstore verification re-verified (`mission-08.1-release-verification-matrix.md`)
 - **Mission 08.1 Assurance Highlights:**
   - **Defect Closure (`D-081-01`..`D-081-10`):** Mandatory `EvaluatePlanMeta`, PEP 740 unsigned fallback removal, `Ed25519ctx` signed `TrustRootStore` updates + atomic `RevokeRoot`, `install.sh`/`install.ps1` + `release.yml` hardening, `HostContext` + `.kernveil-*` snapshot exclusion, `WaitDone`/`Shutdown` + stage-2 deadline closure, pre-dispatch `RECOVERY_APPROVED` audit enforcement, RFC 9637/9602 IPv6 + pre-DNS zone literal SSRF closure, and CLI `ExitPolicyDenied` parity.

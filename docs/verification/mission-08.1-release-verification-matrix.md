@@ -35,3 +35,15 @@ Every asset was independently downloaded into a clean temporary directory via `g
 
 - All 5 platform archives contain strictly relative member paths under `<stem>/` with zero `..` segments, zero absolute paths, zero symlinks, and identical SHA-256 hashes across all 5 archives for `LICENSE` (`31a8ce2c...`), `README.md` (`1e72ec84...`), `SECURITY.md` (`a2869376...`), and `THIRD_PARTY_NOTICES.md` (`5e509e73...`).
 - Extracted `windows/amd64` `kernveil.exe version --json` confirmed exact build metadata: `"version": "v0.8.0-rc.1"`, `"commit": "863fed303e5d50f3daa10cfb8a08bf224d17fefd"`, `"channel": "rc"`, `"build_status": "pre-release"`, `"go_version": "go1.27.4"`, `"runtime_ai_ml_deps": false`.
+
+---
+
+## 3. Published Mission 08.1 Pre-Release (`v0.8.0-rc.2`) Post-Publication Verification
+
+Following maintainer authorization (`a84f3416d5a2184150605265c7585a37c41cc640`, `KERNVEIL CI` `47602000209` `PASS` across all `4` jobs, and non-publishing `KERNVEIL Release` rehearsal `47602000395` `PASS`), annotated tag `v0.8.0-rc.2` was pushed and published by `KERNVEIL Release` run `47605199418` (`2026-12-06T03:55:53Z`, `isPrerelease: true`, `11` assets):
+
+- **Preservation of Prior Tags:** `v0.7.0-rc.1` (`11` assets, `2026-12-04T14:53:13Z`) and `v0.8.0-rc.1` (`11` assets, `2026-12-04T16:36:47Z`) remain untouched.
+- **Asset Checksums (`SHA256SUMS`):** `7 / 7` matched (`kernveil_v0.8.0-rc.2_{darwin_amd64,darwin_arm64,linux_amd64,linux_arm64}.tar.gz`, `windows_amd64.zip`, `source.sbom.cdx.json`, `source.sbom.spdx.json`).
+- **GitHub SLSA Build Provenance (`gh attestation verify`):** **`8 / 8`** non-bundle assets (`5` platform archives + `SHA256SUMS` + both CycloneDX & SPDX source SBOMs) passed `--signer-workflow aaryx/kernveil/.github/workflows/release.yml --source-ref refs/tags/v0.8.0-rc.2 --deny-self-hosted-runners`.
+- **Rooted Sigstore Verification (`kernveil provenance verify` against `pg-v1`):** **`3 / 3`** bundles (`SHA256SUMS.sigstore.json`, `kernveil_v0.8.0-rc.2_source.sbom.cdx.json.sigstore.json`, `kernveil_v0.8.0-rc.2_source.sbom.spdx.json.sigstore.json`) returned `PROVENANCE_VERIFIED_TRUSTED_SIGNER`.
+- **Live Installers:** `scripts/install/install.ps1 -Version v0.8.0-rc.2` verified SLSA + `SHA256SUMS` (`kernveil version --json` -> `version=v0.8.0-rc.2`, `commit=a84f3416d5a2184150605265c7585a37c41cc640`, `channel=rc`, `build_status=pre-release`); clean-dir `GOPROXY=direct go install github.com/aaryx/kernveil/cmd/kernveil@v0.8.0-rc.2` succeeded on `go1.27.4`.

@@ -27,7 +27,10 @@
    - **Fuzzing & Scanners ([mission-08.1-fuzzing-report.md](mission-08.1-fuzzing-report.md)):** All **`36 / 36`** fuzz targets passed (**`9,863,636`** executions, `0` crashes); `govulncheck v1.10.0` (`0` vulns Windows & Linux); `actionlint v1.7.12` (`0`); CI `gosec` hardened by removing `G104` exclusion (`0` `G104` issues); compiled SBOMs (`sbom/kernveil-compiled-deps.*.json`, `68` external modules, `0` ML/LLM deps).
 4. **Platform, Endurance, Interop, Docs & Review Package:**
    - Verified built binary behavior on Windows `amd64` & WSL2 `linux/amd64` + cross-built `linux/arm64`, `darwin/amd64`, `darwin/arm64` (`mission-08.1-platform-matrix.md`); ran `1M`-policy / `100K`-audit / `10K`-MCP / `200`-Sigstore / `1K`-WSL2 endurance (`mission-08.1-endurance-report.md`, `mission-08.1-performance-report.md`).
-   - Verified live spawned `kernveil.exe proxy` stdio protocol handling + `738ms` 7-step onboarding (`mission-08.1-client-compatibility.md`); wrote [pilot-guide.md](../user-guides/pilot-guide.md); updated `README.md`, `CHANGELOG.md`, `SECURITY.md`, [external-review/README.md](../security/external-review/README.md), registers, and [mission-08.1-final-assessment.md](mission-08.1-final-assessment.md) (**`87 / 100`** honest score).
+   - Verified live spawned `kernveil.exe proxy` stdio protocol handling + `738ms` 7-step onboarding (`mission-08.1-client-compatibility.md`); wrote [pilot-guide.md](../user-guides/pilot-guide.md); updated `README.md`, `CHANGELOG.md`, `SECURITY.md`, [external-review/README.md](../security/external-review/README.md), registers, and [mission-08.1-final-assessment.md](mission-08.1-final-assessment.md) (**`89 / 100`** honest score).
+5. **Authorized Remote CI, `v0.8.0-rc.2` Publication & Governance Enforcement:**
+   - `KERNVEIL CI` (`47602000209`) and `KERNVEIL Release` rehearsal (`47602000395`) both passed (`4/4` CI jobs, `3/3` release jobs on `a84f341`).
+   - With explicit maintainer authorization: created `protect-release-tags` (`28849137`, locking `refs/tags/v*` against deletion/update/non-fast-forward), published pre-release **`v0.8.0-rc.2`** (`47605199418`), verified all `11` live assets (`SHA256SUMS`, `8/8` SLSA L3 attestations including direct SBOM SLSA checks, `3/3` rooted Sigstore bundles, live `install.ps1`, and clean-dir `go install ...@v0.8.0-rc.2`), and upgraded `protect-main-history` (`28579709`) to require PR + all `4` `KERNVEIL CI` status checks on `main`. (`v0.7.0-rc.1` and `v0.8.0-rc.1` remain untouched.)
 
 ---
 
@@ -35,4 +38,3 @@
 
 1. KERNVEIL remains **unaudited by an independent third party** (`RR-08-03`) — **no `v1.0.0` claim**.
 2. `CONFINED` kernel isolation is implemented and verified solely on `linux/amd64` (WSL2 `6.6.87.2-microsoft-standard-WSL2` + CI `ubuntu-latest`); `linux/arm64`, bare-metal Linux distros, macOS, and Windows native confinement are unverified/unsupported (`exit 2`).
-3. New tag publication (`v0.8.0-rc.2`) and GitHub `main`/tag protection ruleset changes require explicit maintainer authorization (`v0.7.0-rc.1` and `v0.8.0-rc.1` remain untouched).

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Mission 08.1 (Final Engineering Closure & Stable Qualification Prep)
+## `v0.8.0-rc.2` — Mission 08.1 (Final Engineering Closure, Governance & Qualified Pre-Release)
 
 ### Security & Defect Closure (`D-081-01` .. `D-081-10`)
 - **Mandatory Plan-Policy & PEP 740 Fail-Closed Enforcement (`D-081-01`, `D-081-02`)**: Added `Engine.EvaluatePlanMeta` enforced in both `installer.Mediator.Apply` and `kernveil install apply`, and removed the insecure PEP 740 unsigned outer-repository fallback in `internal/provenance`.
