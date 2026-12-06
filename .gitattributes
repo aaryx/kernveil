@@ -4,5 +4,6 @@
 # Preserve exact bytes of cryptographic provenance fixtures across OS checkouts
 internal/provenance/testdata/** -text
 
-# Enforce LF line endings for POSIX shell scripts
+# Enforce LF line endings for POSIX shell scripts and Go sources
 *.sh text eol=lf
+*.go text eol=lf
