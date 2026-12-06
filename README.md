@@ -14,8 +14,8 @@ KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation plat
 ## Installation & Quick Start
 
 - **Linux / macOS / Windows Verified Installers:** See [docs/user-guides/installation.md](docs/user-guides/installation.md) (`scripts/install/install.sh`, `scripts/install/install.ps1` — Cosign/GitHub Build Provenance verification enforced by default).
-- **Source Toolchain Install (`Go 1.24+`):** `go install github.com/aaryx/kernveil/cmd/kernveil@latest` (or pin a verified release tag)
-- **5-Minute Offline Demo & Quick Start:** [examples/demo/](examples/demo/README.md), [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md) & [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md)
+- **Source Toolchain Install (`Go 1.27+`, verified on `go1.27.4`):** `go install github.com/aaryx/kernveil/cmd/kernveil@latest` (or pin a verified release tag)
+- **5-Minute Quick Start & Organizational Pilot:** [examples/demo/](examples/demo/README.md), [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md), [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md), & [docs/user-guides/pilot-guide.md](docs/user-guides/pilot-guide.md)
 
 ---
 
@@ -34,7 +34,15 @@ KERNVEIL places deterministic validation, explicit human tool trust, supply-chai
 
 ## Core Capabilities
 
-### Implemented (`0.6.0-mission06`)
+### Implemented & Hardened (`Mission 08.1` Release-Qualification Closure)
+
+- **Mandatory Plan-Policy & PEP 740 Provenance Enforcement (`D-081-01`, `D-081-02`, `internal/supplypolicy`, `internal/installer`, `internal/provenance`):** `EvaluatePlanMeta` now fails closed in both `installer.Mediator` and `kernveil install apply` whenever `require_provenance`, `require_artifact_digest`, `require_complete_closure`, `deny` lists, or `require_provider` vulnerability gates fail; removed the insecure PEP 740 unsigned outer-repository fallback.
+- **Ed25519ctx-Authenticated `TrustRootStore` Updates & Atomic Revocation (`D-081-03`, `internal/provenance/trustroot.go`):** Stores initialized with an updater public key (`InitRootWithUpdater` / `--updater-pub`) require valid `Ed25519ctx` signatures for every `UpdateRootSigned` transition; `RevokeRoot` commits atomically to disk before mutating in-memory state.
+- **Fail-Closed SSRF Zone-Literal Rejection & IANA 2024–2026 IPv6 Prefixes (`D-081-09`, `internal/netguard`):** Added `SafeDialContextWithResolver` + pre-DNS zone-qualified IPv6 literal refusal and blocked RFC 9637 (`3fff::/20`), RFC 9602 (`5f00::/16`), RFC 4843, RFC 7343, and `2001::/23`.
+- **Mandatory Recovery Pre-Dispatch Audit & Store Isolation (`D-081-05`, `D-081-07`, `D-081-08`, `internal/recovery`, `internal/snapshot`, `internal/sandbox`):** `DomainRecovery` fails closed into `OUTCOME_UNKNOWN` before mutating files if the `RECOVERY_APPROVED` audit commit fails; snapshots exclude `.kernveil-trustroots` and `.kernveil-*` metadata directories automatically; `ConfinedProcess.WaitDone()`/`Shutdown()` broadcast-wait race closed (`D-081-06`).
+- **Installer Script & CLI Exit Parity Hardening (`D-081-04`, `D-081-10`, `scripts/install/`, `internal/cli/supply.go`):** Enforced strict semver tag/URL/tar validation and `v0.8.0-rc.1` baseline alignment in `install.sh`/`install.ps1`; mapped `APPROVAL_*` install denials deterministically to `ExitPolicyDenied` (`4`).
+
+### Previously Implemented (`0.6.0-mission06`..`v0.8.0-rc.1`)
 
 - **SSRF & DNS-Rebinding Guard (`internal/netguard`):** Pure-Go dial-time IP validation (`SafeDialContext`) and TLS 1.2 + cross-origin redirect lockdown protecting outbound registry (`internal/registry`), artifact (`internal/artifact`), and OSV vulnerability (`internal/vuln`) HTTP transports against loopback, RFC1918, `169.254.0.0/16` metadata, CGNAT `100.64.0.0/10`, and multicast endpoints.
 - **Deterministic Typosquatting & SLSA v1 / PEP 740 Provenance (`internal/typosquat`, `internal/provenance`, `internal/supplypolicy`):** Zero-ML/LLM Damerau-Levenshtein, delimiter, scoped-shadow, visual-confusable, and combosquat risk scoring integrated monotonically with `supplypolicy`; PEP 740 & SLSA v1.x bundle unwrapping failing closed (`StatusUnsupported`) on unrooted Sigstore bundles while detecting subject digest tampering.
@@ -165,19 +173,20 @@ go build -o mockmcp ./testdata/mockmcp
 
 ---
 
-## Measured Performance (`0.6.0-mission06`)
+## Measured Performance (`Mission 08.1`)
 
-Measurements recorded on AMD Ryzen 5 5600H (`12` logical cores) and `docker-desktop` WSL2 (`Linux 6.6.87.2`). Workloads measure isolated Go benchmarks and bounded endurance suites:
+Measurements recorded on AMD Ryzen 5 5600H (`12` logical cores, `go1.27.4`) and `docker-desktop` WSL2 (`Linux 6.6.87.2-microsoft-standard-WSL2`):
 
-- `BenchmarkCatalogLookup` (`tests/integration`): `38.18 ns/op` (`0 B/op`, `0 allocs/op`)
-- `BenchmarkPolicyEvaluate` (`internal/policy`): `802.3 ns/op` (`256 B/op`, `7 allocs/op`; integration hot path `362.1 ns/op`)
-- `BenchmarkEvaluate` (`internal/typosquat`): `94,062 ns/op` (deterministic, zero ML/network)
-- `BenchmarkGatewayMediatedToolCall` (`tests/integration`): `2.515 ms/op` (`TestMission01_LatencyDistribution` `n=1000`: `p50=2.605 ms`, `p95=3.568 ms`, `p99=6.050 ms`)
-- `BenchmarkAuditAppend` (`internal/audit`, fsync durable): `1.463 ms/op`; `BenchmarkAuditVerify10000Records`: `272.0 ms/op`
-- `TestAuthorization10kDecisionEndurance` (`n=10,000`): `p50=999.5 us`, `p95=9.369 ms`, `p99=12.546 ms`, `0` unauthorized
-- `TestEndurance_ConfinedLaunches` (`n=200`, WSL2 Linux): `mean=36 ms`, `p50=38 ms`, `p95=50 ms`, `p99=60 ms`, `max=61 ms`
+- `BenchmarkCatalogLookup` (`tests/integration`): `41.84 ns/op` (`0 B/op`, `0 allocs/op`)
+- `BenchmarkPolicyEvaluate` (`internal/policy`): `2,440 ns/op` (`256 B/op`, `7 allocs/op`; integration fast path `446.3 ns/op`; `1,000,000` endurance evals in `632 ms` = `1.58M ops/s`)
+- `BenchmarkEvaluate` (`internal/typosquat`): `63,510 ns/op` (deterministic, zero ML/network)
+- `BenchmarkSigstoreVerifyRooted` (`internal/provenance`): `5.19 ms/op` (`595.9 KB/op`, `4,929 allocs/op`; `200`-cycle endurance `p50=5.01 ms`, `p99=6.88 ms`)
+- `BenchmarkGatewayMediatedToolCall` (`tests/integration`): `3.30 ms/op` (`10,000`-op endurance `p50=2.60 ms`, `p95=5.39 ms`, `p99=6.03 ms`, `330 ops/s`)
+- `BenchmarkAuditAppend` (`internal/audit`, durable commit): `2.72 ms/op`; `BenchmarkAuditVerify10000Records`: `187.3 ms/op`; `100,000`-record verify: `2.46 s` (`675 B/record`)
+- `TestAuthorization10kDecisionEndurance` (`n=10,000`): `p50=558.3 us`, `p95=8.92 ms`, `p99=9.94 ms`, `0` unauthorized
+- `BenchmarkConfinedLaunch` & `TestEndurance_ConfinedLaunches` (WSL2 `linux/amd64`): `37.1 ms/op` & `mean=41 ms` (`n=200` uncontended, `p95=52 ms`, `p99=62 ms`); `1,000/1,000` launches passed (`mean=175 ms` under concurrent host CPU contention, `0` leftovers)
 
-See [docs/verification/mission-06-performance-report.md](docs/verification/mission-06-performance-report.md) and [docs/verification/mission-06-endurance-report.md](docs/verification/mission-06-endurance-report.md).
+See [docs/verification/mission-08.1-performance-report.md](docs/verification/mission-08.1-performance-report.md) and [docs/verification/mission-08.1-endurance-report.md](docs/verification/mission-08.1-endurance-report.md).
 
 ---
 
@@ -212,6 +221,7 @@ Documentation index: [docs/README.md](docs/README.md).
 
 - **Mission 07 (`v0.7.0-rc.1`, Completed):** Aligned `go.mod` (`github.com/aaryx/kernveil`), deterministic release builds (`internal/release`), build metadata (`internal/buildinfo`), SLSA L3 + Cosign release workflow, and user guides.
 - **Mission 08 (`v0.8.0-rc.1`, Completed):** Rooted Fulcio/SCT/Rekor `sigstore-go` provenance + `TrustRootStore` (`ADR-0023`), fail-closed signed-by-default installers, `net/netip` SSRF hardening (`D-08-01`), subprocess exit/wait channel race fix (`D-08-03`, `D-08-04`), offline demo (`examples/demo/`), and independent reviewer package (`docs/security/external-review/README.md`).
+- **Mission 08.1 (Completed Qualification Closure):** Closed `D-081-01`..`D-081-10`, lifted Windows cross-package coverage to `85.01%` (`11,840/13,928` statements), verified `75/75` security mutants and `9,863,636` fuzz executions (`36/36` targets), executed `1M`-eval endurance + compiled dependency SBOMs, and added [pilot-guide.md](docs/user-guides/pilot-guide.md) prior to maintainer-gated `v0.8.0-rc.2` / `v1.0.0`.
 - **Post-Mission 08 (`v0.9.0` → `v1.0.0`):** See [docs/architecture/post-mission08-roadmap.md](docs/architecture/post-mission08-roadmap.md) for `linux/arm64` seccomp parity, bare-metal Linux distro matrix, hardened Streamable HTTP (`ADR-0024`), external third-party audit, and optional TPM/HSM sealing.
 
 ---

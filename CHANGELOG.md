@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Mission 08.1 (Final Engineering Closure & Stable Qualification Prep)
+
+### Security & Defect Closure (`D-081-01` .. `D-081-10`)
+- **Mandatory Plan-Policy & PEP 740 Fail-Closed Enforcement (`D-081-01`, `D-081-02`)**: Added `Engine.EvaluatePlanMeta` enforced in both `installer.Mediator.Apply` and `kernveil install apply`, and removed the insecure PEP 740 unsigned outer-repository fallback in `internal/provenance`.
+- **Authenticated `TrustRootStore` Updates & Atomic Revocation (`D-081-03`)**: Added `InitRootWithUpdater` / `--updater-pub` requiring verified `Ed25519ctx` signatures for `UpdateRootSigned` transitions; fixed `RevokeRoot` to persist atomically before updating in-memory active state.
+- **Confinement, Wait-Channel & Recovery Audit Hardening (`D-081-05` .. `D-081-08`)**: Excluded `.kernveil-*` metadata directories and `.kernveil-trustroots` from `snapshot` & `recovery` targets (`HostContext`), added `WaitDone()` / `Shutdown()` serialization on `ConfinedProcess`, bounded Linux stage-2 handshake deadlines, and enforced pre-dispatch `RECOVERY_APPROVED` audit commit before mutating files in `internal/recovery`.
+- **SSRF IPv6 Prefix & Installer Script Hardening (`D-081-04`, `D-081-09`, `D-081-10`)**: Blocked RFC 9637 / RFC 9602 / RFC 4843 / RFC 7343 IPv6 ranges and pre-DNS zone literals (`SafeDialContextWithResolver`), aligned `install.sh` / `install.ps1` default version to `v0.8.0-rc.1` with strict archive/tag validation, parameterized `release.yml` (`rehearsal`/`draft`), mapped `APPROVAL_*` install denials to `ExitPolicyDenied`, and updated `kernveil-release --version` default to `v0.8.0-rc.1`.
+
+### Assurance, Governance & DevEx
+- **Coverage, Mutation, Fuzzing & Endurance Closure**: Lifted Windows `amd64` cross-package coverage to `85.01%` (`11,840/13,928` statements), verified `75/75` security mutants (`45/45` across updated historical scripts + `30/30` markdown/M08.1 invariants), executed `9,863,636` fuzz runs across all `36` fuzz targets (`0` failures), tightened CI `gosec` by removing `G104` from `-exclude`, verified compiled CycloneDX/SPDX dependency SBOMs (`68` external modules, `0` ML/LLM deps), ran `1M`-eval endurance + `1,000` WSL2 confined launches, and added [docs/user-guides/pilot-guide.md](docs/user-guides/pilot-guide.md).
+
 ## `v0.8.0-rc.1` — Mission 08 (Final Security Assurance, Runtime Provenance & Pre-Release Readiness)
 
 ### Security & Fixes (`D-08-01` .. `D-08-06`)

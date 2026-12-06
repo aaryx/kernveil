@@ -1,6 +1,14 @@
 # KERNVEIL Engineering Mission State
 
-- **Active Phase Completed:** **Mission 08 (`v0.8.0-rc.1`)** — Final Security Assurance, Rooted Runtime Provenance, Secure-by-Default Distribution, Interoperability & Pre-Release Readiness
+- **Active Phase Completed:** **Mission 08.1 (`v0.8.0-rc.2` Qualification Prep)** — Final Engineering Closure, Repository Governance, Comprehensive Security Verification, Developer Adoption & Stable Release Qualification
+- **Mission 08.1 Status:** QUALIFIED FOR PRE-RELEASE RC (`v0.8.0-rc.1` baseline preserved untouched; `v0.8.0-rc.2` / ruleset & `v1.0.0` explicitly gated behind maintainer authorization and external third-party audit)
+- **Prior Published Releases:** `v0.8.0-rc.1` (`863fed3`) & `v0.7.0-rc.1` (`bf4a1bf`) preserved untouched; all 11 live `v0.8.0-rc.1` assets, `gh attestation verify`, and rooted Sigstore verification re-verified (`mission-08.1-release-verification-matrix.md`)
+- **Mission 08.1 Assurance Highlights:**
+  - **Defect Closure (`D-081-01`..`D-081-10`):** Mandatory `EvaluatePlanMeta`, PEP 740 unsigned fallback removal, `Ed25519ctx` signed `TrustRootStore` updates + atomic `RevokeRoot`, `install.sh`/`install.ps1` + `release.yml` hardening, `HostContext` + `.kernveil-*` snapshot exclusion, `WaitDone`/`Shutdown` + stage-2 deadline closure, pre-dispatch `RECOVERY_APPROVED` audit enforcement, RFC 9637/9602 IPv6 + pre-DNS zone literal SSRF closure, and CLI `ExitPolicyDenied` parity.
+  - **Cross-Package Coverage & Testing:** Windows `amd64` `85.01%` (`11,840/13,928` statements, `0` skipped/excluded); WSL2 `linux/amd64` `82.32%` (`12,444/15,116`, with child re-exec behavior honestly documented); `75 / 75` security mutants KILLED (`45/45` shipped scripts + `30/30` historical/M08.1 suite); `36 / 36` fuzz targets PASS (`9,863,636` execs, `0` crashes); `govulncheck v1.10.0` (`0` vulns Windows & Linux), `actionlint` (`0`), hardened `gosec` (`-exclude` pruned of `G104` -> `0`); compiled CycloneDX/SPDX SBOMs (`68` external modules, `0` ML/LLM deps).
+  - **Endurance & Interop:** `TestM081_LongDurationEndurance` (`1,000,000` policy evals in `632ms`, `100,000` audit appends + `VerifyFile`, `10,000` MCP gateway calls, `200` rooted Sigstore checks, `2->2` goroutines), `10,000` authz decisions, `100` recovery cycles, `1,000` WSL2 confined launches (`0` leftovers), timed `738ms` 7-step dev onboarding, and [pilot-guide.md](../user-guides/pilot-guide.md).
+
+## Prior Phase: Mission 08 (`v0.8.0-rc.1`) — Historical Context
 - **Mission 08 Status:** COMPLETE (`v0.8.0-rc.1` PUBLISHED & VERIFIED at commit `863fed3` via `release.yml` run `47376579848`; `v0.7.0-rc.1` left untouched)
 - **Version:** `v0.8.0-rc.1` published GitHub Pre-Release (`https://github.com/aaryx/kernveil/releases/tag/v0.8.0-rc.1`, `11` signed/attested assets; `v0.8.0-rc.1-dev` default source dev build)
 - **Prior Published Release (`v0.7.0-rc.1`):** Untouched at `bf4a1bfa8b9625949b2553777041b05fd2f9b0ec` (all 11 assets audited in `docs/verification/mission-08-published-release-audit.md`)

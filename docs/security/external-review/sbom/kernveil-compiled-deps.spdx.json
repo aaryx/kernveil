@@ -1,0 +1,1867 @@
+{
+    "spdxVersion":  "SPDX-2.3",
+    "dataLicense":  "CC0-1.0",
+    "SPDXID":  "SPDXRef-DOCUMENT",
+    "name":  "github.com/aaryx/kernveil-compiled-deps",
+    "documentNamespace":  "https://github.com/aaryx/kernveil/spdx/compiled-deps-v0.8.0-rc.1-m081",
+    "creationInfo":  {
+                         "created":  "2026-12-05T00:00:00Z",
+                         "creators":  [
+                                          "Tool: kernveil-go-list-deps-sbom"
+                                      ]
+                     },
+    "packages":  [
+                     {
+                         "name":  "github.com/aaryx/kernveil",
+                         "SPDXID":  "SPDXRef-Package-root",
+                         "versionInfo":  "v0.8.0-rc.1-m081",
+                         "downloadLocation":  "https://github.com/aaryx/kernveil",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0"
+                     },
+                     {
+                         "name":  "filippo.io/edwards25519",
+                         "SPDXID":  "SPDXRef-Package-dep-1",
+                         "versionInfo":  "v1.2.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "72b9d5a8e892e23a9895e1ddf6f68a67e1cab477e59678092223a9369a09b23a"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/filippo.io/edwards25519@v1.2.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/asaskevich/govalidator",
+                         "SPDXID":  "SPDXRef-Package-dep-2",
+                         "versionInfo":  "v0.0.0-20230301143203-a9d515a09cc2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "0e496cac6dddc81085123e488546e72a9b63c5ab64174edc1766a4df28bbeeca"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/asaskevich/govalidator@v0.0.0-20230301143203-a9d515a09cc2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/cenkalti/backoff/v5",
+                         "SPDXID":  "SPDXRef-Package-dep-3",
+                         "versionInfo":  "v5.0.3",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "64df8831aef9dca7d7e6177cbd568c8b18e7a91677cbc0ae24a44a8f5c5cb123"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/cenkalti/backoff/v5@v5.0.3",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/cespare/xxhash/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-4",
+                         "versionInfo":  "v2.3.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "50bf35e7153d4aab059626f3ba08338d786883b6cbea85fd05b3599cbd9416fb"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/cespare/xxhash/v2@v2.3.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/cyberphone/json-canonicalization",
+                         "SPDXID":  "SPDXRef-Package-dep-5",
+                         "versionInfo":  "v0.0.0-20241213102144-19d51d7fe467",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "b97d499a938db83e78f43ef7afa7209f1c94bb5f196fbc87032e40614d0f9b84"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/cyberphone/json-canonicalization@v0.0.0-20241213102144-19d51d7fe467",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/digitorus/pkcs7",
+                         "SPDXID":  "SPDXRef-Package-dep-6",
+                         "versionInfo":  "v0.0.0-20260821105541-05f79448fa77",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "7a5946830745cbc17e167fc012584acd3cac2b5fc9b3b4bd6663274aeda0492d"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/digitorus/pkcs7@v0.0.0-20260821105541-05f79448fa77",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/digitorus/timestamp",
+                         "SPDXID":  "SPDXRef-Package-dep-7",
+                         "versionInfo":  "v0.0.0-20231217203849-220c5c2851b7",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-2-Clause",
+                         "licenseDeclared":  "BSD-2-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "9719930a098713519460becfd0c94d6b4d0cebb6b178f4eafbd9c148675d47c2"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/digitorus/timestamp@v0.0.0-20231217203849-220c5c2851b7",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-logr/logr",
+                         "SPDXID":  "SPDXRef-Package-dep-8",
+                         "versionInfo":  "v1.4.4",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "b46e3187dc8cb110808a874b553c72ae4cd267dfa8d0bd4a83ff9c3d571b3fff"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-logr/logr@v1.4.4",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-logr/stdr",
+                         "SPDXID":  "SPDXRef-Package-dep-9",
+                         "versionInfo":  "v1.2.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "8525b11e8a93816d92daa19cd0b4c0239eb7299e582984614f730529931b8da8"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-logr/stdr@v1.2.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/google/certificate-transparency-go",
+                         "SPDXID":  "SPDXRef-Package-dep-10",
+                         "versionInfo":  "v1.4.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "efcb8d691da49f30a828a5d70d2006564cfd5cf903839c572513fdb4febeaebd"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/google/certificate-transparency-go@v1.4.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/google/go-containerregistry",
+                         "SPDXID":  "SPDXRef-Package-dep-11",
+                         "versionInfo":  "v0.22.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "459bae498853be50efb6c2be364bada0267ffc2d17d9e6cb2bc5fc97750bb3ce"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/google/go-containerregistry@v0.22.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/google/uuid",
+                         "SPDXID":  "SPDXRef-Package-dep-12",
+                         "versionInfo":  "v1.6.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "348bda24330eb231c0f27d630212d2833ac0cf2d4782bfa136b6f9edefbde05d"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/google/uuid@v1.6.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/analysis",
+                         "SPDXID":  "SPDXRef-Package-dep-13",
+                         "versionInfo":  "v1.0.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "253132ba3825e06c858fca5b314636c99c796a4d4ecedfc36aacd08d00670563"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/analysis@v1.0.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/errors",
+                         "SPDXID":  "SPDXRef-Package-dep-14",
+                         "versionInfo":  "v0.22.9",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "1c8f7e4b2558891cf2781406bf409b59b41afaed92d279f2ec6ec0858f943223"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/errors@v0.22.9",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/jsonpointer",
+                         "SPDXID":  "SPDXRef-Package-dep-15",
+                         "versionInfo":  "v1.0.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "35b5bbc53d9bfa5ef1f8979f88f183b195acacb935a20af3e001cad534f332df"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/jsonpointer@v1.0.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/jsonreference",
+                         "SPDXID":  "SPDXRef-Package-dep-16",
+                         "versionInfo":  "v1.0.3",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e6b0dbabe26c8c2bfafe75030c9b7cde72d9a000c8e30d37baf1d77abfb86984"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/jsonreference@v1.0.3",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/loads",
+                         "SPDXID":  "SPDXRef-Package-dep-17",
+                         "versionInfo":  "v0.25.3",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "57e8cacbfb615d674b254b980bcb195f67480b201af0cdc3a2417bd238f7e0fd"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/loads@v0.25.3",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/runtime/server-middleware",
+                         "SPDXID":  "SPDXRef-Package-dep-18",
+                         "versionInfo":  "v0.33.4",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "a46fb83e8d741d8ad7857db3ffacd2077cd4a0598fe71390dfa9c0d94c42e882"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/runtime/server-middleware@v0.33.4",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/runtime",
+                         "SPDXID":  "SPDXRef-Package-dep-19",
+                         "versionInfo":  "v0.33.4",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "471fd7c426e5d02608511b256e618511d0b3deae0211a400351d2ecb5cfb1d27"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/runtime@v0.33.4",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/spec",
+                         "SPDXID":  "SPDXRef-Package-dep-20",
+                         "versionInfo":  "v1.0.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "963daf746a4d0dc560c1173aa97770eaab7f290a42b526bdb67507eafa433c39"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/spec@v1.0.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/strfmt",
+                         "SPDXID":  "SPDXRef-Package-dep-21",
+                         "versionInfo":  "v0.27.4",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "135c6cbc76fc47dbecb98aeee133f63d5553bfd00881214050009466b1507c22"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/strfmt@v0.27.4",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/conv",
+                         "SPDXID":  "SPDXRef-Package-dep-22",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "f1cf6c86807c974411491eb29aad65947741583aa922025f8d3187c7756e866d"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/conv@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/fileutils",
+                         "SPDXID":  "SPDXRef-Package-dep-23",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "99d50bf95c396a1d5f3b502f142a07788cafed866c0b3d8c37728da9dfe52d52"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/fileutils@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/jsonutils",
+                         "SPDXID":  "SPDXRef-Package-dep-24",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "b993520f6feb2436007efb0b624ca44f35eecb13374290ca57d8e1447accbba9"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/jsonutils@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/loading",
+                         "SPDXID":  "SPDXRef-Package-dep-25",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "414d6bcb6e1eeabe92868c5edfcd0dc745f988a92944efa125f7ecc89d9d5656"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/loading@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/mangling",
+                         "SPDXID":  "SPDXRef-Package-dep-26",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "96d768dcad2d4cfe0feb35a155558353d0f7eff61806e30945d671892d83b688"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/mangling@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/pools",
+                         "SPDXID":  "SPDXRef-Package-dep-27",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "3e51a80d117c5ad4b25e479d6599295b77fdc038457f7bbc2ad68172682687c7"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/pools@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/stringutils",
+                         "SPDXID":  "SPDXRef-Package-dep-28",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "95c9c1c7001acac4f76cc51505f9fd57f3e47d5aa4baba6ab9f294eab4d43069"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/stringutils@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/typeutils",
+                         "SPDXID":  "SPDXRef-Package-dep-29",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "3bb695be44ecde95f08a482dacf2de9e280431d40580e34a468a1003da607f62"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/typeutils@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/swag/yamlutils",
+                         "SPDXID":  "SPDXRef-Package-dep-30",
+                         "versionInfo":  "v0.29.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "20528515e0e7b88c337ecb9645053eac8f222f78385f20188d5fd19679713cb3"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/swag/yamlutils@v0.29.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-openapi/validate",
+                         "SPDXID":  "SPDXRef-Package-dep-31",
+                         "versionInfo":  "v1.0.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "677dfb78dbc16f92a16622ad8c129fa64d991cf23ca2d10d2b2a7f23ad17568b"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-openapi/validate@v1.0.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/go-viper/mapstructure/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-32",
+                         "versionInfo":  "v2.5.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "bcce48268500cb777bcd1495b48c108018fb0625ad30f7e63c48005e7be3d51a"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/grpc-ecosystem/grpc-gateway/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-33",
+                         "versionInfo":  "v2.33.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e53e4db3790ca56afecf7b39640d1eee58d5c963553712bbeac1cf0318b90f59"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/grpc-ecosystem/grpc-gateway/v2@v2.33.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/in-toto/attestation",
+                         "SPDXID":  "SPDXRef-Package-dep-34",
+                         "versionInfo":  "v1.2.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "68f4546776b36ea0fbc84043e5f3f74c3f03b337fe607a36f3848e7296a18d09"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/in-toto/attestation@v1.2.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/in-toto/in-toto-golang",
+                         "SPDXID":  "SPDXRef-Package-dep-35",
+                         "versionInfo":  "v0.11.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "9df89d318045c7e134967997e4a5273763dd9bccdd34a6a5d5aca326ecf34680"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/in-toto/in-toto-golang@v0.11.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/oklog/ulid/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-36",
+                         "versionInfo":  "v2.1.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "20472515bf4936fcd803a316d920b16cbcdc1d356c7ea9b73eba864091f9cde7"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/oklog/ulid/v2@v2.1.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/opencontainers/go-digest",
+                         "SPDXID":  "SPDXRef-Package-dep-37",
+                         "versionInfo":  "v1.0.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "6a93945ace755b93e586ec86cb3f4509e78120e50303fea75bc3a2ff23a18795"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/opencontainers/go-digest@v1.0.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/pkg/errors",
+                         "SPDXID":  "SPDXRef-Package-dep-38",
+                         "versionInfo":  "v0.9.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-2-Clause",
+                         "licenseDeclared":  "BSD-2-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "14404bc75cd2db5e28c298f2eeab017a2c5b51192e850030acae54c0b193c2de"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/pkg/errors@v0.9.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/secure-systems-lab/go-securesystemslib",
+                         "SPDXID":  "SPDXRef-Package-dep-39",
+                         "versionInfo":  "v0.11.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "6b26a10cf8df488a8a7a0cade5854612f43b4808bbd861d74f2f9bd988d4779c"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/secure-systems-lab/go-securesystemslib@v0.11.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/shibumi/go-pathspec",
+                         "SPDXID":  "SPDXRef-Package-dep-40",
+                         "versionInfo":  "v1.3.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "414c8c661168d0c77907ccd5f31dad7aca216dbe647dba538bdac19ca8797642"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/shibumi/go-pathspec@v1.3.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/protobuf-specs",
+                         "SPDXID":  "SPDXRef-Package-dep-41",
+                         "versionInfo":  "v0.5.3-0.20261112181914-a84bc5ff572a",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e571b62f2b5a3d6b9851cb40106b533dc85772a5ece554dae116c981515aab80"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/protobuf-specs@v0.5.3-0.20261112181914-a84bc5ff572a",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/rekor",
+                         "SPDXID":  "SPDXRef-Package-dep-42",
+                         "versionInfo":  "v1.6.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "d2a9ddc2e6359abacd18df49bc0b4f6dc32a2f8d985e762016be9aff8c12ed4d"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/rekor@v1.6.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/rekor-tiles/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-43",
+                         "versionInfo":  "v2.4.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "42fb752fca16910a402b996bf109cab84d09627038e2431652f5e5e218710fe2"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/rekor-tiles/v2@v2.4.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/sigstore",
+                         "SPDXID":  "SPDXRef-Package-dep-44",
+                         "versionInfo":  "v1.11.4",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "dc5980a8c64c30be1ee2d5b13b4e461c5948ae59796047813a53f354c52e118d"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/sigstore@v1.11.4",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/sigstore-go",
+                         "SPDXID":  "SPDXRef-Package-dep-45",
+                         "versionInfo":  "v1.4.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "7632b42b979803cf6625d03ad5b7c3b4ee1a3d46fe74666fa692209ca1d01f5a"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/sigstore-go@v1.4.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/sigstore/timestamp-authority/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-46",
+                         "versionInfo":  "v2.2.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "f2ad11e622acb3c6316dda0c33ddbd1b7763b2dff25e474445341abf22f30624"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/sigstore/timestamp-authority/v2@v2.2.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/theupdateframework/go-tuf/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-47",
+                         "versionInfo":  "v2.4.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "c3bf7bebf5bcb93c25b1e80fe674729a5a633e0af04a1f805d47fce62b3a9c99"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/theupdateframework/go-tuf/v2@v2.4.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/transparency-dev/formats",
+                         "SPDXID":  "SPDXRef-Package-dep-48",
+                         "versionInfo":  "v0.1.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e1b54725cf8a7418290353890f5ca323e8348b967582b682a694cc1fc9562892"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/transparency-dev/formats@v0.1.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/transparency-dev/merkle",
+                         "SPDXID":  "SPDXRef-Package-dep-49",
+                         "versionInfo":  "v0.0.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "43d9c1a107197203da98c9069fb82157c5e24d9fe44719f5c821bcd7eb704cae"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/transparency-dev/merkle@v0.0.2",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "github.com/youmark/pkcs8",
+                         "SPDXID":  "SPDXRef-Package-dep-50",
+                         "versionInfo":  "v0.0.0-20240726163527-a2c0da244d78",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "MIT",
+                         "licenseDeclared":  "MIT",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "8a5415d61cf38aef8b2ccdf3513274b6b473b5fc208ea2a705636d49191b9b03"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/github.com/youmark/pkcs8@v0.0.0-20240726163527-a2c0da244d78",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.opentelemetry.io/auto/sdk",
+                         "SPDXID":  "SPDXRef-Package-dep-51",
+                         "versionInfo":  "v1.2.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "8d7b272782e69ea775d64c24055d8b80ba053192a2cdb0a2e5f359fe2a5a67ae"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.opentelemetry.io/auto/sdk@v1.2.1",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.opentelemetry.io/otel/log",
+                         "SPDXID":  "SPDXRef-Package-dep-52",
+                         "versionInfo":  "v1.47.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "70e4d2d4270b6d241e64a6a7189fb426917ffade0f10b8b73b76db97696a09c2"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.opentelemetry.io/otel/log@v1.47.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.opentelemetry.io/otel/metric",
+                         "SPDXID":  "SPDXRef-Package-dep-53",
+                         "versionInfo":  "v1.47.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e0fa6d6a5757c7711ab755e3319ebca4f244b39c2b8657a672d644f5add47566"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.opentelemetry.io/otel/metric@v1.47.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.opentelemetry.io/otel/trace",
+                         "SPDXID":  "SPDXRef-Package-dep-54",
+                         "versionInfo":  "v1.47.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "24e8d7fce722f0af7840775da3e6db7f26bf022fe77fafddb7d65fac53564ab3"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.opentelemetry.io/otel/trace@v1.47.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.opentelemetry.io/otel",
+                         "SPDXID":  "SPDXRef-Package-dep-55",
+                         "versionInfo":  "v1.47.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "8fb00b27fce0912ed9e9a7895b4f69f150bdf34e1b0be3e97937c20f85cf9ce3"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.opentelemetry.io/otel@v1.47.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "go.yaml.in/yaml/v3",
+                         "SPDXID":  "SPDXRef-Package-dep-56",
+                         "versionInfo":  "v3.0.5",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "37acbfa4993c6ee5acf4d6391115361d231f9be22e0ff3ad7dd027aba90448fc"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/go.yaml.in/yaml/v3@v3.0.5",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/crypto",
+                         "SPDXID":  "SPDXRef-Package-dep-57",
+                         "versionInfo":  "v0.59.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "c52da386a61bccdae9be458fd984c37f84c9c01cb7ca4474de2f2f143c4473b7"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/crypto@v0.59.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/mod",
+                         "SPDXID":  "SPDXRef-Package-dep-58",
+                         "versionInfo":  "v0.43.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "305baae49eacdf95bd0f7223930c9673dbc78749c434eaede4af08a1fe287e68"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/mod@v0.43.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/net",
+                         "SPDXID":  "SPDXRef-Package-dep-59",
+                         "versionInfo":  "v0.62.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "d7c10b6a57cce7e5cd470cccda762a5ec650f41c92d6e863d8efd4efee63a916"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/net@v0.62.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/sync",
+                         "SPDXID":  "SPDXRef-Package-dep-60",
+                         "versionInfo":  "v0.25.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "7499e27ebd27315f3f4819c1bdda387921869eb7373b8145c7a22abed2dc991b"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/sync@v0.25.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/sys",
+                         "SPDXID":  "SPDXRef-Package-dep-61",
+                         "versionInfo":  "v0.50.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "7642991054c429a2ebd6c8e1b345a22aaa22f098f99c76d2dcd8e6c75528309b"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/sys@v0.50.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/term",
+                         "SPDXID":  "SPDXRef-Package-dep-62",
+                         "versionInfo":  "v0.48.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "1ba514d5e89207c9e5dc3cde506b7b320fb649cb48f2d3d2e99e7f981b7a70e9"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/term@v0.48.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "golang.org/x/text",
+                         "SPDXID":  "SPDXRef-Package-dep-63",
+                         "versionInfo":  "v0.44.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "608b5da7f9903469ec9ab82971d039c90ddb9d1c427e8fd38ff881c865bd186a"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/golang.org/x/text@v0.44.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "google.golang.org/genproto/googleapis/api",
+                         "SPDXID":  "SPDXRef-Package-dep-64",
+                         "versionInfo":  "v0.0.0-20261026165753-2ffab32bce7e",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "7bbf3db0b66379375cd366424064d2cc73aed1f47bdfe7703d054a529ebb67cf"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/google.golang.org/genproto/googleapis/api@v0.0.0-20261026165753-2ffab32bce7e",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "google.golang.org/genproto/googleapis/rpc",
+                         "SPDXID":  "SPDXRef-Package-dep-65",
+                         "versionInfo":  "v0.0.0-20261019180522-ce908d29299b",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "e963561d993dd5da78819db9eb8d8e00b92e1b55153596f010d243d7d0e707c9"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20261019180522-ce908d29299b",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "google.golang.org/grpc",
+                         "SPDXID":  "SPDXRef-Package-dep-66",
+                         "versionInfo":  "v1.85.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "04f0427ee551435aaf0612833aaf6ebd096532f3b9f6b2ac6215e9a7b0ddf2fc"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/google.golang.org/grpc@v1.85.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "google.golang.org/protobuf",
+                         "SPDXID":  "SPDXRef-Package-dep-67",
+                         "versionInfo":  "v1.36.12",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "BSD-3-Clause",
+                         "licenseDeclared":  "BSD-3-Clause",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "a4938a0c33b279712b52ba028a11407792d0bb05c14a9567286ae3e68fdfc317"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/google.golang.org/protobuf@v1.36.12",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     },
+                     {
+                         "name":  "k8s.io/klog/v2",
+                         "SPDXID":  "SPDXRef-Package-dep-68",
+                         "versionInfo":  "v2.140.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "Apache-2.0",
+                         "licenseDeclared":  "Apache-2.0",
+                         "checksums":  [
+                                           {
+                                               "algorithm":  "SHA256",
+                                               "checksumValue":  "4dff89dc01fbc675336725555e14e01a110a9c5ab27b5e1a69d5afedbcd77737"
+                                           }
+                                       ],
+                         "externalRefs":  [
+                                              {
+                                                  "referenceCategory":  "PACKAGE-MANAGER",
+                                                  "referenceLocator":  "pkg:golang/k8s.io/klog/v2@v2.140.0",
+                                                  "referenceType":  "purl"
+                                              }
+                                          ]
+                     }
+                 ],
+    "relationships":  [
+                          {
+                              "spdxElementId":  "SPDXRef-DOCUMENT",
+                              "relationshipType":  "DESCRIBES",
+                              "relatedSpdxElement":  "SPDXRef-Package-root"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-1"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-2"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-3"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-4"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-5"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-6"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-7"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-8"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-9"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-10"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-11"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-12"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-13"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-14"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-15"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-16"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-17"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-18"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-19"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-20"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-21"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-22"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-23"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-24"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-25"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-26"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-27"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-28"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-29"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-30"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-31"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-32"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-33"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-34"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-35"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-36"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-37"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-38"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-39"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-40"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-41"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-42"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-43"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-44"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-45"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-46"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-47"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-48"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-49"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-50"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-51"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-52"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-53"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-54"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-55"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-56"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-57"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-58"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-59"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-60"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-61"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-62"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-63"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-64"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-65"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-66"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-67"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-root",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-dep-68"
+                          }
+                      ]
+}

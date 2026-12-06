@@ -1,6 +1,6 @@
-# Independent Security Review Guide — KERNVEIL (`v0.8.0-rc.1`)
+# Independent Security Review Guide — KERNVEIL (`v0.8.0-rc.1` / `Mission 08.1`)
 
-**Status:** Pre-Release Candidate (`v0.8.0-rc.1`) — No external third-party audit has been completed yet.  
+**Status:** Release-Qualification Pre-Release Candidate (pending maintainer authorization for `v0.8.0-rc.2`, no external third-party audit completed yet).  
 **Module:** `github.com/aaryx/kernveil`  
 **Go Toolchain:** `1.27.4` (`go.mod` `go 1.27.0`, `CGO_ENABLED=0`)
 
@@ -40,10 +40,12 @@ Run on Windows (`powershell`) or Linux (`bash` + WSL2):
 # 1. Verify workspace & skill integrity
 pwsh -NoProfile -File scripts/skills/verify.ps1
 
-# 2. Verify dependency integrity and vulnerabilities
+# 2. Verify dependency integrity, compiled SBOMs, and vulnerabilities
 go mod verify
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G104,G204,G304,G401,G505 ./cmd/... ./internal/...
+go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G204,G304,G401,G505 ./cmd/... ./internal/...
+# See dependency-assurance.md + sbom/kernveil-compiled-deps.{cdx,spdx}.json
+# and ../../verification/mission-08.1-fuzzing-report.md for gosec unexcluded rule triage (0 G104 issues)
 
 # 3. Run portable test suite with race detector
 go test -race -count=1 ./...
@@ -60,13 +62,19 @@ powershell -NoProfile -File scripts\dev\verify-linux.ps1
 
 ---
 
-## 4. Critical Review Focus Areas & Known Scope Limits
+## 4. Prioritized Reviewer Questions, Critical Focus Areas & Defect Status
 
-Auditors should specifically challenge:
-- **Stage-1 → Stage-2 Handshake (`internal/sandbox/handshake_linux.go`, `stage2_linux.go`):** TOCTOU between resolved executable validation, namespace probe checks, and `syscall.Exec`.
-- **Rooted Sigstore Verification (`internal/provenance/sigstore.go`, `trustroot.go`):** TUF root rotation anti-rollback invariants, Rekor timestamp consistency, and PEP 740 / SLSA DSSE payload subject binding.
-- **Process Lifecycle & IPC Synchronization (`internal/execution/execution.go`, `internal/gateway/gateway.go`):** Context cancellation, pipe teardown ordering, and bounded ring/tail buffers.
+Auditors should specifically challenge these priority questions:
+1. **Stage-1 → Stage-2 Handshake (`internal/sandbox/handshake_linux.go`, `stage2_linux.go`):** Can symlink re-resolution, handshake deadline expiry, or `/proc/<pid>` inspection race with `syscall.Exec` or leave orphaned namespaces? Look at `ConfinedProcess.WaitDone()` / `Shutdown()` serialization and stage-2 handshake deadlines (`D-081-06`).
+2. **Rooted Sigstore Verification & Updater Custody (`internal/provenance/sigstore.go`, `trustroot.go`, `bundles.go`):** Validate `InitRootWithUpdater` + `UpdateRootSigned` (`Ed25519ctx`), atomic `RevokeRoot` commit ordering (`D-081-03`), anti-rollback checks, and fail-closed PEP 740 verification without outer fallback (`D-081-02`).
+3. **Supply-Chain Mediation & SSRF Firewall (`internal/supplypolicy`, `internal/installer`, `internal/netguard`):** Verify `EvaluatePlanMeta` completeness against tamper/missing digests/provenance (`D-081-01`), `SafeDialContextWithResolver` pre-DNS zone rejection, and IANA 2024–2026 IPv6 prefixes (`D-081-09`).
+4. **Recovery Atomicity & Store Isolation (`internal/recovery`, `internal/snapshot`, `internal/sandbox/hostcontext.go`):** Confirm `RECOVERY_APPROVED` pre-dispatch audit fails closed into `OUTCOME_UNKNOWN` before mutating files (`D-081-07`) and `.kernveil-*` / `.kernveil-trustroots` exclusion (`D-081-05`, `D-081-08`).
+
+### Sanitized Artifact & Assurance Index
+- **Dependency & Compiled SBOM Package:** [dependency-assurance.md](dependency-assurance.md), [kernveil-compiled-deps.cdx.json](../../../sbom/kernveil-compiled-deps.cdx.json), [kernveil-compiled-deps.spdx.json](../../../sbom/kernveil-compiled-deps.spdx.json).
+- **Sanitized Defect Register & Mission 08.1 Closure:** `D-081-01`..`D-081-10` all closed and verified ([defect-register.md](../../verification/defect-register.md)).
+- **Assurance Evidence:** [mission-08.1-coverage-closure.md](../../verification/mission-08.1-coverage-closure.md) (`85.01%` Windows / `82.32%` WSL2), [mission-08.1-historical-mutation-report.md](../../verification/mission-08.1-historical-mutation-report.md) (`75/75` killed), [mission-08.1-fuzzing-report.md](../../verification/mission-08.1-fuzzing-report.md) (`36/36` targets, `9.86M` execs).
 - **Non-Claims & Explicit Limitations:**
   - Windows, macOS, and `linux/arm64` have **no** kernel confinement implementation (`CONFINED` fails closed).
-  - Local Linux verification runs under WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub `ubuntu-latest`; bare-metal distro kernels (`SELinux`/`AppArmor` interactions) are not locally verified.
-  - Streamable HTTP MCP transport (`ADR-0024`) and hardware HSM/TPM key sealing are deferred.
+  - Local Linux verification runs under WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub `ubuntu-latest`; bare-metal distro kernels (`SELinux`/`AppArmor` interactions) and native Apple Silicon hardware are not locally verified (`NOT RUN`).
+  - Streamable HTTP MCP transport ([ADR-0024](../../adr/ADR-0024-streamable-http-deferral-and-m08-contract.md)) and hardware HSM/TPM key sealing remain deferred.

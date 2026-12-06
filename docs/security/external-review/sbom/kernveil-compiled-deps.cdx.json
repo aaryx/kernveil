@@ -1,0 +1,1873 @@
+{
+    "bomFormat":  "CycloneDX",
+    "specVersion":  "1.5",
+    "serialNumber":  "urn:uuid:8e817410-0810-4081-8081-6b65726e7665",
+    "version":  1,
+    "metadata":  {
+                     "timestamp":  "2026-12-05T00:00:00Z",
+                     "tools":  [
+                                   {
+                                       "vendor":  "KERNVEIL",
+                                       "version":  "v0.8.0-rc.1-m081",
+                                       "name":  "go-list-deps-sbom"
+                                   }
+                               ],
+                     "component":  {
+                                       "type":  "application",
+                                       "bom-ref":  "github.com/aaryx/kernveil",
+                                       "name":  "github.com/aaryx/kernveil",
+                                       "version":  "v0.8.0-rc.1-m081",
+                                       "licenses":  [
+                                                        {
+                                                            "license":  {
+                                                                            "id":  "Apache-2.0"
+                                                                        }
+                                                        }
+                                                    ]
+                                   },
+                     "properties":  [
+                                        {
+                                            "value":  "COMPILED_BINARY_MODULE_CLOSURE",
+                                            "name":  "kernveil:inventory_scope"
+                                        }
+                                    ]
+                 },
+    "components":  [
+                       {
+                           "type":  "library",
+                           "bom-ref":  "filippo.io/edwards25519@v1.2.0",
+                           "name":  "filippo.io/edwards25519",
+                           "version":  "v1.2.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/filippo.io/edwards25519@v1.2.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "72b9d5a8e892e23a9895e1ddf6f68a67e1cab477e59678092223a9369a09b23a"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/asaskevich/govalidator@v0.0.0-20230301143203-a9d515a09cc2",
+                           "name":  "github.com/asaskevich/govalidator",
+                           "version":  "v0.0.0-20230301143203-a9d515a09cc2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/asaskevich/govalidator@v0.0.0-20230301143203-a9d515a09cc2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "0e496cac6dddc81085123e488546e72a9b63c5ab64174edc1766a4df28bbeeca"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/cenkalti/backoff/v5@v5.0.3",
+                           "name":  "github.com/cenkalti/backoff/v5",
+                           "version":  "v5.0.3",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/cenkalti/backoff/v5@v5.0.3",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "64df8831aef9dca7d7e6177cbd568c8b18e7a91677cbc0ae24a44a8f5c5cb123"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/cespare/xxhash/v2@v2.3.0",
+                           "name":  "github.com/cespare/xxhash/v2",
+                           "version":  "v2.3.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/cespare/xxhash/v2@v2.3.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "50bf35e7153d4aab059626f3ba08338d786883b6cbea85fd05b3599cbd9416fb"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/cyberphone/json-canonicalization@v0.0.0-20241213102144-19d51d7fe467",
+                           "name":  "github.com/cyberphone/json-canonicalization",
+                           "version":  "v0.0.0-20241213102144-19d51d7fe467",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/cyberphone/json-canonicalization@v0.0.0-20241213102144-19d51d7fe467",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "b97d499a938db83e78f43ef7afa7209f1c94bb5f196fbc87032e40614d0f9b84"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/digitorus/pkcs7@v0.0.0-20260821105541-05f79448fa77",
+                           "name":  "github.com/digitorus/pkcs7",
+                           "version":  "v0.0.0-20260821105541-05f79448fa77",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/digitorus/pkcs7@v0.0.0-20260821105541-05f79448fa77",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "7a5946830745cbc17e167fc012584acd3cac2b5fc9b3b4bd6663274aeda0492d"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/digitorus/timestamp@v0.0.0-20231217203849-220c5c2851b7",
+                           "name":  "github.com/digitorus/timestamp",
+                           "version":  "v0.0.0-20231217203849-220c5c2851b7",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/digitorus/timestamp@v0.0.0-20231217203849-220c5c2851b7",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-2-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "9719930a098713519460becfd0c94d6b4d0cebb6b178f4eafbd9c148675d47c2"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-logr/logr@v1.4.4",
+                           "name":  "github.com/go-logr/logr",
+                           "version":  "v1.4.4",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-logr/logr@v1.4.4",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "b46e3187dc8cb110808a874b553c72ae4cd267dfa8d0bd4a83ff9c3d571b3fff"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-logr/stdr@v1.2.2",
+                           "name":  "github.com/go-logr/stdr",
+                           "version":  "v1.2.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-logr/stdr@v1.2.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "8525b11e8a93816d92daa19cd0b4c0239eb7299e582984614f730529931b8da8"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/google/certificate-transparency-go@v1.4.0",
+                           "name":  "github.com/google/certificate-transparency-go",
+                           "version":  "v1.4.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/google/certificate-transparency-go@v1.4.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "efcb8d691da49f30a828a5d70d2006564cfd5cf903839c572513fdb4febeaebd"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/google/go-containerregistry@v0.22.1",
+                           "name":  "github.com/google/go-containerregistry",
+                           "version":  "v0.22.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/google/go-containerregistry@v0.22.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "459bae498853be50efb6c2be364bada0267ffc2d17d9e6cb2bc5fc97750bb3ce"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/google/uuid@v1.6.0",
+                           "name":  "github.com/google/uuid",
+                           "version":  "v1.6.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/google/uuid@v1.6.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "348bda24330eb231c0f27d630212d2833ac0cf2d4782bfa136b6f9edefbde05d"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/analysis@v1.0.1",
+                           "name":  "github.com/go-openapi/analysis",
+                           "version":  "v1.0.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/analysis@v1.0.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "253132ba3825e06c858fca5b314636c99c796a4d4ecedfc36aacd08d00670563"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/errors@v0.22.9",
+                           "name":  "github.com/go-openapi/errors",
+                           "version":  "v0.22.9",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/errors@v0.22.9",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "1c8f7e4b2558891cf2781406bf409b59b41afaed92d279f2ec6ec0858f943223"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/jsonpointer@v1.0.2",
+                           "name":  "github.com/go-openapi/jsonpointer",
+                           "version":  "v1.0.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/jsonpointer@v1.0.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "35b5bbc53d9bfa5ef1f8979f88f183b195acacb935a20af3e001cad534f332df"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/jsonreference@v1.0.3",
+                           "name":  "github.com/go-openapi/jsonreference",
+                           "version":  "v1.0.3",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/jsonreference@v1.0.3",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e6b0dbabe26c8c2bfafe75030c9b7cde72d9a000c8e30d37baf1d77abfb86984"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/loads@v0.25.3",
+                           "name":  "github.com/go-openapi/loads",
+                           "version":  "v0.25.3",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/loads@v0.25.3",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "57e8cacbfb615d674b254b980bcb195f67480b201af0cdc3a2417bd238f7e0fd"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/runtime/server-middleware@v0.33.4",
+                           "name":  "github.com/go-openapi/runtime/server-middleware",
+                           "version":  "v0.33.4",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/runtime/server-middleware@v0.33.4",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "a46fb83e8d741d8ad7857db3ffacd2077cd4a0598fe71390dfa9c0d94c42e882"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/runtime@v0.33.4",
+                           "name":  "github.com/go-openapi/runtime",
+                           "version":  "v0.33.4",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/runtime@v0.33.4",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "471fd7c426e5d02608511b256e618511d0b3deae0211a400351d2ecb5cfb1d27"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/spec@v1.0.1",
+                           "name":  "github.com/go-openapi/spec",
+                           "version":  "v1.0.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/spec@v1.0.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "963daf746a4d0dc560c1173aa97770eaab7f290a42b526bdb67507eafa433c39"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/strfmt@v0.27.4",
+                           "name":  "github.com/go-openapi/strfmt",
+                           "version":  "v0.27.4",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/strfmt@v0.27.4",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "135c6cbc76fc47dbecb98aeee133f63d5553bfd00881214050009466b1507c22"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/conv@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/conv",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/conv@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "f1cf6c86807c974411491eb29aad65947741583aa922025f8d3187c7756e866d"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/fileutils@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/fileutils",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/fileutils@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "99d50bf95c396a1d5f3b502f142a07788cafed866c0b3d8c37728da9dfe52d52"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/jsonutils@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/jsonutils",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/jsonutils@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "b993520f6feb2436007efb0b624ca44f35eecb13374290ca57d8e1447accbba9"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/loading@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/loading",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/loading@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "414d6bcb6e1eeabe92868c5edfcd0dc745f988a92944efa125f7ecc89d9d5656"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/mangling@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/mangling",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/mangling@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "96d768dcad2d4cfe0feb35a155558353d0f7eff61806e30945d671892d83b688"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/pools@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/pools",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/pools@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "3e51a80d117c5ad4b25e479d6599295b77fdc038457f7bbc2ad68172682687c7"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/stringutils@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/stringutils",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/stringutils@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "95c9c1c7001acac4f76cc51505f9fd57f3e47d5aa4baba6ab9f294eab4d43069"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/typeutils@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/typeutils",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/typeutils@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "3bb695be44ecde95f08a482dacf2de9e280431d40580e34a468a1003da607f62"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/swag/yamlutils@v0.29.2",
+                           "name":  "github.com/go-openapi/swag/yamlutils",
+                           "version":  "v0.29.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/swag/yamlutils@v0.29.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "20528515e0e7b88c337ecb9645053eac8f222f78385f20188d5fd19679713cb3"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-openapi/validate@v1.0.1",
+                           "name":  "github.com/go-openapi/validate",
+                           "version":  "v1.0.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-openapi/validate@v1.0.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "677dfb78dbc16f92a16622ad8c129fa64d991cf23ca2d10d2b2a7f23ad17568b"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/go-viper/mapstructure/v2@v2.5.0",
+                           "name":  "github.com/go-viper/mapstructure/v2",
+                           "version":  "v2.5.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "bcce48268500cb777bcd1495b48c108018fb0625ad30f7e63c48005e7be3d51a"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/grpc-ecosystem/grpc-gateway/v2@v2.33.0",
+                           "name":  "github.com/grpc-ecosystem/grpc-gateway/v2",
+                           "version":  "v2.33.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/grpc-ecosystem/grpc-gateway/v2@v2.33.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e53e4db3790ca56afecf7b39640d1eee58d5c963553712bbeac1cf0318b90f59"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/in-toto/attestation@v1.2.0",
+                           "name":  "github.com/in-toto/attestation",
+                           "version":  "v1.2.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/in-toto/attestation@v1.2.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "68f4546776b36ea0fbc84043e5f3f74c3f03b337fe607a36f3848e7296a18d09"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/in-toto/in-toto-golang@v0.11.0",
+                           "name":  "github.com/in-toto/in-toto-golang",
+                           "version":  "v0.11.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/in-toto/in-toto-golang@v0.11.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "9df89d318045c7e134967997e4a5273763dd9bccdd34a6a5d5aca326ecf34680"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/oklog/ulid/v2@v2.1.2",
+                           "name":  "github.com/oklog/ulid/v2",
+                           "version":  "v2.1.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/oklog/ulid/v2@v2.1.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "20472515bf4936fcd803a316d920b16cbcdc1d356c7ea9b73eba864091f9cde7"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/opencontainers/go-digest@v1.0.0",
+                           "name":  "github.com/opencontainers/go-digest",
+                           "version":  "v1.0.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/opencontainers/go-digest@v1.0.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "6a93945ace755b93e586ec86cb3f4509e78120e50303fea75bc3a2ff23a18795"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/pkg/errors@v0.9.1",
+                           "name":  "github.com/pkg/errors",
+                           "version":  "v0.9.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/pkg/errors@v0.9.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-2-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "14404bc75cd2db5e28c298f2eeab017a2c5b51192e850030acae54c0b193c2de"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/secure-systems-lab/go-securesystemslib@v0.11.1",
+                           "name":  "github.com/secure-systems-lab/go-securesystemslib",
+                           "version":  "v0.11.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/secure-systems-lab/go-securesystemslib@v0.11.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "6b26a10cf8df488a8a7a0cade5854612f43b4808bbd861d74f2f9bd988d4779c"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/shibumi/go-pathspec@v1.3.0",
+                           "name":  "github.com/shibumi/go-pathspec",
+                           "version":  "v1.3.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/shibumi/go-pathspec@v1.3.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "414c8c661168d0c77907ccd5f31dad7aca216dbe647dba538bdac19ca8797642"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/protobuf-specs@v0.5.3-0.20261112181914-a84bc5ff572a",
+                           "name":  "github.com/sigstore/protobuf-specs",
+                           "version":  "v0.5.3-0.20261112181914-a84bc5ff572a",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/sigstore/protobuf-specs@v0.5.3-0.20261112181914-a84bc5ff572a",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e571b62f2b5a3d6b9851cb40106b533dc85772a5ece554dae116c981515aab80"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/rekor@v1.6.1",
+                           "name":  "github.com/sigstore/rekor",
+                           "version":  "v1.6.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/sigstore/rekor@v1.6.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "d2a9ddc2e6359abacd18df49bc0b4f6dc32a2f8d985e762016be9aff8c12ed4d"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/rekor-tiles/v2@v2.4.2",
+                           "name":  "github.com/sigstore/rekor-tiles/v2",
+                           "version":  "v2.4.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/sigstore/rekor-tiles/v2@v2.4.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "42fb752fca16910a402b996bf109cab84d09627038e2431652f5e5e218710fe2"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/sigstore@v1.11.4",
+                           "name":  "github.com/sigstore/sigstore",
+                           "version":  "v1.11.4",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/sigstore/sigstore@v1.11.4",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "dc5980a8c64c30be1ee2d5b13b4e461c5948ae59796047813a53f354c52e118d"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/sigstore-go@v1.4.1",
+                           "name":  "github.com/sigstore/sigstore-go",
+                           "version":  "v1.4.1",
+                           "scope":  "required",
+                           "purl":  "pkg:golang/github.com/sigstore/sigstore-go@v1.4.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "7632b42b979803cf6625d03ad5b7c3b4ee1a3d46fe74666fa692209ca1d01f5a"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "required",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/sigstore/timestamp-authority/v2@v2.2.0",
+                           "name":  "github.com/sigstore/timestamp-authority/v2",
+                           "version":  "v2.2.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/sigstore/timestamp-authority/v2@v2.2.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "f2ad11e622acb3c6316dda0c33ddbd1b7763b2dff25e474445341abf22f30624"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/theupdateframework/go-tuf/v2@v2.4.2",
+                           "name":  "github.com/theupdateframework/go-tuf/v2",
+                           "version":  "v2.4.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/theupdateframework/go-tuf/v2@v2.4.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "c3bf7bebf5bcb93c25b1e80fe674729a5a633e0af04a1f805d47fce62b3a9c99"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/transparency-dev/formats@v0.1.1",
+                           "name":  "github.com/transparency-dev/formats",
+                           "version":  "v0.1.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/transparency-dev/formats@v0.1.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e1b54725cf8a7418290353890f5ca323e8348b967582b682a694cc1fc9562892"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/transparency-dev/merkle@v0.0.2",
+                           "name":  "github.com/transparency-dev/merkle",
+                           "version":  "v0.0.2",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/transparency-dev/merkle@v0.0.2",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "43d9c1a107197203da98c9069fb82157c5e24d9fe44719f5c821bcd7eb704cae"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "github.com/youmark/pkcs8@v0.0.0-20240726163527-a2c0da244d78",
+                           "name":  "github.com/youmark/pkcs8",
+                           "version":  "v0.0.0-20240726163527-a2c0da244d78",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/github.com/youmark/pkcs8@v0.0.0-20240726163527-a2c0da244d78",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "MIT"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "8a5415d61cf38aef8b2ccdf3513274b6b473b5fc208ea2a705636d49191b9b03"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.opentelemetry.io/auto/sdk@v1.2.1",
+                           "name":  "go.opentelemetry.io/auto/sdk",
+                           "version":  "v1.2.1",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.opentelemetry.io/auto/sdk@v1.2.1",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "8d7b272782e69ea775d64c24055d8b80ba053192a2cdb0a2e5f359fe2a5a67ae"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.opentelemetry.io/otel/log@v1.47.0",
+                           "name":  "go.opentelemetry.io/otel/log",
+                           "version":  "v1.47.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.opentelemetry.io/otel/log@v1.47.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "70e4d2d4270b6d241e64a6a7189fb426917ffade0f10b8b73b76db97696a09c2"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.opentelemetry.io/otel/metric@v1.47.0",
+                           "name":  "go.opentelemetry.io/otel/metric",
+                           "version":  "v1.47.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.opentelemetry.io/otel/metric@v1.47.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e0fa6d6a5757c7711ab755e3319ebca4f244b39c2b8657a672d644f5add47566"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.opentelemetry.io/otel/trace@v1.47.0",
+                           "name":  "go.opentelemetry.io/otel/trace",
+                           "version":  "v1.47.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.opentelemetry.io/otel/trace@v1.47.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "24e8d7fce722f0af7840775da3e6db7f26bf022fe77fafddb7d65fac53564ab3"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.opentelemetry.io/otel@v1.47.0",
+                           "name":  "go.opentelemetry.io/otel",
+                           "version":  "v1.47.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.opentelemetry.io/otel@v1.47.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "8fb00b27fce0912ed9e9a7895b4f69f150bdf34e1b0be3e97937c20f85cf9ce3"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "go.yaml.in/yaml/v3@v3.0.5",
+                           "name":  "go.yaml.in/yaml/v3",
+                           "version":  "v3.0.5",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/go.yaml.in/yaml/v3@v3.0.5",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "37acbfa4993c6ee5acf4d6391115361d231f9be22e0ff3ad7dd027aba90448fc"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/crypto@v0.59.0",
+                           "name":  "golang.org/x/crypto",
+                           "version":  "v0.59.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/crypto@v0.59.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "c52da386a61bccdae9be458fd984c37f84c9c01cb7ca4474de2f2f143c4473b7"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/mod@v0.43.0",
+                           "name":  "golang.org/x/mod",
+                           "version":  "v0.43.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/mod@v0.43.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "305baae49eacdf95bd0f7223930c9673dbc78749c434eaede4af08a1fe287e68"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/net@v0.62.0",
+                           "name":  "golang.org/x/net",
+                           "version":  "v0.62.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/net@v0.62.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "d7c10b6a57cce7e5cd470cccda762a5ec650f41c92d6e863d8efd4efee63a916"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/sync@v0.25.0",
+                           "name":  "golang.org/x/sync",
+                           "version":  "v0.25.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/sync@v0.25.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "7499e27ebd27315f3f4819c1bdda387921869eb7373b8145c7a22abed2dc991b"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/sys@v0.50.0",
+                           "name":  "golang.org/x/sys",
+                           "version":  "v0.50.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/sys@v0.50.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "7642991054c429a2ebd6c8e1b345a22aaa22f098f99c76d2dcd8e6c75528309b"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/term@v0.48.0",
+                           "name":  "golang.org/x/term",
+                           "version":  "v0.48.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/term@v0.48.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "1ba514d5e89207c9e5dc3cde506b7b320fb649cb48f2d3d2e99e7f981b7a70e9"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "golang.org/x/text@v0.44.0",
+                           "name":  "golang.org/x/text",
+                           "version":  "v0.44.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/golang.org/x/text@v0.44.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "608b5da7f9903469ec9ab82971d039c90ddb9d1c427e8fd38ff881c865bd186a"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "google.golang.org/genproto/googleapis/api@v0.0.0-20261026165753-2ffab32bce7e",
+                           "name":  "google.golang.org/genproto/googleapis/api",
+                           "version":  "v0.0.0-20261026165753-2ffab32bce7e",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/google.golang.org/genproto/googleapis/api@v0.0.0-20261026165753-2ffab32bce7e",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "7bbf3db0b66379375cd366424064d2cc73aed1f47bdfe7703d054a529ebb67cf"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "google.golang.org/genproto/googleapis/rpc@v0.0.0-20261019180522-ce908d29299b",
+                           "name":  "google.golang.org/genproto/googleapis/rpc",
+                           "version":  "v0.0.0-20261019180522-ce908d29299b",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20261019180522-ce908d29299b",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "e963561d993dd5da78819db9eb8d8e00b92e1b55153596f010d243d7d0e707c9"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "google.golang.org/grpc@v1.85.0",
+                           "name":  "google.golang.org/grpc",
+                           "version":  "v1.85.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/google.golang.org/grpc@v1.85.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "04f0427ee551435aaf0612833aaf6ebd096532f3b9f6b2ac6215e9a7b0ddf2fc"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "google.golang.org/protobuf@v1.36.12",
+                           "name":  "google.golang.org/protobuf",
+                           "version":  "v1.36.12",
+                           "scope":  "required",
+                           "purl":  "pkg:golang/google.golang.org/protobuf@v1.36.12",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "BSD-3-Clause"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "a4938a0c33b279712b52ba028a11407792d0bb05c14a9567286ae3e68fdfc317"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "required",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "k8s.io/klog/v2@v2.140.0",
+                           "name":  "k8s.io/klog/v2",
+                           "version":  "v2.140.0",
+                           "scope":  "optional",
+                           "purl":  "pkg:golang/k8s.io/klog/v2@v2.140.0",
+                           "licenses":  [
+                                            {
+                                                "license":  {
+                                                                "id":  "Apache-2.0"
+                                                            }
+                                            }
+                                        ],
+                           "hashes":  [
+                                          {
+                                              "alg":  "SHA-256",
+                                              "content":  "4dff89dc01fbc675336725555e14e01a110a9c5ab27b5e1a69d5afedbcd77737"
+                                          }
+                                      ],
+                           "properties":  [
+                                              {
+                                                  "value":  "transitive",
+                                                  "name":  "kernveil:dependency_role"
+                                              }
+                                          ]
+                       }
+                   ]
+}
