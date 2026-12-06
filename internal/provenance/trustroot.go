@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/aaryx/kernveil/internal/safefs"
@@ -67,6 +68,7 @@ type TrustRootDocument struct {
 // TrustRootStore manages offline, versioned, atomic persistence and lifecycle enforcement
 // for Sigstore TrustedRoot verification material.
 type TrustRootStore struct {
+	mu         sync.RWMutex
 	dir        string
 	manifest   string
 	lockPath   string
@@ -145,6 +147,8 @@ func (s *TrustRootStore) InitRootWithUpdater(profileID, rootID string, rawTruste
 		return TrustRootRecord{}, fmt.Errorf("%w: initial root expires_at_utc must be in the future", ErrTrustRootStale)
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	lock, err := safefs.LockFile(s.lockPath, 3*time.Second)
 	if err != nil {
 		return TrustRootRecord{}, err
@@ -232,6 +236,8 @@ func (s *TrustRootStore) UpdateRootSigned(rootID string, version uint64, rawTrus
 		return TrustRootRecord{}, fmt.Errorf("%w: updated root expires_at_utc must be in the future", ErrTrustRootStale)
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	lock, err := safefs.LockFile(s.lockPath, 3*time.Second)
 	if err != nil {
 		return TrustRootRecord{}, err
@@ -314,6 +320,8 @@ func (s *TrustRootStore) RevokeRoot(rootID, targetStatus string, now time.Time) 
 	if targetStatus != RootStatusRevoked && targetStatus != RootStatusRetired {
 		return fmt.Errorf("%w: status must be REVOKED or RETIRED", ErrTrustRootCorrupt)
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	lock, err := safefs.LockFile(s.lockPath, 3*time.Second)
 	if err != nil {
 		return err
@@ -356,6 +364,8 @@ func (s *TrustRootStore) ActiveTrustedMaterial(now time.Time, allowHistoricalRoo
 	if s == nil {
 		return nil, TrustRootRecord{}, ErrTrustRootUnavailable
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	lock, err := safefs.LockFile(s.lockPath, 3*time.Second)
 	if err != nil {
 		return nil, TrustRootRecord{}, err
@@ -419,7 +429,13 @@ func (s *TrustRootStore) Document() TrustRootDocument {
 	if s == nil {
 		return TrustRootDocument{}
 	}
-	return s.doc
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := s.doc
+	if len(s.doc.Records) > 0 {
+		out.Records = append([]TrustRootRecord(nil), s.doc.Records...)
+	}
+	return out
 }
 
 func (s *TrustRootStore) reload() error {

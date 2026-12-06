@@ -82,8 +82,8 @@ func NewStrictOffline(opts StrictOfflineOptions) (Profile, error) {
 		if !filepath.IsAbs(p) {
 			p = filepath.Join(ws, w)
 		}
-		p = filepath.Clean(p)
-		if !underAny(p, []string{ws}) && p != ws {
+		p = resolvePathEvaluatingExisting(filepath.Clean(p))
+		if !underAny(p, []string{ws}) && !samePath(p, ws) {
 			return Profile{}, fmt.Errorf("writable root %q must be inside the workspace", w)
 		}
 		if home != "" && samePath(p, home) {
@@ -208,4 +208,24 @@ func EncodeProfile(p Profile) ([]byte, error) {
 // samePath compares two paths after platform-aware normalization.
 func samePath(a, b string) bool {
 	return comparablePath(a) == comparablePath(b)
+}
+
+func resolvePathEvaluatingExisting(p string) string {
+	if resolved, err := filepath.EvalSymlinks(p); err == nil && resolved != "" {
+		return resolved
+	}
+	cur := p
+	var tail []string
+	for {
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p
+		}
+		tail = append([]string{filepath.Base(cur)}, tail...)
+		if resolved, err := filepath.EvalSymlinks(parent); err == nil && resolved != "" {
+			parts := append([]string{resolved}, tail...)
+			return filepath.Clean(filepath.Join(parts...))
+		}
+		cur = parent
+	}
 }

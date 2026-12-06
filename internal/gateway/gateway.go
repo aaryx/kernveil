@@ -152,6 +152,7 @@ type Gateway struct {
 	byClientID   map[string]*pendingRequest
 	byUpstreamID map[string]*pendingRequest
 	nextUpID     atomic.Uint64
+	bgWG         sync.WaitGroup
 	driftMu      sync.Mutex
 	driftedTools map[identity.ToolID]bool
 }
@@ -280,6 +281,7 @@ func (g *Gateway) Run(ctx context.Context) error {
 	_ = g.upstream.Close()
 	upstreamWG.Wait()
 	g.failIncompleteRequests("gateway session terminated before upstream response")
+	g.bgWG.Wait()
 
 	g.transitionTo(protocol.StateClosed)
 
@@ -734,7 +736,24 @@ func validateArguments(schemaRaw, arguments json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	return v.ValidateRaw(arguments)
+	trimmed := bytes.TrimSpace(arguments)
+	if len(trimmed) == 0 {
+		return v.ValidateRaw(json.RawMessage("{}"))
+	}
+	if err := v.ValidateRaw(trimmed); err != nil {
+		return err
+	}
+	if bytes.Equal(trimmed, []byte("null")) {
+		// decodeArguments coerces null to an empty object for policy checks; enforce
+		// missing-required-property constraints even if the schema omitted "type":"object".
+		if objErr := v.ValidateRaw(json.RawMessage("{}")); objErr != nil {
+			var ve *schema.ValidationError
+			if errors.As(objErr, &ve) && strings.Contains(ve.Detail, "missing required property") {
+				return objErr
+			}
+		}
+	}
+	return nil
 }
 
 func argumentDigest(raw json.RawMessage) string {
@@ -809,7 +828,7 @@ func (g *Gateway) forwardClientRequest(ctx context.Context, msg *protocol.Messag
 		Params:  msg.Params,
 	}
 	if err := g.writeUpstream(fwd); err != nil {
-		g.completePending(upIDStr, nil, fmt.Errorf("write upstream: %w", err), true)
+		g.completePending(ctx, upIDStr, nil, fmt.Errorf("write upstream: %w", err), true)
 		return err
 	}
 	return nil
@@ -940,12 +959,12 @@ func (g *Gateway) readUpstreamLoop(ctx context.Context) error {
 				g.logDiag("orphan or non-gateway upstream response id dropped")
 				continue
 			}
-			g.completePending(upKey, msg, nil, false)
+			g.completePending(ctx, upKey, msg, nil, false)
 		}
 	}
 }
 
-func (g *Gateway) completePending(upIDStr string, resp *protocol.Message, sendErr error, upstreamWriteFailed bool) {
+func (g *Gateway) completePending(ctx context.Context, upIDStr string, resp *protocol.Message, sendErr error, upstreamWriteFailed bool) {
 	pr := g.popPending(upIDStr)
 	if pr == nil {
 		return
@@ -965,7 +984,7 @@ func (g *Gateway) completePending(upIDStr string, resp *protocol.Message, sendEr
 			g.transitionTo(protocol.StateInitialized)
 		}
 		if pr.method == "tools/list" && resp != nil && resp.Error == nil {
-			g.observeToolsList(resp.Result)
+			g.observeToolsListWithContext(ctx, resp.Result)
 		}
 
 		if pr.isToolCall {
@@ -1024,6 +1043,10 @@ func (g *Gateway) completePending(upIDStr string, resp *protocol.Message, sendEr
 }
 
 func (g *Gateway) observeToolsList(result json.RawMessage) {
+	g.observeToolsListWithContext(context.Background(), result)
+}
+
+func (g *Gateway) observeToolsListWithContext(ctx context.Context, result json.RawMessage) {
 	page, err := catalog.DecodeToolsListResult(result, g.cfg.Catalog.MaxTools)
 	if err != nil {
 		g.logDiag("rejected tools/list payload: %v", err)
@@ -1105,7 +1128,11 @@ func (g *Gateway) observeToolsList(result json.RawMessage) {
 		g.publishCatalog(page.Tools, true)
 		return
 	}
-	go g.refreshCatalog(context.Background(), page)
+	g.bgWG.Add(1)
+	go func() {
+		defer g.bgWG.Done()
+		g.refreshCatalog(ctx, page)
+	}()
 }
 
 // publishCatalog atomically installs a validated catalog generation.
@@ -1330,6 +1357,9 @@ func (g *Gateway) failIncompleteRequests(reason string) {
 			pr.cancel()
 			<-g.inflightSem
 			if pr.isToolCall {
+				if pr.auth != nil && pr.auth.ClaimReceipt != nil && g.authSvc != nil {
+					_ = g.authSvc.RecordOutcome(*pr.auth.ClaimReceipt, approval.StatusOutcomeUnknown, "interrupted session: "+reason)
+				}
 				_, _ = g.audit.Append(context.Background(), audit.EventInput{
 					SessionID:         g.sessionID,
 					RequestID:         pr.clientIDKey,
@@ -1345,6 +1375,10 @@ func (g *Gateway) failIncompleteRequests(reason string) {
 					ToolFingerprint:   auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ToolFingerprint }),
 					CatalogGeneration: auditGen(pr.auth),
 					TrustState:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.TrustState }),
+					KeyID:             auditField(pr.auth, func(a *AuthorizationRecord) string { return a.KeyID }),
+					CapabilityID:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.CapabilityID }),
+					ApprovalID:        auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ApprovalID }),
+					ActionDigest:      auditField(pr.auth, func(a *AuthorizationRecord) string { return a.ActionDigest }),
 				})
 			}
 		})
