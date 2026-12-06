@@ -192,8 +192,9 @@ func defaultTmpDir(ws string, writeRoots []string, subdir string) string {
 		return ""
 	}
 	// A dedicated temporary directory inside the first writable root keeps TMPDIR off the host
-	// /tmp, which is not readable or writable by this profile.
-	return filepath.Join(writeRoots[0], name)
+	// /tmp, which is not readable or writable by this profile. Resolve symlinks consistently
+	// with D-09-05 so an escaping symlinked TmpSubdir fails Validate() immediately.
+	return resolvePathEvaluatingExisting(filepath.Join(writeRoots[0], name))
 }
 
 // EncodeProfile renders a profile as indented JSON for CLI generation.
