@@ -1,28 +1,16 @@
-# Mission 10 Handoff — External Audit Execution, Native Multi-Platform Kernel Qualification & `v1.0.0` Gate Closure
+# Mission 10 Handoff — External Validation, Multi-Architecture Confinement & `v1.0.0` GA Qualification
 
-**Predecessor Baseline:** Mission 09 (`feature/mission-09-production-qualification` PR against `main`, building on `v0.8.0-rc.2`).  
-**Constraint Continuation:** Maintain zero runtime ML/LLM/embeddings/vector-DB dependencies, default-deny fail-closed authorization, stdio-only MCP mediation (unless an explicit ADR + CSRF/origin threat model authorizes Streamable HTTP), and intact `D:\Project\Skills` / `skills.lock.json`.
+Recommended next-phase roadmap once the Mission 09.1 closure PR merges into `main`:
 
----
-
-## 1. Priority Scope for Mission 10
-
-1. **Independent External Security Audit Execution (`RR-08-03` — GA Blocker):**
-   - Share [docs/security/external-review/README.md](../security/external-review/README.md) with independent cryptographic and Linux systems reviewers upon explicit maintainer authorization.
-   - Triage every reported finding inside [findings-register.md](../security/external-review/findings-register.md), write failing reproduction regressions first, remediate cleanly, and verify with `-race`, fuzz, and mutation kills.
-2. **Native `linux/arm64` Kernel Confinement Backend (`RR-08-01`):**
-   - Implement `internal/sandbox/seccomp_linux_arm64.go` using audited `zsysnum_linux_arm64.go` numbers (removing x86-only `SYS_IOPL`/`SYS_IOPERM`/`SYS_USERFAULTFD`/`SYS_KEXEC_FILE_LOAD` gaps safely), enable `sandbox.CheckSupported()` for `linux/arm64`, and validate on real ARM64 Linux hardware or ARM64 CI runners (`AUDIT_ARCH_AARCH64` BPF verification).
-3. **Bare-Metal Linux Distro & Non-WSL2 Hardware Matrix:**
-   - Execute full `verify-linux` kernel confinement suites on native bare-metal Ubuntu (AppArmor unprivileged `userns` sysctl profile interactions), Fedora (SELinux), and Debian hosts; verify real host `pip`/`npm` confinement there without busybox skips.
-   - Address `kernveil` stage-2 child coverage visibility optionally via `GOCOVERDIR` aggregation.
-4. **OpenSSF Best Practices & Multi-Maintainer Quorum:**
-   - Enable `ossf/scorecard-action` in CI, register OpenSSF Best Practices badge, set explicit `persist-credentials: false` on workflow checkouts, and configure `required_approving_review_count >= 1` once a co-maintainer is onboarded.
-5. **CLI & Pilot DX Polish (Low Priority):**
-   - Route `kernveil <group> --help` (e.g., `sandbox --help`, `provenance --help`, `install --help`) cleanly to subcommand-group usage summaries, and capture opt-in real-user feedback from `examples/pilot/`.
-
----
-
-## 2. Explicit Non-Claims Inherited Without Change
-
-- `linux/arm64`, `darwin/*`, `windows/amd64` `CONFINED` isolation, and bare-metal SELinux/AppArmor distros remain **NOT TESTED** / fail-closed until actually executed in Mission 10.
-- Do not mint `v1.0.0` without explicit maintainer sign-off and closure of all Mission 10 blockers.
+1. **Optional Maintenance Pre-Release (`v0.8.0-rc.3`, Maintainer-Gated):**
+   - If distributing Mission 09.1 fixes prior to external audit, tag an annotated `v0.8.0-rc.3` on `main` to trigger `.github/workflows/release.yml` (Cosign + SLSA provenance + CycloneDX/SPDX SBOMs).
+2. **Execute Controlled External Review & Pilot Trials (Unlocks `8 / 8` External Assurance Gate):**
+   - Approve and send selected drafts from [docs/security/external-review/outreach-templates.md](../security/external-review/outreach-templates.md).
+   - Track every real external finding in [findings-register.md](../security/external-review/findings-register.md) with TDD regressions.
+   - Collect sanitized pilot feedback using [examples/pilot/diagnostics-guide.md](../../examples/pilot/diagnostics-guide.md) and real `claude`/`cursor`/`gemini` client binaries.
+3. **Bare-Metal Linux Distro & `linux/arm64` Kernel Confinement Qualification:**
+   - Run `sh scripts/dev/platform-qualification/qualify-linux.sh --require-confined` on native Ubuntu 24.04 (AppArmor), Debian, and Fedora/RHEL (SELinux) hosts; document AppArmor userns profile requirements if triggered.
+   - Design and benchmark `internal/sandbox` `arm64` support (`AUDIT_ARCH_AARCH64 = 0xC00000B7` + ARM64 syscall table + CI runner tests).
+4. **Governance & `v1.0.0` GA Readiness Gate:**
+   - Onboard at least one co-maintainer in `.github/CODEOWNERS` and raise ruleset `#28579709` `required_approving_review_count` from `0` to `>= 1`.
+   - Confirm zero open `CRITICAL`/`HIGH` external audit findings before authorizing `v1.0.0`.

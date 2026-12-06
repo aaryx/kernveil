@@ -25,9 +25,8 @@ const (
 )
 
 func runIdentity(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil identity <init|inspect|rotate|revoke|register-key> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil identity <init|inspect|rotate|revoke|register-key> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "init":
@@ -37,8 +36,8 @@ func runIdentity(args []string, ioCfg IO) int {
 		issuer := fs.String("issuer", "local-operator", "issuer identifier")
 		purpose := fs.String("purpose", "", "optional key purpose (capability|audit_checkpoint|evidence)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		kr, err := keyring.Open(*dir)
 		if err != nil {
@@ -67,8 +66,8 @@ func runIdentity(args []string, ioCfg IO) int {
 		dir := fs.String("identity-dir", defaultIdentityDir, "identity & keyring storage directory")
 		keyID := fs.String("key-id", "", "optional key id to inspect")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		kr, err := keyring.Open(*dir)
 		if err != nil {
@@ -113,8 +112,8 @@ func runIdentity(args []string, ioCfg IO) int {
 		reason := fs.String("reason", "scheduled key rotation", "rotation reason")
 		revokePrev := fs.Bool("revoke-previous", false, "also revoke previous keys immediately")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		kr, err := keyring.Open(*dir)
 		if err != nil {
@@ -141,7 +140,10 @@ func runIdentity(args []string, ioCfg IO) int {
 		keyID := fs.String("key-id", "", "key id to revoke")
 		reason := fs.String("reason", "revoked by operator", "revocation reason")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*keyID) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*keyID) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil identity revoke --key-id <kvk-...> [--reason <text>] [--identity-dir <dir>] [--approval-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -174,7 +176,10 @@ func runIdentity(args []string, ioCfg IO) int {
 		pubFile := fs.String("pub-file", "", "file containing base64-encoded 32-byte Ed25519 public key")
 		purpose := fs.String("purpose", "", "optional key purpose (capability|audit_checkpoint|evidence)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*issuer) == "" || (*pubB64 == "" && *pubFile == "") {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*issuer) == "" || (*pubB64 == "" && *pubFile == "") {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil identity register-key --issuer <name> (--pub-b64 <b64> | --pub-file <path>) [--purpose <p>] [--identity-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -220,9 +225,8 @@ func runIdentity(args []string, ioCfg IO) int {
 }
 
 func runCapability(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil capability <inspect|verify|revoke> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil capability <inspect|verify|revoke> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "inspect":
@@ -231,7 +235,10 @@ func runCapability(args []string, ioCfg IO) int {
 		filePath := fs.String("file", "", "capability token JSON file (or use --stdin)")
 		useStdin := fs.Bool("stdin", false, "read capability token JSON from stdin")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || (*filePath == "" && !*useStdin) {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *filePath == "" && !*useStdin {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil capability inspect (--file <path> | --stdin) [--json]")
 			return ExitUsageOrConfig
 		}
@@ -266,7 +273,10 @@ func runCapability(args []string, ioCfg IO) int {
 		serverID := fs.String("server", "", "expected server id")
 		toolName := fs.String("tool", "", "expected tool name")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || (*filePath == "" && !*useStdin) {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *filePath == "" && !*useStdin {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil capability verify (--file <path> | --stdin) --session <id> --policy-digest <sha256:...> [flags]")
 			return ExitUsageOrConfig
 		}
@@ -361,7 +371,10 @@ func runCapability(args []string, ioCfg IO) int {
 		actor := fs.String("actor", "cli-operator", "revoking operator identity")
 		reason := fs.String("reason", "revoked by operator", "revocation reason")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil capability revoke --id <kvc-...> [--actor <name>] [--reason <text>] [--approval-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -387,9 +400,8 @@ func runCapability(args []string, ioCfg IO) int {
 }
 
 func runApproval(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil approval <list|inspect|approve|deny|revoke> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil approval <list|inspect|approve|deny|revoke> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "list":
@@ -398,8 +410,8 @@ func runApproval(args []string, ioCfg IO) int {
 		appDir := fs.String("approval-dir", defaultApprovalDir, "approval store directory")
 		status := fs.String("status", "", "optional filter status (PENDING|APPROVED|DENIED|REVOKED|CLAIMED|COMPLETED)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		st, err := approval.Open(*appDir, approval.DefaultMaxPending)
 		if err != nil {
@@ -430,7 +442,10 @@ func runApproval(args []string, ioCfg IO) int {
 		appDir := fs.String("approval-dir", defaultApprovalDir, "approval store directory")
 		id := fs.String("id", "", "approval request id (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil approval inspect --id <kva-...> [--approval-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -466,7 +481,10 @@ func runApproval(args []string, ioCfg IO) int {
 		ttlStr := fs.String("ttl", "5m", "capability token validity duration (max 24h)")
 		outToken := fs.String("out-token", "", "optional file path (0600) to write signed capability JSON")
 		asJSON := fs.Bool("json", false, "output JSON (redacts raw signature bytes)")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" || strings.TrimSpace(*approver) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" || strings.TrimSpace(*approver) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil approval approve --id <kva-...> --approver <human-id> [--ttl 5m] [--note <text>] [--out-token <path>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -522,7 +540,10 @@ func runApproval(args []string, ioCfg IO) int {
 		actor := fs.String("actor", "", "denying human operator identity (required)")
 		note := fs.String("note", "denied via kernveil CLI", "denial rationale")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" || strings.TrimSpace(*actor) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" || strings.TrimSpace(*actor) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil approval deny --id <kva-...> --actor <human-id> [--note <text>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -551,7 +572,10 @@ func runApproval(args []string, ioCfg IO) int {
 		actor := fs.String("actor", "cli-operator", "revoking operator identity")
 		reason := fs.String("reason", "revoked by operator", "revocation reason")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil approval revoke [--kind approval|capability|session|key|fingerprint] --id <id> [--actor <name>] [--reason <text>] [--json]")
 			return ExitUsageOrConfig
 		}

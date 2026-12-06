@@ -1,9 +1,9 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-DEMO_DIR="$(mktemp -d)"
-trap 'rm -rf "$DEMO_DIR"' EXIT
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+DEMO_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kernveil-demo.XXXXXX")"
+trap 'rm -rf "$DEMO_DIR"' EXIT INT TERM
 
 mkdir -p "$DEMO_DIR/bin"
 KV="$DEMO_DIR/bin/kernveil"
@@ -11,8 +11,17 @@ MOCK="$DEMO_DIR/bin/mockmcp"
 
 cd "$REPO_ROOT"
 echo "=== KERNVEIL Offline Demo ($DEMO_DIR) ==="
-go build -o "$KV" ./cmd/kernveil
-go build -o "$MOCK" ./testdata/mockmcp
+if [ -n "${KERNVEIL_BIN:-}" ] && [ -n "${MOCKMCP_BIN:-}" ]; then
+  KV="$KERNVEIL_BIN"
+  MOCK="$MOCKMCP_BIN"
+else
+  if ! command -v go >/dev/null 2>&1; then
+    echo "error: Go toolchain not found in PATH; install Go or set KERNVEIL_BIN and MOCKMCP_BIN" >&2
+    exit 1
+  fi
+  go build -o "$KV" ./cmd/kernveil
+  go build -o "$MOCK" ./testdata/mockmcp
+fi
 
 echo "--- 1. Platform & Doctor ---"
 "$KV" version --json

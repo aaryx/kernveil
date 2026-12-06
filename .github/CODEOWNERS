@@ -1,0 +1,19 @@
+# Default code ownership for KERNVEIL (single-maintainer pre-release stage).
+# See docs/security/external-review/mission-09.1-openssf-assessment.md for the
+# planned multi-maintainer transition and required review quorum milestones.
+
+* @aaryx
+
+# Security-critical boundaries, release engineering, and skill governance
+/.github/ @aaryx
+/SECURITY.md @aaryx
+/scripts/install/ @aaryx
+/scripts/skills/ @aaryx
+/internal/sandbox/ @aaryx
+/internal/gateway/ @aaryx
+/internal/provenance/ @aaryx
+/internal/authorization/ @aaryx
+/internal/keyring/ @aaryx
+/internal/capabilitytoken/ @aaryx
+/internal/audit/ @aaryx
+/internal/recovery/ @aaryx

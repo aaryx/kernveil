@@ -3,8 +3,10 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -62,10 +64,11 @@ func Run(ctx context.Context, args []string, ioCfg IO) int {
 		return ExitUsageOrConfig
 	}
 
-	switch args[0] {
-	case "-h", "--help", "help":
+	if isHelpToken(args[0]) {
 		printUsage(ioCfg.Stdout)
 		return ExitOK
+	}
+	switch args[0] {
 	case "version":
 		return runVersion(args[1:], ioCfg)
 	case "doctor":
@@ -189,12 +192,43 @@ before that point it returns the KERNVEIL codes above. Use --json and read reaso
 the distinction matters.`)
 }
 
+func isHelpToken(arg string) bool {
+	return arg == "-h" || arg == "--help" || arg == "help"
+}
+
+func handleGroupArgs(args []string, ioCfg IO, usage string) (int, bool) {
+	if len(args) == 0 {
+		fmt.Fprintln(ioCfg.Stderr, usage)
+		return ExitUsageOrConfig, false
+	}
+	if isHelpToken(args[0]) {
+		fmt.Fprintln(ioCfg.Stdout, usage)
+		return ExitOK, false
+	}
+	return ExitOK, true
+}
+
+func parseFlagSet(fs *flag.FlagSet, args []string, ioCfg IO) (int, bool) {
+	var buf bytes.Buffer
+	fs.SetOutput(&buf)
+	err := fs.Parse(args)
+	if err == nil {
+		return ExitOK, true
+	}
+	if errors.Is(err, flag.ErrHelp) {
+		_, _ = io.Copy(ioCfg.Stdout, &buf)
+		return ExitOK, false
+	}
+	_, _ = io.Copy(ioCfg.Stderr, &buf)
+	return ExitUsageOrConfig, false
+}
+
 func runVersion(args []string, ioCfg IO) int {
 	fs := flag.NewFlagSet("version", flag.ContinueOnError)
 	fs.SetOutput(ioCfg.Stderr)
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	caps := sandbox.DetectCapabilities()
 	implemented := []string{config.ModeGateway, config.ModeMonitor}
@@ -241,8 +275,8 @@ func runDoctor(args []string, ioCfg IO) int {
 	fs.SetOutput(ioCfg.Stderr)
 	cfgPath := fs.String("config", "", "optional config file to validate")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 
 	bi := buildinfo.Current()
@@ -323,8 +357,8 @@ func runInit(args []string, ioCfg IO) int {
 	fs.SetOutput(ioCfg.Stderr)
 	outPath := fs.String("output", "kernveil.json", "output configuration path")
 	force := fs.Bool("force", false, "overwrite existing file if present")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	if !*force {
 		if _, err := os.Stat(*outPath); err == nil {
@@ -357,8 +391,8 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 	appDir := fs.String("approval-dir", defaultApprovalDir, "human approval request and revocation store directory")
 	sessionID := fs.String("session-id", "", "optional existing cryptographic kvs-* session id")
 	principal := fs.String("principal", "mcp-client", "authenticated client principal name")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	rem := fs.Args()
 	if len(rem) > 0 && rem[0] == "--" {
@@ -502,9 +536,8 @@ func runProxy(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runPolicy(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil policy <validate|explain|simulate> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil policy <validate|explain|simulate> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "validate":
@@ -512,7 +545,10 @@ func runPolicy(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		cfgPath := fs.String("config", "", "path to kernveil.json")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *cfgPath == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil policy validate --config <kernveil.json> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -547,7 +583,10 @@ func runPolicy(args []string, ioCfg IO) int {
 		capability := fs.String("capability", "", "requested capability")
 		rawArgs := fs.String("args", "{}", "JSON object of tool arguments")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" || *toolName == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *cfgPath == "" || *toolName == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil policy explain --config <kernveil.json> --tool <name> [--server <id>] [--args '{}'] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -599,15 +638,17 @@ func runPolicy(args []string, ioCfg IO) int {
 }
 
 func runPackage(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) > 0 {
-		switch args[0] {
-		case "inspect":
-			return runPackageInspect(ctx, args[1:], ioCfg)
-		case "verify", "explain":
-			return runPackageVerify(ctx, args[0], args[1:], ioCfg)
-		}
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil package <check|inspect|verify|explain> --registry <pypi|npm> --name <pkg> [--version <ver>] [--json]"); !ok {
+		return code
 	}
-	if len(args) == 0 || args[0] != "check" {
+	switch args[0] {
+	case "inspect":
+		return runPackageInspect(ctx, args[1:], ioCfg)
+	case "verify", "explain":
+		return runPackageVerify(ctx, args[0], args[1:], ioCfg)
+	case "check":
+	default:
+		fmt.Fprintf(ioCfg.Stderr, "error: unknown package subcommand %q\n", args[0])
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil package check --registry <pypi|npm> --name <pkg> [--version <ver>] [--config <path>] [--min-age-days <N>] [--json]")
 		return ExitUsageOrConfig
 	}
@@ -620,7 +661,10 @@ func runPackage(ctx context.Context, args []string, ioCfg IO) int {
 	minAge := fs.Int("min-age-days", -1, "override minimum package age days")
 	baseURL := fs.String("registry-url", "", "optional custom HTTPS registry base URL")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args[1:]); err != nil || *eco == "" || *name == "" {
+	if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+		return code
+	}
+	if *eco == "" || *name == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil package check --registry <pypi|npm> --name <pkg> [--version <ver>] [--json]")
 		return ExitUsageOrConfig
 	}
@@ -677,9 +721,8 @@ func runPackage(ctx context.Context, args []string, ioCfg IO) int {
 }
 
 func runAudit(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit <list|verify|search|rotate|checkpoint> --audit <path> [--json]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil audit <list|verify|search|rotate|checkpoint> --audit <path> [--json]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "checkpoint", "search", "rotate":
@@ -690,8 +733,8 @@ func runAudit(args []string, ioCfg IO) int {
 		auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "path to audit journal")
 		limit := fs.Int("limit", 25, "max trailing records to show (0=all)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		recs, err := audit.ListFile(*auditPath, *limit)
 		if err != nil {
@@ -712,8 +755,8 @@ func runAudit(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "path to audit journal")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		vr, err := audit.VerifyFile(*auditPath)
 		if err != nil {

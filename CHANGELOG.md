@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased — Mission 09 (`v0.8.0-rc.2` + Qualification Hardening)
+## Unreleased — Mission 09.1 (Final Integration, Assurance Closure & External Review Handoff)
+
+### Security, CLI & Build Hygiene Fixes
+- **`defaultTmpDir` Symlink Containment Fix (`internal/sandbox/builtin.go`)**: Applied `resolvePathEvaluatingExisting` inside `defaultTmpDir` so symlinked `opts.TmpSubdir` overrides resolve relative to evaluated `WriteRoots[0]` and fail closed on out-of-workspace escapes (variant of `D-09-05`, verified TDD RED->GREEN on WSL2).
+- **Consistent Subcommand `--help` / `-h` / `help` UX (`internal/cli/`)**: Added shared `isHelpToken`, `handleGroupArgs`, and `parseFlagSet` helpers across all CLI command groups, subgroups, and leaf commands so help requests exit `0` cleanly to `stdout` without disturbing `ExitUsageOrConfig` (`2`) on empty or invalid flag calls (`TestMission091_CLIHelpHierarchyAndErrorSemantics`).
+- **Windows Go Formatting Parity (`.gitattributes`)**: Enforced `*.go text eol=lf` alongside `*.sh text eol=lf` so fresh clones pass `gofmt -l` cleanly regardless of local `core.autocrlf`.
+- **Portable POSIX Demo & Linux Platform Qualification Kit (`examples/demo/demo.sh`, `scripts/dev/platform-qualification/`)**: Converted `demo.sh` to portable POSIX `sh` with `KERNVEIL_BIN`/`MOCKMCP_BIN` support and explicit missing-Go diagnostics; added `qualify-linux.sh` collecting sanitized kernel/LSM/cgroup telemetry and running 6 real `CONFINED` probes (`overall_status: PASS` on WSL2).
+- **Client Fixture Validator & Governance Hardening (`tests/integration/client_compat_m091_test.go`, `.github/`)**: Validated all 5 shipped client templates (`claude-desktop.json`, `cursor-mcp.json`, `gemini-cli.json`, `antigravity-mcp.json`, `codex-config.toml`) against live `kernveil proxy` <-> `mockmcp` (`-race`) and `codex mcp list --json`; added `.github/CODEOWNERS` and `persist-credentials: false` across all CI/release checkouts (`actionlint v1.7.12` clean).
+
+### Verification Reconciliation & Handoff
+- Reconciled `80` raw historical mutation records into `77` deduplicated canonical mutants (`77/77` compiled and killed on `main`); verified `35`/`44` unexcluded `gosec` findings + `17` `#nosec` annotations; ran `85.1%` Windows coverage (`-race`), `verify-linux.ps1`, `36/36` fuzz targets (`4.17M` runs), benchmarks, endurance suites (`1M`/`100k`/`10k`/`500`), reproducible release dual-build (`REPRODUCIBLE_DUAL_BUILD=PASS`), and published [docs/security/external-review/reproduction-guide.md](docs/security/external-review/reproduction-guide.md).
+
+## `main` (`8230af0`) — Mission 09 (`v0.8.0-rc.2` + Qualification Hardening, Merged via PR #3)
 
 ### Security & Defect Closure (`D-09-01` .. `D-09-05`)
 - **Schema Required-Property Coercion Closure (`internal/gateway` — `D-09-01`)**: Fixed `validateArguments` so omitted (`{}`) and explicit `"null"` tool arguments re-check `missing required property` constraints even when a tool schema omits `"type":"object"`, eliminating an upstream dispatch bypass.

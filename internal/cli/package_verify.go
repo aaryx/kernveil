@@ -37,7 +37,10 @@ func runPackageInspect(ctx context.Context, args []string, ioCfg IO) int {
 	timeoutMS := fs.Int("timeout-ms", 10000, "registry request timeout")
 	maxBytes := fs.Int("max-response-bytes", 4<<20, "registry response bound")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *eco == "" || *name == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *eco == "" || *name == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil package inspect --registry <pypi|npm> --name <pkg> [--version <v>] [--json]")
 		return ExitUsageOrConfig
 	}
@@ -107,7 +110,10 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 	timeoutMS := fs.Int("timeout-ms", 10000, "registry request timeout")
 	maxBytes := fs.Int("max-response-bytes", 4<<20, "registry response bound")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *eco == "" || *name == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *eco == "" || *name == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil package verify --registry <pypi|npm> --name <pkg> --version <v> [--policy <path>] [--artifact <file>] [--json]")
 		return ExitUsageOrConfig
 	}

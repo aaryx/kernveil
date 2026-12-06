@@ -23,9 +23,8 @@ import (
 
 // runSandbox dispatches the sandbox diagnostics and profile commands.
 func runSandbox(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox <doctor|validate|explain|init> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil sandbox <doctor|validate|explain|init> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "doctor":
@@ -46,8 +45,8 @@ func runSandboxDoctor(args []string, ioCfg IO) int {
 	fs := flag.NewFlagSet("sandbox doctor", flag.ContinueOnError)
 	fs.SetOutput(ioCfg.Stderr)
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	caps := sandbox.DetectCapabilities()
 	if *asJSON {
@@ -91,7 +90,10 @@ func runSandboxValidate(args []string, ioCfg IO) int {
 	appDir := fs.String("approval-dir", "", "optional approval store directory to check against write/read roots")
 	structuralOnly := fs.Bool("structural-only", false, "skip supervisor host-context administrative checks")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *profilePath == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *profilePath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox validate --profile <profile.json> [--audit <path>] [--state-dir <dir>] [--identity-dir <dir>] [--approval-dir <dir>] [--structural-only] [--json]")
 		return ExitUsageOrConfig
 	}
@@ -124,7 +126,10 @@ func runSandboxExplain(args []string, ioCfg IO) int {
 	fs.SetOutput(ioCfg.Stderr)
 	profilePath := fs.String("profile", "", "path to sandbox profile JSON")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil || *profilePath == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *profilePath == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox explain --profile <profile.json> [--json]")
 		return ExitUsageOrConfig
 	}
@@ -208,7 +213,10 @@ func runSandboxInit(args []string, ioCfg IO) int {
 	var writable, executables stringList
 	fs.Var(&writable, "writable", "writable subdirectory of the workspace (repeatable)")
 	fs.Var(&executables, "executable", "exact executable path to authorize (repeatable)")
-	if err := fs.Parse(args); err != nil || *workspace == "" {
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
+	}
+	if *workspace == "" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil sandbox init --workspace <dir> [--writable <subdir>] [--executable <path>] [--output <file>]")
 		return ExitUsageOrConfig
 	}
@@ -268,8 +276,8 @@ func runRun(ctx context.Context, args []string, ioCfg IO) int {
 	principal := fs.String("principal", "confined-operator", "authenticated execution principal")
 	timeout := fs.Int("timeout", 0, "override profile timeout seconds")
 	asJSON := fs.Bool("json", false, "output the result JSON")
-	if err := fs.Parse(args); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+		return code
 	}
 	argv := fs.Args()
 	if len(argv) > 0 && argv[0] == "--" {
@@ -443,9 +451,8 @@ func nonEmpty(s string) string {
 
 // runSession dispatches sandbox and cryptographic session inspection/management commands.
 func runSession(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session <list|inspect|create|stop|revoke> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil session <list|inspect|create|stop|revoke> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "create":
@@ -459,8 +466,8 @@ func runSession(args []string, ioCfg IO) int {
 		polDigest := fs.String("policy-digest", "sha256:default", "bound policy digest")
 		ttlStr := fs.String("ttl", "30m", "session lifetime")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		ttl, err := time.ParseDuration(*ttlStr)
 		if err != nil {
@@ -504,7 +511,10 @@ func runSession(args []string, ioCfg IO) int {
 		actor := fs.String("actor", "cli-operator", "revoking actor")
 		reason := fs.String("reason", "revoked by operator", "revocation reason")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session revoke --id <kvs-...> [--identity-dir <dir>] [--approval-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -533,8 +543,8 @@ func runSession(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		recs, err := sandbox.ListSessions(*stateDir)
 		if err != nil {
@@ -560,7 +570,10 @@ func runSession(args []string, ioCfg IO) int {
 		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory")
 		id := fs.String("id", "", "session id")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *id == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *id == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session inspect --id <session> [--state-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -586,7 +599,10 @@ func runSession(args []string, ioCfg IO) int {
 		stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory")
 		id := fs.String("id", "", "session id")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || *id == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if *id == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil session stop --id <session> [--state-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}

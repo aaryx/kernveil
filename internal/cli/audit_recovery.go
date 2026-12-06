@@ -29,9 +29,8 @@ const (
 func runAuditM05(sub string, args []string, ioCfg IO) int {
 	switch sub {
 	case "checkpoint":
-		if len(args) == 0 {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit checkpoint <create|verify> [flags]")
-			return ExitUsageOrConfig
+		if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil audit checkpoint <create|verify> [flags]"); !ok {
+			return code
 		}
 		switch args[0] {
 		case "create":
@@ -43,7 +42,10 @@ func runAuditM05(sub string, args []string, ioCfg IO) int {
 			keyID := fs.String("key-id", "", "optional PurposeCheckpoint key id")
 			outPath := fs.String("out", "", "output checkpoint file path (required)")
 			asJSON := fs.Bool("json", false, "output JSON")
-			if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*outPath) == "" {
+			if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+				return code
+			}
+			if strings.TrimSpace(*outPath) == "" {
 				fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit checkpoint create --audit <path> --out <file> [--identity-dir <dir>] [--issuer <name>] [--key-id <id>] [--json]")
 				return ExitUsageOrConfig
 			}
@@ -71,7 +73,10 @@ func runAuditM05(sub string, args []string, ioCfg IO) int {
 			idDir := fs.String("identity-dir", defaultIdentityDir, "keyring directory")
 			allowRotated := fs.Bool("allow-rotated", false, "allow rotated checkpoint keys")
 			asJSON := fs.Bool("json", false, "output JSON")
-			if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*cpPath) == "" {
+			if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+				return code
+			}
+			if strings.TrimSpace(*cpPath) == "" {
 				fmt.Fprintln(ioCfg.Stderr, "usage: kernveil audit checkpoint verify --audit <path> --checkpoint <file> [--identity-dir <dir>] [--allow-rotated] [--json]")
 				return ExitUsageOrConfig
 			}
@@ -124,8 +129,8 @@ func runAuditM05(sub string, args []string, ioCfg IO) int {
 		decision := fs.String("decision", "", "filter decision")
 		limit := fs.Int("limit", 100, "max records")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+			return code
 		}
 		recs, err := audit.SearchFile(*auditPath, audit.QueryFilter{
 			SessionID:      *sessionID,
@@ -157,8 +162,8 @@ func runAuditM05(sub string, args []string, ioCfg IO) int {
 		auditPath := fs.String("audit", ".kernveil-audit/audit.jsonl", "path to audit journal")
 		reason := fs.String("reason", "operator_rotation", "rotation reason")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args, ioCfg); !ok {
+			return code
 		}
 		j, err := audit.OpenJournal(*auditPath, nil)
 		if err != nil {
@@ -181,7 +186,10 @@ func runAuditM05(sub string, args []string, ioCfg IO) int {
 }
 
 func runIncident(args []string, ioCfg IO) int {
-	if len(args) == 0 || (args[0] != "inspect" && args[0] != "timeline") {
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil incident <inspect|timeline> --audit <path> [flags]"); !ok {
+		return code
+	}
+	if args[0] != "inspect" && args[0] != "timeline" {
 		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil incident <inspect|timeline> --audit <path> [flags]")
 		return ExitUsageOrConfig
 	}
@@ -199,8 +207,8 @@ func runIncident(args []string, ioCfg IO) int {
 	limit := fs.Int("limit", 250, "max events")
 	allowRotated := fs.Bool("allow-rotated", false, "allow rotated checkpoint keys")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args[1:]); err != nil {
-		return ExitUsageOrConfig
+	if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+		return code
 	}
 	var kr *keyring.Store
 	if *cpPath != "" {
@@ -248,9 +256,8 @@ func runIncident(args []string, ioCfg IO) int {
 }
 
 func runEvidence(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil evidence <export|inspect|verify> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil evidence <export|inspect|verify> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "export":
@@ -267,7 +274,10 @@ func runEvidence(args []string, ioCfg IO) int {
 		snapshotID := fs.String("snapshot", "", "optional snapshot filter")
 		planID := fs.String("plan", "", "optional recovery plan filter")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*outDir) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*outDir) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil evidence export --audit <path> --out <dir> --issuer <name> [--identity-dir <dir>] [--checkpoint <file>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -307,7 +317,10 @@ func runEvidence(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		bundleDir := fs.String("bundle", "", "evidence bundle directory (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*bundleDir) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*bundleDir) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil evidence inspect --bundle <dir> [--json]")
 			return ExitUsageOrConfig
 		}
@@ -330,7 +343,10 @@ func runEvidence(args []string, ioCfg IO) int {
 		idDir := fs.String("identity-dir", defaultIdentityDir, "trusted keyring directory")
 		allowRotated := fs.Bool("allow-rotated", false, "allow rotated evidence keys")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*bundleDir) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*bundleDir) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil evidence verify --bundle <dir> [--identity-dir <dir>] [--allow-rotated] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -362,9 +378,8 @@ func runEvidence(args []string, ioCfg IO) int {
 }
 
 func runSnapshot(args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil snapshot <create|list|inspect|verify|diff> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil snapshot <create|list|inspect|verify|diff> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "create":
@@ -379,7 +394,10 @@ func runSnapshot(args []string, ioCfg IO) int {
 		label := fs.String("label", "", "optional snapshot label")
 		rejectSpecials := fs.Bool("reject-specials", false, "fail closed if symlinks or special nodes exist")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*rootDir) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*rootDir) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil snapshot create --root <dir> [--snapshot-dir <dir>] [--trust-root-dir <dir>] [--protected-dir <dir>] [--session <id>] [--label <txt>] [--reject-specials] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -415,8 +433,8 @@ func runSnapshot(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		snapDir := fs.String("snapshot-dir", defaultSnapshotDir, "snapshot store directory")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil {
-			return ExitUsageOrConfig
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
 		}
 		st, err := snapshot.Open(*snapDir)
 		if err != nil {
@@ -443,7 +461,10 @@ func runSnapshot(args []string, ioCfg IO) int {
 		snapDir := fs.String("snapshot-dir", defaultSnapshotDir, "snapshot store directory")
 		id := fs.String("id", "", "snapshot id kvsnap-... (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintf(ioCfg.Stderr, "usage: kernveil snapshot %s --id <kvsnap-...> [--snapshot-dir <dir>] [--json]\n", sub)
 			return ExitUsageOrConfig
 		}
@@ -477,7 +498,10 @@ func runSnapshot(args []string, ioCfg IO) int {
 		after := fs.String("after", "", "optional comparison snapshot id (default: live workspace)")
 		rootDir := fs.String("root", "", "optional live root override")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*before) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*before) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil snapshot diff --before <kvsnap-...> [--after <kvsnap-...> | --root <dir>] [--snapshot-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -512,9 +536,8 @@ func runSnapshot(args []string, ioCfg IO) int {
 }
 
 func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
-	if len(args) == 0 {
-		fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery <plan|inspect|preview|request-approval|apply|verify> [flags]")
-		return ExitUsageOrConfig
+	if code, ok := handleGroupArgs(args, ioCfg, "usage: kernveil recovery <plan|inspect|preview|request-approval|apply|verify> [flags]"); !ok {
+		return code
 	}
 	switch args[0] {
 	case "plan":
@@ -531,7 +554,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		auditPath := fs.String("audit", "", "optional audit journal path")
 		ttl := fs.Duration("ttl", recovery.DefaultPlanTTL, "recovery plan lifetime")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*snapID) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*snapID) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery plan --snapshot <kvsnap-...> [--root <dir>] [--session <kvs-...>] [--snapshot-dir <dir>] [--recovery-dir <dir>] [--trust-root-dir <dir>] [--audit <path>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -585,7 +611,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		recDir := fs.String("recovery-dir", defaultRecoveryDir, "recovery store directory")
 		id := fs.String("id", "", "recovery plan id kvplan-... (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery inspect --id <kvplan-...> [--snapshot-dir <dir>] [--recovery-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -618,7 +647,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		recDir := fs.String("recovery-dir", defaultRecoveryDir, "recovery store directory")
 		id := fs.String("id", "", "recovery plan id kvplan-... (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery preview --id <kvplan-...> [--snapshot-dir <dir>] [--recovery-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -666,7 +698,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		policyDigest := fs.String("policy-digest", "", "policy digest (required)")
 		ttl := fs.Duration("ttl", 15*time.Minute, "approval request lifetime")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" || strings.TrimSpace(*sessionID) == "" || strings.TrimSpace(*policyDigest) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" || strings.TrimSpace(*sessionID) == "" || strings.TrimSpace(*policyDigest) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery request-approval --id <kvplan-...> --session <kvs-...> --policy-digest <sha256> [--principal <name>] [--approval-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -732,7 +767,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		principal := fs.String("principal", "operator", "requesting principal")
 		policyDigest := fs.String("policy-digest", "", "policy digest (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" || strings.TrimSpace(*appID) == "" || strings.TrimSpace(*sessionID) == "" || strings.TrimSpace(*policyDigest) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" || strings.TrimSpace(*appID) == "" || strings.TrimSpace(*sessionID) == "" || strings.TrimSpace(*policyDigest) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery apply --id <kvplan-...> --approval <kva-...> --session <kvs-...> --policy-digest <sha256> [--identity-dir <dir>] [--approval-dir <dir>] [--audit <path>] [--json]")
 			return ExitUsageOrConfig
 		}
@@ -801,7 +839,10 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		recDir := fs.String("recovery-dir", defaultRecoveryDir, "recovery store directory")
 		id := fs.String("id", "", "recovery plan id kvplan-... (required)")
 		asJSON := fs.Bool("json", false, "output JSON")
-		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*id) == "" {
+		if code, ok := parseFlagSet(fs, args[1:], ioCfg); !ok {
+			return code
+		}
+		if strings.TrimSpace(*id) == "" {
 			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery verify --id <kvplan-...> [--snapshot-dir <dir>] [--recovery-dir <dir>] [--json]")
 			return ExitUsageOrConfig
 		}

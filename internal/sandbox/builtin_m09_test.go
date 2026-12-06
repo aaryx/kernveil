@@ -76,4 +76,18 @@ func TestMission09_D09_05_NewStrictOfflineResolvesWritableAgainstEvaluatedWorksp
 	if len(profMissing.WriteRoots) != 1 || profMissing.WriteRoots[0] != filepath.Join(ws, "build/artifacts") {
 		t.Fatalf("unexpected resolved missing WriteRoots: %v", profMissing.WriteRoots)
 	}
+
+	// A symlinked TmpSubdir inside an otherwise allowed writable root pointing outside MUST fail closed.
+	tmpEscape := filepath.Join(out, "tmp-link")
+	if err := os.Symlink(outside, tmpEscape); err != nil {
+		t.Fatalf("symlink tmpdir escape: %v", err)
+	}
+	if _, err := sandbox.NewStrictOffline(sandbox.StrictOfflineOptions{
+		Workspace:  ws,
+		Writable:   []string{out},
+		TmpSubdir:  "tmp-link",
+		Executable: []string{"/bin/sh"},
+	}); err == nil {
+		t.Fatalf("expected symlinked TmpSubdir escaping writable root to fail closed")
+	}
 }
