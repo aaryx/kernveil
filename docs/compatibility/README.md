@@ -58,4 +58,4 @@ repository's own tests; that is a different claim.
 3. `kernveil trust enroll --trust .kernveil-trust/trust.json --server <id> --tool <name> --fingerprint <hex>`
    for each tool you intend to authorize.
 4. Configure the client to run `kernveil proxy --config kernveil.json -- ./mockmcp`.
-5. Verify `kernveil audit verify --path .kernveil-audit/audit.jsonl` after the session.
+5. Verify `kernveil audit verify --audit .kernveil-audit/audit.jsonl` after the session.

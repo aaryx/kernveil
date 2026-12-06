@@ -1,6 +1,6 @@
-# Independent Security Review Guide — KERNVEIL (`v0.8.0-rc.1` / `Mission 08.1`)
+# Independent Security Review Guide — KERNVEIL (`v0.8.0-rc.2` / `Mission 09` Hardened Branch)
 
-**Status:** Release-Qualification Pre-Release Candidate (pending maintainer authorization for `v0.8.0-rc.2`, no external third-party audit completed yet).  
+**Status:** Published Pre-Release Candidate `v0.8.0-rc.2` + Mission 09 hardening (`feature/mission-09-production-qualification`, **no external third-party audit completed yet**).  
 **Module:** `github.com/aaryx/kernveil`  
 **Go Toolchain:** `1.27.4` (`go.mod` `go 1.27.0`, `CGO_ENABLED=0`)
 
@@ -70,10 +70,12 @@ Auditors should specifically challenge these priority questions:
 3. **Supply-Chain Mediation & SSRF Firewall (`internal/supplypolicy`, `internal/installer`, `internal/netguard`):** Verify `EvaluatePlanMeta` completeness against tamper/missing digests/provenance (`D-081-01`), `SafeDialContextWithResolver` pre-DNS zone rejection, and IANA 2024–2026 IPv6 prefixes (`D-081-09`).
 4. **Recovery Atomicity & Store Isolation (`internal/recovery`, `internal/snapshot`, `internal/sandbox/hostcontext.go`):** Confirm `RECOVERY_APPROVED` pre-dispatch audit fails closed into `OUTCOME_UNKNOWN` before mutating files (`D-081-07`) and `.kernveil-*` / `.kernveil-trustroots` exclusion (`D-081-05`, `D-081-08`).
 
-### Sanitized Artifact & Assurance Index
-- **Dependency & Compiled SBOM Package:** [dependency-assurance.md](dependency-assurance.md), [kernveil-compiled-deps.cdx.json](../../../sbom/kernveil-compiled-deps.cdx.json), [kernveil-compiled-deps.spdx.json](../../../sbom/kernveil-compiled-deps.spdx.json).
-- **Sanitized Defect Register & Mission 08.1 Closure:** `D-081-01`..`D-081-10` all closed and verified ([defect-register.md](../../verification/defect-register.md)).
-- **Assurance Evidence:** [mission-08.1-coverage-closure.md](../../verification/mission-08.1-coverage-closure.md) (`85.01%` Windows / `82.32%` WSL2), [mission-08.1-historical-mutation-report.md](../../verification/mission-08.1-historical-mutation-report.md) (`75/75` killed), [mission-08.1-fuzzing-report.md](../../verification/mission-08.1-fuzzing-report.md) (`36/36` targets, `9.86M` execs).
+### Sanitized Artifact, Findings & Assurance Index
+- **Dependency & Compiled SBOM Package:** [dependency-assurance.md](dependency-assurance.md), [kernveil-compiled-deps.cdx.json](sbom/kernveil-compiled-deps.cdx.json), [kernveil-compiled-deps.spdx.json](sbom/kernveil-compiled-deps.spdx.json).
+- **OpenSSF Scorecard & Governance Assessment:** [openssf-scorecard-assessment.md](openssf-scorecard-assessment.md).
+- **Sanitized Defect Register & Mission 08.1 / 09 Closure:** `D-081-01`..`D-081-10` and `D-09-01`..`D-09-05` all closed and verified ([defect-register.md](../../verification/defect-register.md), [mission-09-adversarial-review.md](../../verification/mission-09-adversarial-review.md)).
+- **External Review Tracking & Outreach Drafts (Pending):** [findings-register.md](findings-register.md) (`PENDING EXTERNAL AUDIT`), [outreach-templates.md](outreach-templates.md) (`NOT SENT — DRAFT ONLY`).
+- **Assurance Evidence:** Inspect [mission-09-baseline.md](../../verification/mission-09-baseline.md), [mission-09-platform-matrix.md](../../verification/mission-09-platform-matrix.md), [mission-09-arm64-qualification.md](../../verification/mission-09-arm64-qualification.md), [mission-09-supply-chain-assurance.md](../../verification/mission-09-supply-chain-assurance.md), and Mission 09 verification reports in `docs/verification/`.
 - **Non-Claims & Explicit Limitations:**
   - Windows, macOS, and `linux/arm64` have **no** kernel confinement implementation (`CONFINED` fails closed).
   - Local Linux verification runs under WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub `ubuntu-latest`; bare-metal distro kernels (`SELinux`/`AppArmor` interactions) and native Apple Silicon hardware are not locally verified (`NOT RUN`).

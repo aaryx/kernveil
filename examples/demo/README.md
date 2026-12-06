@@ -1,4 +1,4 @@
-# KERNVEIL 5-Minute Offline Demo (`v0.8.0-rc.1`)
+# KERNVEIL 5-Minute Offline Demo (`v0.8.0-rc.2`)
 
 This self-contained demo walks through core KERNVEIL protections completely **offline** with zero external accounts, registries, or AI API keys:
 

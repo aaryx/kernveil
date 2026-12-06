@@ -9,13 +9,13 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents (`0` ML/LLM/vector-DB modules; includes `sigstore-go` purely for rooted provenance verification per [ADR-0023](docs/adr/ADR-0023-rooted-sigstore-verification.md)).
 
-> **Development Status (`v0.8.0-rc.1` Pre-Release Candidate):** Experimental release-candidate qualification build under active development (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md)); use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`v0.8.0-rc.2` Pre-Release + Mission 09 Hardening):** Experimental pre-release security infrastructure (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md)); use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ## Installation & Quick Start
 
 - **Linux / macOS / Windows Verified Installers:** See [docs/user-guides/installation.md](docs/user-guides/installation.md) (`scripts/install/install.sh`, `scripts/install/install.ps1` — Cosign/GitHub Build Provenance verification enforced by default).
 - **Source Toolchain Install (`Go 1.27+`, verified on `go1.27.4`):** `go install github.com/aaryx/kernveil/cmd/kernveil@latest` (or pin a verified release tag)
-- **5-Minute Quick Start & Organizational Pilot:** [examples/demo/](examples/demo/README.md), [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md), [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md), & [docs/user-guides/pilot-guide.md](docs/user-guides/pilot-guide.md)
+- **5-Minute Quick Start & Organizational Pilot:** [examples/demo/](examples/demo/README.md), [examples/pilot/](examples/pilot/README.md), [docs/user-guides/quick-start.md](docs/user-guides/quick-start.md), [docs/user-guides/mcp-clients.md](docs/user-guides/mcp-clients.md), & [docs/user-guides/pilot-guide.md](docs/user-guides/pilot-guide.md)
 
 ---
 

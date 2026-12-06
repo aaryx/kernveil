@@ -1,0 +1,28 @@
+# Mission 09 Final Engineering & Qualification Assessment (`Task 32`)
+
+**Evaluation Rule:** Strict empirical scoring backed exclusively by verified files, regression suites, fuzzing, mutation kills, static scanners, live CLI/proxy/Linux runs, and open-source governance inspection recorded in Mission 09 on branch `feature/mission-09-production-qualification`. Zero credit is claimed for unexecuted hardware targets (`linux/arm64`, bare-metal SELinux/AppArmor, macOS), live LLM client sessions, or the uncompleted independent third-party audit.
+
+---
+
+## 1. Honest 100-Point Mission 09 Rubric
+
+| Category | Max | Earned | Empirical Justification & Explicit Deductions |
+|---|---:|---:|---|
+| **1. Architecture & Fail-Closed Security Closure** | `20` | **`18`** | Closed 5 newly discovered code/boundary defects with TDD regressions (`D-09-01` omitted/`null` required-schema bypass, `D-09-02` interrupted claim `OUTCOME_UNKNOWN` & audit attribution, `D-09-03` bounded pagination shutdown wait, `D-09-04` `TrustRootStore` locking & copy, `D-09-05` symlinked writable normalization), keeping zero ML/LLM deps and stdio-only boundary (`ADR-0024`). **(`-2`)** Software key custody without HSM/TPM (`RR-08-02`) and confinement limited to `linux/amd64` (`RR-08-01`). |
+| **2. Coverage, Mutation & Concurrency Rigor** | `20` | **`19`** | Windows cross-package coverage reaches **`85.15%`** (`11,901/13,977` statements, `0` excluded); WSL2 `linux/amd64` reaches **`82.55%`** (`12,519/15,165`); **`50 / 50` (`100%`)** security mutants killed (`45` historical + `5` Mission 09 incl. WSL2 `M09-05`, hardening `M09-03`'s oracle); 16-goroutine single-use claim contention verified (`-race`). **(`-1`)** Stage-2 child re-exec (`KERNVEIL_CONFINED_STAGE2=1`) prevents direct child `-test.coverprofile` instrumentation (`internal/sandbox` `63.84%` Linux coverage). |
+| **3. Fuzzing, Static Analysis & Supply-Chain Integrity** | `15` | **`15`** | All **`36 / 36`** Go fuzz targets passed (**`7,047,279`** Mission 09 runs, **`0`** crashes/failures); `govulncheck v1.10.0 -scan=symbol` clean (`0` vulns on Windows & Linux across `68` compiled external modules); CI `gosec v2.30.0` clean (`0` unexcluded/`G104` findings, `35` expected baseline items triaged); `actionlint v1.7.12` & `go mod verify` clean; live fail-closed `pip`/`npm`/Sigstore failure journeys verified. |
+| **4. Linux Kernel, Platform & Endurance Verification** | `15` | **`11`** | Real kernel enforcement verified via `verify-linux.ps1` + WSL2 root & unprivileged (`uid=65534`) probes + **`500 / 500`** confined launches (`66ms` mean, `0` leftovers) + **`1,000,000`** policy evals (`753ms`) + **`100,000`** durable audit appends (`Valid=true`) + **`10,000`** gateway roundtrips (`2->2` goroutines) + `28/28` microbenchmarks (`36.67ms` idle `BenchmarkConfinedLaunch`). **(`-4`)** Native `linux/arm64` (`zsysnum_linux_arm64.go` audited pre-port only), bare-metal SELinux/AppArmor distros (`Debian` VHDX missing locally), and `darwin/*` remain **NOT TESTED** at runtime. |
+| **5. Release Infrastructure, Governance & OpenSSF Posture** | `15` | **`14`** | `v0.8.0-rc.2` release/docs/installer defaults aligned; `protect-main-history` (`28579709`) & `protect-release-tags` (`28849137`) active; Dependabot & 100%-SHA-pinned workflows verified; honest [openssf-scorecard-assessment.md](../security/external-review/openssf-scorecard-assessment.md) completed. **(`-1`)** Automated `ossf/scorecard` CLI/CI scan, OpenSSF Best Practices badge registration, and multi-maintainer review quorum (`required_approving_review_count=0`) remain pending. |
+| **6. MCP Interop, Pilot Adoption & Audit Readiness** | `15` | **`12`** | Full stdio conformance matrix (`TestMission09_MCPProtocolConformanceMatrix`), live compiled `kernveil.exe proxy` <-> `mockmcp.exe` allow/deny roundtrip + audit verification, client doc `--audit` flag fixes, live `demo.ps1`, opt-in `examples/pilot/` kit (`1,945.9ms` timed walkthrough), and `external-review/` `findings-register.md` & `outreach-templates.md`. **(`-3`)** Independent external third-party security audit (`RR-08-03`) is **`PENDING EXTERNAL AUDIT`**, `@modelcontextprotocol/conformance v0.1.16` targets `--url` HTTP servers (skipped externally), live IDE/LLM sessions were not installed/run locally, and `kernveil sandbox --help` group-help routing remains a minor CLI paper cut. |
+| **Total Score** | **`100`** | **`89 / 100`** | **Honest Qualification Verdict Below.** |
+
+---
+
+## 2. Explicit Qualification Verdict
+
+- **Technical Pre-Release / External Audit & Pilot Candidate (`feature/mission-09-production-qualification` PR -> `main`):** **READY FOR PR REVIEW & CONTROLLED PILOT EVALUATION** — All security defects (`D-09-01`–`D-09-05`), `-race` portable & WSL2 kernel enforcement gates, `85.15%` Win / `82.55%` WSL2 coverage, `36/36` fuzzers, `50/50` mutants, endurance suites, pilot kit, and reviewer materials are verified on branch.
+- **Native ARM64 (`linux/arm64`), macOS (`darwin/*`), & Bare-Metal Linux Distro Guarantees:** **NOT QUALIFIED / NOT TESTED** — Fail closed in `CONFINED` mode until native hardware/VM verification runs execute cleanly.
+- **`v1.0.0` General Availability (GA):** **NO-GO (Hold Until Explicit External Blockers Close)** — Do NOT tag `v1.0.0` until:
+  1. An **independent external third-party security audit** executes against the merged branch and closes any HIGH/CRITICAL findings in [findings-register.md](../security/external-review/findings-register.md),
+  2. Native **bare-metal SELinux/AppArmor Linux** + **`linux/arm64`** kernel confinement (`arm64` seccomp table) are implemented and runtime-verified cleanly, and
+  3. Multi-maintainer PR review quorum & OpenSSF Best Practices registration are established.
