@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Mission 09 (`v0.8.0-rc.2` + Qualification Hardening)
+
+### Security & Defect Closure (`D-09-01` .. `D-09-05`)
+- **Schema Required-Property Coercion Closure (`internal/gateway` — `D-09-01`)**: Fixed `validateArguments` so omitted (`{}`) and explicit `"null"` tool arguments re-check `missing required property` constraints even when a tool schema omits `"type":"object"`, eliminating an upstream dispatch bypass.
+- **Interrupted Approved Claim Lifecycle & Audit Attribution (`internal/gateway` — `D-09-02`)**: Updated `failIncompleteRequests` so in-flight `tools/call` operations carrying a `ClaimReceipt` transition their approval record from `CLAIMED` to `OUTCOME_UNKNOWN` and emit `ApprovalID`/`CapabilityID`/`KeyID`/`ActionDigest` on `INTERRUPTED_SESSION` audit records.
+- **Bounded Catalog Pagination Lifecycle & Store Copy Hardening (`internal/gateway`, `internal/provenance` — `D-09-03`, `D-09-04`)**: Threaded session `ctx` and `bgWG.Wait()` into paginated `refreshCatalog` shutdown cleanup, and synchronized `TrustRootStore` access with `mu sync.RWMutex` and defensive slice copying in `Document()`.
+- **Confined Symlinked Workspace Normalization (`internal/sandbox` — `D-09-05`)**: Updated `NewStrictOffline` to resolve `opts.Writable` via `resolvePathEvaluatingExisting` against the `EvalSymlinks`-canonicalized workspace before validation and fail-closed escape refusal.
+
+### Assurance, Compatibility & Pilot Readiness
+- **Verification & Hardening Matrix**: Executed `36/36` fuzz targets (`7,047,279` execs, `0` crashes), `50/50` security mutants (`45` historical + `5` Mission 09), `85.15%` Windows / `82.55%` WSL2 statement coverage, `0` findings on `govulncheck`/`gosec`/`actionlint`, `28/28` microbenchmarks, `1M` policy / `100k` audit / `10k` gateway / `500` WSL2 confined endurance, live stdio MCP proxy conformance tests, ARM64 syscall pre-port analysis, opt-in `examples/pilot/` evaluation kit, `openssf-scorecard-assessment.md`, `findings-register.md`, and aligned doc/installer default release references to published `v0.8.0-rc.2`.
+
 ## `v0.8.0-rc.2` — Mission 08.1 (Final Engineering Closure, Governance & Qualified Pre-Release)
 
 ### Security & Defect Closure (`D-081-01` .. `D-081-10`)
