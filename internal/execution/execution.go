@@ -69,7 +69,7 @@ type ManagedProcess struct {
 	stderrBuf     *ringBuffer
 	exited        chan struct{}
 	waitErr       error
-	waitDone      chan error
+	shutdownErr   error
 	shutdownGrace time.Duration
 	closeOnce     sync.Once
 }
@@ -151,7 +151,6 @@ func Start(ctx context.Context, spec Spec) (*ManagedProcess, error) {
 
 	rb := newRingBuffer(maxStderrBytes)
 	exited := make(chan struct{})
-	waitDone := make(chan error, 1)
 
 	proc := &ManagedProcess{
 		cmd:           cmd,
@@ -159,7 +158,6 @@ func Start(ctx context.Context, spec Spec) (*ManagedProcess, error) {
 		stdout:        stdout,
 		stderrBuf:     rb,
 		exited:        exited,
-		waitDone:      waitDone,
 		shutdownGrace: spec.ShutdownGrace,
 	}
 
@@ -176,8 +174,6 @@ func Start(ctx context.Context, spec Spec) (*ManagedProcess, error) {
 		err := cmd.Wait()
 		proc.waitErr = err
 		close(exited)
-		waitDone <- err
-		close(waitDone)
 	}()
 
 	// Ensure context cancellation triggers orderly single-execution shutdown.
@@ -199,16 +195,25 @@ func (p *ManagedProcess) Stdin() io.WriteCloser { return p.stdin }
 func (p *ManagedProcess) Stdout() io.ReadCloser { return p.stdout }
 
 // WaitDone yields the process exit error when the subprocess terminates and is reaped.
+// Every concurrent caller receives an independent buffered channel carrying the terminal waitErr.
 func (p *ManagedProcess) WaitDone() <-chan error {
-	select {
-	case <-p.exited:
-		ch := make(chan error, 1)
-		ch <- p.waitErr
+	ch := make(chan error, 1)
+	if p == nil {
 		close(ch)
 		return ch
-	default:
-		return p.waitDone
 	}
+	select {
+	case <-p.exited:
+		ch <- p.waitErr
+		close(ch)
+	default:
+		go func() {
+			<-p.exited
+			ch <- p.waitErr
+			close(ch)
+		}()
+	}
+	return ch
 }
 
 // RecentStderr returns the bounded tail of upstream stderr diagnostics.
@@ -220,15 +225,15 @@ func (p *ManagedProcess) RecentStderr() string {
 }
 
 // Shutdown gracefully closes stdin, waits up to ShutdownGrace, and forcefully terminates if needed.
+// Concurrent and repeated callers all observe the same terminal shutdownErr.
 func (p *ManagedProcess) Shutdown() error {
 	if p == nil {
 		return nil
 	}
-	var err error
 	p.closeOnce.Do(func() {
-		err = p.shutdownInternal()
+		p.shutdownErr = p.shutdownInternal()
 	})
-	return err
+	return p.shutdownErr
 }
 
 func (p *ManagedProcess) shutdownInternal() error {

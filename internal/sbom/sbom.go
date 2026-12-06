@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/aaryx/kernveil/internal/buildinfo"
 	"github.com/aaryx/kernveil/internal/identity"
 	"github.com/aaryx/kernveil/internal/installplan"
 )
@@ -108,7 +109,7 @@ func FromPlan(p installplan.Plan, timestamp string) (Document, error) {
 			Tools: []Tool{{
 				Vendor:  "KERNVEIL",
 				Name:    "kernveil",
-				Version: "0.2.0-mission02",
+				Version: buildinfo.Version,
 			}},
 			Properties: []Property{
 				{Name: ScopeProperty, Value: ScopeResolved},

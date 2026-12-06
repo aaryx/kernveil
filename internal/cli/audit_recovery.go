@@ -372,12 +372,15 @@ func runSnapshot(args []string, ioCfg IO) int {
 		fs.SetOutput(ioCfg.Stderr)
 		rootDir := fs.String("root", "", "enrolled target root directory (required)")
 		snapDir := fs.String("snapshot-dir", defaultSnapshotDir, "isolated snapshot store directory")
+		trDir := fs.String("trust-root-dir", "", "optional provenance trust-root directory to protect")
+		var protectedDirs repeatedFlag
+		fs.Var(&protectedDirs, "protected-dir", "additional protected directory excluded/refused as overlap")
 		sessionID := fs.String("session", "", "optional session id")
 		label := fs.String("label", "", "optional snapshot label")
 		rejectSpecials := fs.Bool("reject-specials", false, "fail closed if symlinks or special nodes exist")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*rootDir) == "" {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil snapshot create --root <dir> [--snapshot-dir <dir>] [--session <id>] [--label <txt>] [--reject-specials] [--json]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil snapshot create --root <dir> [--snapshot-dir <dir>] [--trust-root-dir <dir>] [--protected-dir <dir>] [--session <id>] [--label <txt>] [--reject-specials] [--json]")
 			return ExitUsageOrConfig
 		}
 		st, err := snapshot.Open(*snapDir)
@@ -385,10 +388,15 @@ func runSnapshot(args []string, ioCfg IO) int {
 			fmt.Fprintf(ioCfg.Stderr, "error: open snapshot store: %v\n", err)
 			return ExitRuntimeError
 		}
+		allProt := append([]string(nil), protectedDirs...)
+		if strings.TrimSpace(*trDir) != "" {
+			allProt = append(allProt, *trDir)
+		}
 		m, err := st.Create(snapshot.CreateInput{
 			TargetRoot:     *rootDir,
 			SessionID:      *sessionID,
 			Label:          *label,
+			ProtectedDirs:  allProt,
 			RejectSpecials: *rejectSpecials,
 			Now:            time.Now().UTC(),
 		})
@@ -516,12 +524,15 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 		recDir := fs.String("recovery-dir", defaultRecoveryDir, "recovery store directory")
 		snapID := fs.String("snapshot", "", "baseline snapshot id kvsnap-... (required)")
 		rootDir := fs.String("root", "", "optional target root override")
+		trDir := fs.String("trust-root-dir", "", "optional provenance trust-root directory to protect")
+		var protectedDirs repeatedFlag
+		fs.Var(&protectedDirs, "protected-dir", "additional protected directory refused as overlap")
 		sessionID := fs.String("session", "", "optional session id")
 		auditPath := fs.String("audit", "", "optional audit journal path")
 		ttl := fs.Duration("ttl", recovery.DefaultPlanTTL, "recovery plan lifetime")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || strings.TrimSpace(*snapID) == "" {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery plan --snapshot <kvsnap-...> [--root <dir>] [--session <kvs-...>] [--snapshot-dir <dir>] [--recovery-dir <dir>] [--audit <path>] [--json]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil recovery plan --snapshot <kvsnap-...> [--root <dir>] [--session <kvs-...>] [--snapshot-dir <dir>] [--recovery-dir <dir>] [--trust-root-dir <dir>] [--audit <path>] [--json]")
 			return ExitUsageOrConfig
 		}
 		snaps, err := snapshot.Open(*snapDir)
@@ -543,13 +554,18 @@ func runRecovery(ctx context.Context, args []string, ioCfg IO) int {
 			}
 			defer func() { _ = j.Close() }()
 		}
+		allProt := append([]string(nil), protectedDirs...)
+		if strings.TrimSpace(*trDir) != "" {
+			allProt = append(allProt, *trDir)
+		}
 		plan, err := recs.CreatePlan(recovery.CreatePlanInput{
-			SnapshotID:   *snapID,
-			TargetRoot:   *rootDir,
-			SessionID:    *sessionID,
-			TTL:          *ttl,
-			AuditJournal: j,
-			Now:          time.Now().UTC(),
+			SnapshotID:    *snapID,
+			TargetRoot:    *rootDir,
+			SessionID:     *sessionID,
+			ProtectedDirs: allProt,
+			TTL:           *ttl,
+			AuditJournal:  j,
+			Now:           time.Now().UTC(),
 		})
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: create recovery plan: %v\n", err)

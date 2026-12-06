@@ -72,13 +72,14 @@ $mutations = @(
 
 $env:GOROOT = Join-Path $repoRoot '.tools\go'
 $env:GOPATH = Join-Path $repoRoot '.gocache\gopath'
-$env:GOMODCACHE = Join-Path $repoRoot '.gocache\gomod'
-$env:GOCACHE = Join-Path $repoRoot '.gocache\gobuild'
+$env:GOMODCACHE = Join-Path $repoRoot '.gocache\pkg\mod'
+$env:GOCACHE = Join-Path $repoRoot '.gocache\build'
 $env:GOTOOLCHAIN = 'local'
 $env:CGO_ENABLED = '0'
 
 try {
     Copy-Item (Join-Path $repoRoot 'go.mod') (Join-Path $work 'go.mod')
+    Copy-Item (Join-Path $repoRoot 'go.sum') (Join-Path $work 'go.sum')
     foreach ($dir in @('cmd','internal','testdata','tests')) {
         Copy-Item -Recurse (Join-Path $repoRoot $dir) (Join-Path $work $dir)
     }

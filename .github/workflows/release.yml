@@ -7,19 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag or rehearsal version (e.g. v0.7.0-rc.1)'
+        description: 'Rehearsal or draft version tag (e.g. v0.8.0-rc.1)'
         required: true
-        default: 'v0.7.0-rc.1'
+        default: 'v0.8.0-rc.1'
         type: string
       publish_mode:
-        description: 'rehearsal (no release), draft, or prerelease'
+        description: 'rehearsal (no release) or draft (annotated tag push required for published releases)'
         required: true
         default: 'rehearsal'
         type: choice
         options:
           - rehearsal
           - draft
-          - prerelease
 
 permissions: {}
 
@@ -250,11 +249,7 @@ jobs:
             fi
           else
             TAG="$INPUT_VERSION"
-            if [ "$INPUT_MODE" = "draft" ]; then
-              FLAGS=(--draft --prerelease)
-            else
-              FLAGS=(--prerelease)
-            fi
+            FLAGS=(--draft --prerelease)
           fi
           gh release create "$TAG" dist/* \
             --title "KERNVEIL $TAG" \

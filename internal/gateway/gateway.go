@@ -1582,6 +1582,9 @@ func (g *Gateway) isToolDrifted(id identity.ToolID) bool {
 }
 
 func (g *Gateway) logDiag(format string, args ...any) {
+	if g == nil || g.diagOut == nil {
+		return
+	}
 	_, _ = fmt.Fprintf(g.diagOut, "[kernveil-gateway] "+format+"\n", args...)
 }
 

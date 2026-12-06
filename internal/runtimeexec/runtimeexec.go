@@ -72,6 +72,7 @@ type Spec struct {
 	SnapshotRoot        string
 	SnapshotDir         string
 	RecoveryDir         string
+	TrustRootDir        string
 	RequirePreSnapshot  bool
 	CapturePostSnapshot bool
 }
@@ -124,15 +125,16 @@ func (s Spec) effectiveHostContext() *sandbox.HostContext {
 		snapDir = s.SnapshotStore.Dir()
 	}
 	if s.HostContext == nil {
-		if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" {
+		if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" && s.TrustRootDir == "" {
 			return nil
 		}
 		resolved := sandbox.ResolveHostContext(s.AuditPath, s.StateDir, nil, nil, nil, s.ProtectedDirs).
 			WithAuthStores(s.IdentityDir, s.ApprovalDir).
-			WithRecoveryStores(snapDir, s.RecoveryDir)
+			WithRecoveryStores(snapDir, s.RecoveryDir).
+			WithTrustRootStore(s.TrustRootDir)
 		return &resolved
 	}
-	if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" {
+	if s.IdentityDir == "" && s.ApprovalDir == "" && snapDir == "" && s.RecoveryDir == "" && s.TrustRootDir == "" {
 		return s.HostContext
 	}
 	cp := *s.HostContext
@@ -147,6 +149,9 @@ func (s Spec) effectiveHostContext() *sandbox.HostContext {
 	}
 	if s.RecoveryDir != "" {
 		cp = cp.WithRecoveryStores(cp.SnapshotDir, s.RecoveryDir)
+	}
+	if s.TrustRootDir != "" {
+		cp = cp.WithTrustRootStore(s.TrustRootDir)
 	}
 	return &cp
 }

@@ -9,6 +9,7 @@ function New-IsolatedCopy {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kv-mut05-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     Copy-Item (Join-Path $Root "go.mod") $tmp -Force
+    Copy-Item (Join-Path $Root "go.sum") $tmp -Force
     Copy-Item (Join-Path $Root "cmd") (Join-Path $tmp "cmd") -Recurse -Force
     Copy-Item (Join-Path $Root "internal") (Join-Path $tmp "internal") -Recurse -Force
     Copy-Item (Join-Path $Root "testdata") (Join-Path $tmp "testdata") -Recurse -Force

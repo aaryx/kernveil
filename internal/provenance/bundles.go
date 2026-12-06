@@ -143,15 +143,13 @@ func (k *KeyedAttestationProvider) verifyPEP740(ctx context.Context, raw []byte,
 				if err != nil {
 					return res, err
 				}
-				if res.SourceRepo == "" {
-					res.SourceRepo = b.Publisher.Repository
-				}
 				if res.Verified {
 					if err := enforceSourceRepo(res.SourceRepo, exp.AllowedSourceRepos); err != nil {
 						res.Verified = false
 						res.Status = StatusPolicyMismatch
 						res.Explanation = err.Error()
-						return res, nil
+						lastResult = res
+						continue
 					}
 					return res, nil
 				}
@@ -163,15 +161,13 @@ func (k *KeyedAttestationProvider) verifyPEP740(ctx context.Context, raw []byte,
 			if err != nil {
 				return res, err
 			}
-			if res.SourceRepo == "" {
-				res.SourceRepo = b.Publisher.Repository
-			}
 			if res.Verified {
 				if err := enforceSourceRepo(res.SourceRepo, exp.AllowedSourceRepos); err != nil {
 					res.Verified = false
 					res.Status = StatusPolicyMismatch
 					res.Explanation = err.Error()
-					return res, nil
+					lastResult = res
+					continue
 				}
 				return res, nil
 			}

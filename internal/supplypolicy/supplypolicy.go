@@ -525,8 +525,8 @@ func (e *Engine) Evaluate(c Candidate, now time.Time) Decision {
 	return e.finish(dec)
 }
 
-// EvaluateGraph applies only the dependency-graph rules (closure, bounds, sources and
-// install scripts) to a parsed lockfile. Registry metadata is not consulted.
+// EvaluateGraph applies dependency-graph rules (ecosystems, denylist, closure, bounds,
+// sources and install scripts) to a parsed lockfile. Registry metadata is not consulted.
 func (e *Engine) EvaluateGraph(g *depgraph.Graph, now time.Time) Decision {
 	dec := Decision{
 		PolicyVersion: e.policy.PolicyVersion,
@@ -541,6 +541,11 @@ func (e *Engine) EvaluateGraph(g *depgraph.Graph, now time.Time) Decision {
 		fail(CodeDependencyGraphIncomplete, "no dependency graph was supplied")
 		return e.finish(dec)
 	}
+	if g.Ecosystem != "" {
+		if _, ok := e.ecosystems[strings.ToLower(strings.TrimSpace(g.Ecosystem))]; !ok {
+			fail(CodeEcosystemDenied, "ecosystem "+g.Ecosystem+" is not approved")
+		}
+	}
 	if e.policy.MaxDependencyCount > 0 && len(g.Nodes) > e.policy.MaxDependencyCount {
 		fail(CodeDependencyGraphTooLarge, fmt.Sprintf("%d dependencies exceed maximum %d", len(g.Nodes), e.policy.MaxDependencyCount))
 	}
@@ -550,9 +555,98 @@ func (e *Engine) EvaluateGraph(g *depgraph.Graph, now time.Time) Decision {
 	if e.policy.RequireCompleteClosure && !g.Completeness.ClosureEstablished {
 		fail(CodeDependencyGraphIncomplete, "dependency closure is not established: "+g.Completeness.Reason)
 	}
+	e.checkGraphNodes(g, fail)
+	return e.finish(dec)
+}
+
+// EvaluatePlanMeta evaluates an immutable installation plan's verified evidence and graph
+// against every mandatory policy requirement (ecosystem, denylist, closure/pinned set,
+// artifact digests, provenance, install scripts, dependency sources, and vulnerability provider).
+func (e *Engine) EvaluatePlanMeta(
+	ecosystem string,
+	rootID pkgid.Identity,
+	g *depgraph.Graph,
+	artifactVerified bool,
+	closureOrPinned bool,
+	provStatus string,
+	vulnStatus string,
+	now time.Time,
+) Decision {
+	dec := Decision{
+		PolicyVersion: e.policy.PolicyVersion,
+		PolicyDigest:  e.policyDigest,
+		EvaluatedAt:   now.UTC().Format(time.RFC3339Nano),
+		ReasonCodes:   []string{},
+	}
+	fail := func(code, msg string) {
+		dec.Failures = append(dec.Failures, Failure{Code: code, Message: msg})
+	}
+	eco := strings.ToLower(strings.TrimSpace(ecosystem))
+	if _, ok := e.ecosystems[eco]; !ok {
+		fail(CodeEcosystemDenied, "ecosystem "+ecosystem+" is not approved")
+	}
+	if rootID.CanonicalName != "" {
+		rKey := eco + ":" + strings.ToLower(rootID.CanonicalName)
+		if _, denied := e.deny[rKey]; denied || containsNormalized(e.deny, rootID.CanonicalName) {
+			fail(CodePackageDenied, "root package "+rKey+" is explicitly denied")
+		}
+	}
+	if g == nil || len(g.Nodes) == 0 {
+		fail(CodeDependencyGraphIncomplete, "no dependency graph nodes were supplied")
+	} else {
+		if e.policy.MaxDependencyCount > 0 && len(g.Nodes) > e.policy.MaxDependencyCount {
+			fail(CodeDependencyGraphTooLarge, fmt.Sprintf("%d dependencies exceed maximum %d", len(g.Nodes), e.policy.MaxDependencyCount))
+		}
+		if e.policy.MaxDependencyDepth > 0 && g.MaxDepth > e.policy.MaxDependencyDepth {
+			fail(CodeDependencyDepthExceeded, fmt.Sprintf("depth %d exceeds maximum %d", g.MaxDepth, e.policy.MaxDependencyDepth))
+		}
+		e.checkGraphNodes(g, fail)
+	}
+	if e.policy.RequireCompleteClosure && !closureOrPinned {
+		fail(CodeDependencyGraphIncomplete, "neither complete dependency closure nor complete pinned set is established")
+	}
+	if e.policy.RequireArtifactDigest && !artifactVerified {
+		fail(CodeArtifactDigestMismatch, "verified artifact digests are required by policy")
+	}
+	if e.policy.RequireProvenance && provStatus != string(provenance.StatusVerified) {
+		code := CodeProvenanceRequired
+		if provStatus == string(provenance.StatusSubjectMismatch) {
+			code = CodeArtifactDigestMismatch
+		}
+		fail(code, "verified provenance is required by policy but plan provenance_status is "+provStatus)
+	}
+	if e.policy.Vulnerabilities.RequireProvider {
+		if vulnStatus == string(vuln.StatusUnavailable) || vulnStatus == string(vuln.StatusIncomplete) || strings.TrimSpace(vulnStatus) == "" {
+			fail(CodeVulnerabilityUnavailable, "vulnerability provider verification is required by policy")
+		}
+	}
+	return e.finish(dec)
+}
+
+func (e *Engine) checkGraphNodes(g *depgraph.Graph, fail func(code, msg string)) {
 	sources := make(map[string]struct{}, len(g.Nodes))
 	scripts := false
+	seenDenied := make(map[string]struct{})
 	for _, n := range g.Nodes {
+		nEco := strings.ToLower(strings.TrimSpace(n.Ecosystem))
+		if nEco == "" {
+			nEco = strings.ToLower(strings.TrimSpace(g.Ecosystem))
+		}
+		canon := strings.ToLower(strings.TrimSpace(n.Name))
+		if parsed, perr := pkgid.Parse(nEco, n.Name+"@"+n.Version, pkgid.Options{}); perr == nil && parsed.CanonicalName != "" {
+			canon = parsed.CanonicalName
+		} else if nEco == pkgid.EcosystemPyPI {
+			if parsedPy, perr2 := pkgid.Parse(nEco, n.Name+"=="+n.Version, pkgid.Options{}); perr2 == nil && parsedPy.CanonicalName != "" {
+				canon = parsedPy.CanonicalName
+			}
+		}
+		key := nEco + ":" + canon
+		if _, denied := e.deny[key]; denied || containsNormalized(e.deny, canon) {
+			if _, dup := seenDenied[key]; !dup {
+				seenDenied[key] = struct{}{}
+				fail(CodePackageDenied, "package "+key+" is explicitly denied")
+			}
+		}
 		sources[string(n.Source)] = struct{}{}
 		if n.HasInstallScript {
 			scripts = true
@@ -571,7 +665,6 @@ func (e *Engine) EvaluateGraph(g *depgraph.Graph, now time.Time) Decision {
 	if scripts && !e.policy.AllowInstallScripts {
 		fail(CodeInstallScriptProhibited, "resolved dependency set contains install lifecycle scripts")
 	}
-	return e.finish(dec)
 }
 
 func (e *Engine) finish(dec Decision) Decision {

@@ -43,10 +43,15 @@ var blockedSpecialPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("64:ff9b::/96"),   // NAT64 Well-Known Prefix (RFC 6052)
 	netip.MustParsePrefix("64:ff9b:1::/48"), // NAT64 Local-Use Prefix (RFC 8215)
 	netip.MustParsePrefix("100::/64"),       // Discard-Only (RFC 6666)
+	netip.MustParsePrefix("2001::/23"),      // IETF Protocol Assignments incl. Teredo & Benchmarking (RFC 2928 / IANA)
 	netip.MustParsePrefix("2001::/32"),      // Teredo Tunneling (RFC 4380)
 	netip.MustParsePrefix("2001:2::/48"),    // Benchmarking (RFC 5180)
+	netip.MustParsePrefix("2001:10::/28"),   // Deprecated ORCHID (RFC 4843)
+	netip.MustParsePrefix("2001:20::/28"),   // ORCHIDv2 (RFC 7343)
 	netip.MustParsePrefix("2001:db8::/32"),  // Documentation (RFC 3849)
 	netip.MustParsePrefix("2002::/16"),      // 6to4 Tunneling (RFC 3056)
+	netip.MustParsePrefix("3fff::/20"),      // IPv6 Documentation Prefix (RFC 9637)
+	netip.MustParsePrefix("5f00::/16"),      // Segment Routing SRv6 SIDs (RFC 9602)
 	netip.MustParsePrefix("fc00::/7"),       // Unique Local Addresses (RFC 4193)
 	netip.MustParsePrefix("fe80::/10"),      // Link-Local Unicast (RFC 4291)
 	netip.MustParsePrefix("fec0::/10"),      // Deprecated Site-Local (RFC 3879)
@@ -104,17 +109,41 @@ func AllowLoopbackForURL(u *url.URL, allowInsecureHTTP bool) bool {
 	return allowInsecureHTTP && IsExplicitLoopbackHost(u.Hostname())
 }
 
+// Resolver abstracts hostname IP resolution for deterministic SSRF/rebinding testing.
+type Resolver interface {
+	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
+}
+
 // SafeDialContext returns a DialContext function that resolves the target hostname,
 // validates every returned IP against ValidateIP, and connects strictly to a validated
 // IP literal to prevent DNS-rebinding TOCTOU SSRF.
 func SafeDialContext(allowLoopback bool, base *net.Dialer) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	return SafeDialContextWithResolver(allowLoopback, base, net.DefaultResolver)
+}
+
+// SafeDialContextWithResolver behaves identically to SafeDialContext with an explicit DNS resolver.
+func SafeDialContextWithResolver(allowLoopback bool, base *net.Dialer, resolver Resolver) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	if base == nil {
 		base = &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	}
+	if resolver == nil {
+		resolver = net.DefaultResolver
 	}
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid address %q: %v", ErrBlockedAddress, addr, err)
+		}
+		// Reject zone-qualified literals (e.g. fe80::1%eth0) immediately before touching DNS.
+		if parsedAddr, perr := netip.ParseAddr(host); perr == nil {
+			if parsedAddr.Zone() != "" {
+				return nil, fmt.Errorf("%w: zone-qualified IP %q rejected", ErrBlockedAddress, host)
+			}
+			ip := net.IP(parsedAddr.AsSlice())
+			if err := ValidateIP(ip, allowLoopback); err != nil {
+				return nil, err
+			}
+			return base.DialContext(ctx, network, net.JoinHostPort(parsedAddr.Unmap().String(), port))
 		}
 		if ip := net.ParseIP(host); ip != nil {
 			if err := ValidateIP(ip, allowLoopback); err != nil {
@@ -123,7 +152,7 @@ func SafeDialContext(allowLoopback bool, base *net.Dialer) func(ctx context.Cont
 			return base.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
 		}
 
-		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		addrs, err := resolver.LookupIPAddr(ctx, host)
 		if err != nil {
 			return nil, err
 		}
@@ -131,6 +160,9 @@ func SafeDialContext(allowLoopback bool, base *net.Dialer) func(ctx context.Cont
 			return nil, fmt.Errorf("%w: no addresses for %q", ErrBlockedAddress, host)
 		}
 		for _, a := range addrs {
+			if a.Zone != "" {
+				return nil, fmt.Errorf("%w: zone-qualified resolved IP %s%%%s", ErrBlockedAddress, a.IP, a.Zone)
+			}
 			if verr := ValidateIP(a.IP, allowLoopback); verr != nil {
 				return nil, verr
 			}
@@ -161,9 +193,11 @@ func NewHTTPTransport(allowLoopback bool, responseHeaderTimeout time.Duration) *
 		TLSClientConfig: &tls.Config{
 			MinVersion: tls.VersionTLS12,
 		},
-		MaxIdleConns:          8,
-		IdleConnTimeout:       30 * time.Second,
-		TLSHandshakeTimeout:   5 * time.Second,
-		ResponseHeaderTimeout: responseHeaderTimeout,
+		MaxIdleConns:           8,
+		MaxIdleConnsPerHost:    4,
+		MaxResponseHeaderBytes: 64 << 10,
+		IdleConnTimeout:        30 * time.Second,
+		TLSHandshakeTimeout:    5 * time.Second,
+		ResponseHeaderTimeout:  responseHeaderTimeout,
 	}
 }

@@ -9,6 +9,7 @@ function New-IsolatedCopy {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kv-mut04-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     Copy-Item (Join-Path $Root "go.mod") $tmp -Force
+    Copy-Item (Join-Path $Root "go.sum") $tmp -Force
     Copy-Item (Join-Path $Root "cmd") (Join-Path $tmp "cmd") -Recurse -Force
     Copy-Item (Join-Path $Root "internal") (Join-Path $tmp "internal") -Recurse -Force
     Copy-Item (Join-Path $Root "testdata") (Join-Path $tmp "testdata") -Recurse -Force
@@ -82,7 +83,7 @@ $mutants = @(
     @{
         Name    = "M10_sandbox_allow_reading_identity_approval_stores"
         File    = "internal\sandbox\hostcontext.go"
-        Find    = 'for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
+        Find    = 'for _, single := range []string{h.AuditDir, h.StateDir, h.IdentityDir, h.ApprovalDir, h.SnapshotDir, h.RecoveryDir, h.TrustRootDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
         Replace = 'for _, single := range []string{h.AuditDir, h.StateDir} {' + "`n" + "`t`t" + 'if single != "" {' + "`n" + "`t`t`t" + 'readProtected = append(readProtected, single)'
         Pkg     = "./internal/sandbox"
     }

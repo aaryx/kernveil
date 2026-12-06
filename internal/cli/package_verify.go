@@ -85,14 +85,20 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 	storeDir := fs.String("store", "", "optional artifact store for the verified file")
 	osvEnabled := fs.Bool("osv", false, "query the OSV API for this exact version")
 	sigstoreRoot := fs.String("sigstore-root", "", "trusted Sigstore TrustRootStore directory")
+	historicalRoot := fs.String("historical-root-id", "", "explicit rotated/retired root_id for historical audit")
+	requireGHHosted := fs.Bool("require-github-hosted", false, "require Fulcio github-hosted runner OID extension")
 	var envFlag repeatedFlag
 	var keyFlags repeatedFlag
+	var predicates repeatedFlag
+	var builders repeatedFlag
 	var oidcIssuers repeatedFlag
 	var certSANs repeatedFlag
 	var sourceRepos repeatedFlag
 	var workflows repeatedFlag
 	fs.Var(&envFlag, "provenance", "attestation envelope or bundle to verify (repeatable; one used)")
 	fs.Var(&keyFlags, "trusted-key", "trusted Ed25519 key id=hex (repeatable)")
+	fs.Var(&predicates, "predicate-type", "allowed predicate type (repeatable)")
+	fs.Var(&builders, "builder", "allowed builder id (repeatable)")
 	fs.Var(&oidcIssuers, "oidc-issuer", "allowed OIDC issuer for rooted Sigstore verification")
 	fs.Var(&certSANs, "cert-san", "allowed certificate SAN for rooted Sigstore verification")
 	fs.Var(&sourceRepos, "source-repo", "allowed source repository URL")
@@ -165,9 +171,13 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 			return ExitIntegrityFailed
 		}
 		sigProv = &provenance.SigstoreProvider{
-			RootStore:              trStore,
-			AllowedOIDCIssuers:     oidcIssuers,
-			AllowedCertificateSANs: certSANs,
+			RootStore:                 trStore,
+			AllowHistoricalRootID:     *historicalRoot,
+			RequireGitHubHostedRunner: *requireGHHosted,
+			AllowedPredicateTypes:     predicates,
+			AllowedBuilders:           builders,
+			AllowedOIDCIssuers:        oidcIssuers,
+			AllowedCertificateSANs:    certSANs,
 		}
 	}
 
@@ -196,7 +206,12 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 	}
 	switch {
 	case len(trusted) > 0:
-		provProvider = &provenance.KeyedAttestationProvider{TrustedKeys: trusted, Sigstore: sigProv}
+		provProvider = &provenance.KeyedAttestationProvider{
+			TrustedKeys:           trusted,
+			AllowedPredicateTypes: predicates,
+			AllowedBuilders:       builders,
+			Sigstore:              sigProv,
+		}
 	case sigProv != nil:
 		provProvider = sigProv
 	}
@@ -206,6 +221,7 @@ func runPackageVerify(ctx context.Context, command string, args []string, ioCfg 
 	}
 	exp := provenance.Expected{
 		Ecosystem: *eco, Name: identity.CanonicalName, Version: identity.ExactVersion, Digests: expectedDigests,
+		PredicateTypes: predicates, BuilderIDs: builders,
 		AllowedSourceRepos: sourceRepos, AllowedOIDCIssuers: oidcIssuers, AllowedCertificateSANs: certSANs, AllowedWorkflows: workflows,
 	}
 	var provRes provenance.Result

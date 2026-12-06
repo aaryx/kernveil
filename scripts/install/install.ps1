@@ -12,7 +12,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = 'v0.7.0-rc.1',
+    [string]$Version = 'v0.8.0-rc.1',
     [string]$BinDir = (Join-Path $env:LOCALAPPDATA 'kernveil\bin'),
     [string]$LocalDir = '',
     [string]$BaseUrl = '',

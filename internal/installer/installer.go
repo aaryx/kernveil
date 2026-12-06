@@ -89,6 +89,7 @@ type SandboxOptions struct {
 	ApprovalDir  string
 	SnapshotDir  string
 	RecoveryDir  string
+	TrustRootDir string
 	HostContext  *sandbox.HostContext
 }
 
@@ -137,6 +138,9 @@ func runViaRuntimeExec(ctx context.Context, spec Spec, sb *SandboxOptions) (Resu
 		rxSpec.StateDir = sb.StateDir
 		rxSpec.IdentityDir = sb.IdentityDir
 		rxSpec.ApprovalDir = sb.ApprovalDir
+		rxSpec.SnapshotDir = sb.SnapshotDir
+		rxSpec.RecoveryDir = sb.RecoveryDir
+		rxSpec.TrustRootDir = sb.TrustRootDir
 		rxSpec.HostContext = sb.HostContext
 	}
 	rr, err := runtimeexec.Run(runCtx, rxSpec, spec.MaxOutputBytes)
@@ -235,6 +239,19 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 	if err := m.Plan.ValidateStrict(now().UTC(), m.Engine.PolicyDigest()); err != nil {
 		return m.deny(out, CodeDeniedPlan, "installation plan rejected: "+err.Error())
 	}
+	planDec := m.Engine.EvaluatePlanMeta(
+		m.Plan.Ecosystem,
+		m.Plan.RootIdentity,
+		&m.Plan.Graph,
+		m.Plan.Verification.ArtifactDigestVerified,
+		m.Plan.Verification.ClosureEstablished || m.Plan.Verification.PinnedSetComplete,
+		m.Plan.Verification.ProvenanceStatus,
+		m.Plan.Verification.VulnerabilityStatus,
+		now().UTC(),
+	)
+	if !planDec.Allowed {
+		return m.deny(out, CodeDeniedPolicy, "installation plan violates supply-chain policy: "+planDec.Explanation)
+	}
 	if !req.Confirm {
 		return m.deny(out, CodeDeniedConfirmation, "explicit confirmation is required to install")
 	}
@@ -274,7 +291,8 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 		if hc == nil {
 			resolved := sandbox.ResolveHostContext(m.Sandbox.AuditPath, m.Sandbox.StateDir, nil, nil, []string{m.Store.Root()}, nil).
 				WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir).
-				WithRecoveryStores(m.Sandbox.SnapshotDir, m.Sandbox.RecoveryDir)
+				WithRecoveryStores(m.Sandbox.SnapshotDir, m.Sandbox.RecoveryDir).
+				WithTrustRootStore(m.Sandbox.TrustRootDir)
 			hc = &resolved
 		} else {
 			copyHC := *hc
@@ -284,6 +302,9 @@ func (m *Mediator) Apply(ctx context.Context, req Request) (Outcome, error) {
 			copyHC = copyHC.WithAuthStores(m.Sandbox.IdentityDir, m.Sandbox.ApprovalDir)
 			if m.Sandbox.SnapshotDir != "" || m.Sandbox.RecoveryDir != "" {
 				copyHC = copyHC.WithRecoveryStores(m.Sandbox.SnapshotDir, m.Sandbox.RecoveryDir)
+			}
+			if m.Sandbox.TrustRootDir != "" {
+				copyHC = copyHC.WithTrustRootStore(m.Sandbox.TrustRootDir)
 			}
 			hc = &copyHC
 		}

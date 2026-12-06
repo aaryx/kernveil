@@ -55,6 +55,13 @@ func runConfined(ctx context.Context, spec launchSpec, journal *audit.Journal, r
 	defer closeAll(cfgR, statusR, ackR)
 
 	cmd := exec.CommandContext(ctx, resolvedSelf, Stage2Subcommand)
+	cmd.Cancel = func() error {
+		if cmd.Process != nil {
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			return cmd.Process.Kill()
+		}
+		return nil
+	}
 	cmd.Dir = spec.WorkDir
 	cmd.Env = spec.Env
 	cmd.Stdin = os.Stdin
@@ -470,7 +477,7 @@ type ConfinedProcess struct {
 	stderrBuf     *tailBuffer
 	exited        chan struct{}
 	waitErr       error
-	waitDone      chan error
+	shutdownErr   error
 	shutdownGrace time.Duration
 	closeOnce     sync.Once
 
@@ -500,16 +507,25 @@ func (p *ConfinedProcess) RecentStderr() string {
 }
 
 // WaitDone signals completion with the final exit/cleanup status.
+// Every concurrent caller receives an independent buffered channel carrying the terminal waitErr.
 func (p *ConfinedProcess) WaitDone() <-chan error {
-	select {
-	case <-p.exited:
-		ch := make(chan error, 1)
-		ch <- p.waitErr
+	ch := make(chan error, 1)
+	if p == nil {
 		close(ch)
 		return ch
-	default:
-		return p.waitDone
 	}
+	select {
+	case <-p.exited:
+		ch <- p.waitErr
+		close(ch)
+	default:
+		go func() {
+			<-p.exited
+			ch <- p.waitErr
+			close(ch)
+		}()
+	}
+	return ch
 }
 
 // Result waits until the process exits and returns the full recorded session Result.
@@ -526,7 +542,6 @@ func (p *ConfinedProcess) Shutdown() error {
 	if p == nil {
 		return nil
 	}
-	var err error
 	p.closeOnce.Do(func() {
 		if p.stdin != nil {
 			_ = p.stdin.Close()
@@ -539,7 +554,7 @@ func (p *ConfinedProcess) Shutdown() error {
 		defer timer.Stop()
 		select {
 		case <-p.exited:
-			err = p.waitErr
+			p.shutdownErr = p.waitErr
 			return
 		case <-timer.C:
 			if p.cmd != nil && p.cmd.Process != nil {
@@ -548,13 +563,13 @@ func (p *ConfinedProcess) Shutdown() error {
 			}
 			select {
 			case <-p.exited:
-				err = p.waitErr
+				p.shutdownErr = p.waitErr
 			case <-time.After(2 * time.Second):
-				err = errors.New("timed out waiting for confined process reap after kill")
+				p.shutdownErr = errors.New("timed out waiting for confined process reap after kill")
 			}
 		}
 	})
-	return err
+	return p.shutdownErr
 }
 
 func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec, journal *audit.Journal, ownJournal bool, res *Result) (*ConfinedProcess, *launchFailure) {
@@ -585,7 +600,7 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 		closeAll(cfgR, cfgW, statusR, statusW, ackR, ackW)
 	}
 
-	cmd := exec.CommandContext(ctx, resolvedSelf, Stage2Subcommand)
+	cmd := exec.Command(resolvedSelf, Stage2Subcommand)
 	cmd.Dir = spec.WorkDir
 	cmd.Env = spec.Env
 	stdinPipe, err := cmd.StdinPipe()
@@ -662,6 +677,19 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	}
 	res.WorkloadPID = cmd.Process.Pid
 	closeAll(cfgR, statusW, ackR)
+
+	handshakeDone := make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			if cmd.Process != nil {
+				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+				_ = cmd.Process.Kill()
+			}
+		case <-handshakeDone:
+		}
+	}()
+	defer close(handshakeDone)
 
 	stderrBuf := &tailBuffer{max: 64 * 1024}
 	var stderrWG sync.WaitGroup
@@ -751,14 +779,12 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 	res.State = StateRunning
 
 	exited := make(chan struct{})
-	waitDone := make(chan error, 1)
 	proc := &ConfinedProcess{
 		cmd:           cmd,
 		stdin:         stdinPipe,
 		stdout:        stdoutPipe,
 		stderrBuf:     stderrBuf,
 		exited:        exited,
-		waitDone:      waitDone,
 		shutdownGrace: req.ShutdownGrace,
 		result:        *res,
 	}
@@ -808,8 +834,6 @@ func startConfinedInteractive(ctx context.Context, req Request, spec launchSpec,
 
 		proc.waitErr = waitErr
 		close(exited)
-		waitDone <- waitErr
-		close(waitDone)
 	}()
 
 	go func() {

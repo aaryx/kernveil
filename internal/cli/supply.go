@@ -346,11 +346,12 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		profileID := fs.String("profile", "sigstore-public-good", "trust profile identifier")
 		rootID := fs.String("root-id", "", "root record identifier (required)")
 		filePath := fs.String("file", "", "Sigstore trusted_root.json file path (required)")
+		updaterPubKey := fs.String("updater-pubkey", "", "optional pinned 32-byte hex Ed25519 public key required to sign future root updates")
 		ttlHours := fs.Int("ttl-hours", 720, "validity window hours before root staleness")
 		note := fs.String("note", "", "optional audit note")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *ttlHours <= 0 {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root init --store <dir> --root-id <id> --file <trusted_root.json> [--ttl-hours 720] [--json]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root init --store <dir> --root-id <id> --file <trusted_root.json> [--updater-pubkey <hex>] [--ttl-hours 720] [--json]")
 			return ExitUsageOrConfig
 		}
 		raw, err := os.ReadFile(*filePath)
@@ -364,7 +365,7 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 			return ExitIntegrityFailed
 		}
 		now := time.Now().UTC()
-		rec, err := store.InitRoot(*profileID, *rootID, raw, now.Add(time.Duration(*ttlHours)*time.Hour), now, *note)
+		rec, err := store.InitRootWithUpdater(*profileID, *rootID, raw, now.Add(time.Duration(*ttlHours)*time.Hour), now, *note, *updaterPubKey)
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
 			return ExitIntegrityFailed
@@ -382,11 +383,13 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 		version := fs.Uint64("version", 0, "monotonic root version > active version (required)")
 		filePath := fs.String("file", "", "Sigstore trusted_root.json file path (required)")
 		expectedSHA := fs.String("sha256", "", "optional expected SHA-256 digest pin")
-		ttlHours := fs.Int("ttl-hours", 720, "validity window hours")
+		updateSig := fs.String("update-sig", "", "Ed25519ctx update signature hex (required when store pins updater-pubkey)")
+		expiresAtFlag := fs.String("expires-at", "", "optional explicit RFC3339Nano expires_at_utc matching signed update")
+		ttlHours := fs.Int("ttl-hours", 720, "validity window hours when --expires-at is omitted")
 		note := fs.String("note", "", "optional audit note")
 		asJSON := fs.Bool("json", false, "output JSON")
 		if err := fs.Parse(args[1:]); err != nil || *storeDir == "" || *rootID == "" || *filePath == "" || *version == 0 || *ttlHours <= 0 {
-			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root update --store <dir> --root-id <id> --version <N> --file <trusted_root.json> [--sha256 <hex>] [--json]")
+			fmt.Fprintln(ioCfg.Stderr, "usage: kernveil provenance root update --store <dir> --root-id <id> --version <N> --file <trusted_root.json> [--sha256 <hex>] [--update-sig <hex>] [--expires-at <rfc3339>] [--json]")
 			return ExitUsageOrConfig
 		}
 		raw, err := os.ReadFile(*filePath)
@@ -400,9 +403,21 @@ func runProvenanceRoot(args []string, ioCfg IO) int {
 			return ExitIntegrityFailed
 		}
 		now := time.Now().UTC()
-		rec, err := store.UpdateRoot(*rootID, *version, raw, *expectedSHA, now.Add(time.Duration(*ttlHours)*time.Hour), now, *note)
+		expTime := now.Add(time.Duration(*ttlHours) * time.Hour)
+		if strings.TrimSpace(*expiresAtFlag) != "" {
+			parsedExp, perr := time.Parse(time.RFC3339Nano, strings.TrimSpace(*expiresAtFlag))
+			if perr != nil {
+				fmt.Fprintf(ioCfg.Stderr, "error: invalid --expires-at: %v\n", perr)
+				return ExitUsageOrConfig
+			}
+			expTime = parsedExp.UTC()
+		}
+		rec, err := store.UpdateRootSigned(*rootID, *version, raw, *expectedSHA, expTime, now, *note, *updateSig)
 		if err != nil {
 			fmt.Fprintf(ioCfg.Stderr, "error: %v\n", err)
+			if errorsIs(err, provenance.ErrTrustRootUnauthorized) {
+				return ExitPolicyDenied
+			}
 			return ExitIntegrityFailed
 		}
 		if *asJSON {
@@ -494,6 +509,19 @@ func runInstallPlan(ctx context.Context, args []string, ioCfg IO) int {
 	storeDir := fs.String("store", "", "verified artifact store directory")
 	name := fs.String("name", "", "root package name (optional; derived from the lockfile)")
 	version := fs.String("version", "", "root package exact version (optional; derived from the lockfile)")
+	provPath := fs.String("provenance", "", "optional provenance bundle/envelope file for root artifact verification")
+	sigstoreRoot := fs.String("sigstore-root", "", "trusted Sigstore TrustRootStore directory for rooted provenance")
+	requireGHHosted := fs.Bool("require-github-hosted", false, "require Fulcio github-hosted runner OID extension")
+	var keyFlags repeatedFlag
+	var oidcIssuers repeatedFlag
+	var certSANs repeatedFlag
+	var sourceRepos repeatedFlag
+	var workflows repeatedFlag
+	fs.Var(&keyFlags, "trusted-key", "trusted Ed25519 key id=hex (repeatable)")
+	fs.Var(&oidcIssuers, "oidc-issuer", "allowed OIDC issuer for rooted Sigstore verification")
+	fs.Var(&certSANs, "cert-san", "allowed certificate SAN for rooted Sigstore verification")
+	fs.Var(&sourceRepos, "source-repo", "allowed source repository URL")
+	fs.Var(&workflows, "workflow", "allowed GitHub Actions workflow URI/ref")
 	ttl := fs.Int("ttl-minutes", 15, "plan lifetime in minutes")
 	auditPath := fs.String("audit", "", "optional audit journal path")
 	asJSON := fs.Bool("json", false, "output JSON")
@@ -640,6 +668,89 @@ func runInstallPlan(ctx context.Context, args []string, ioCfg IO) int {
 			verifiedAll = false
 		}
 	}
+
+	provStatus := string(provenance.StatusUnsupported)
+	if *provPath != "" {
+		rawProv, rerr := os.ReadFile(*provPath)
+		if rerr != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: read provenance: %v\n", rerr)
+			return ExitRuntimeError
+		}
+		trusted := map[string]ed25519PublicKey{}
+		for _, raw := range keyFlags {
+			id, val, ok := strings.Cut(raw, "=")
+			if !ok {
+				fmt.Fprintln(ioCfg.Stderr, "error: --trusted-key must be id=hex")
+				return ExitUsageOrConfig
+			}
+			kID, kPub, kErr := provenance.ParseTrustedKeyHex(id, val)
+			if kErr != nil {
+				fmt.Fprintf(ioCfg.Stderr, "error: %v\n", kErr)
+				return ExitUsageOrConfig
+			}
+			trusted[kID] = kPub
+		}
+		var sigProv *provenance.SigstoreProvider
+		if *sigstoreRoot != "" {
+			trStore, serr := provenance.OpenTrustRootStore(*sigstoreRoot)
+			if serr != nil {
+				fmt.Fprintf(ioCfg.Stderr, "error: open sigstore trust root store: %v\n", serr)
+				return ExitIntegrityFailed
+			}
+			sigProv = &provenance.SigstoreProvider{
+				RootStore:                 trStore,
+				RequireGitHubHostedRunner: *requireGHHosted,
+				AllowedOIDCIssuers:        oidcIssuers,
+				AllowedCertificateSANs:    certSANs,
+			}
+		}
+		var expectedDigests []artifact.Digest
+		for _, rec := range records {
+			expectedDigests = append(expectedDigests, rec.Digests...)
+		}
+		exp := provenance.Expected{
+			Ecosystem: *eco, Name: rootID.CanonicalName, Version: rootID.ExactVersion,
+			Digests: expectedDigests, AllowedSourceRepos: sourceRepos,
+			AllowedOIDCIssuers: oidcIssuers, AllowedCertificateSANs: certSANs, AllowedWorkflows: workflows,
+		}
+		var pRes provenance.Result
+		switch {
+		case len(trusted) > 0:
+			kap := &provenance.KeyedAttestationProvider{TrustedKeys: trusted, Sigstore: sigProv}
+			pRes, err = kap.VerifyBundle(ctx, rawProv, exp)
+		case sigProv != nil:
+			pRes, err = sigProv.Verify(ctx, rawProv, exp)
+		default:
+			pRes = provenance.Result{Status: provenance.StatusUnsupported, Explanation: "no --trusted-key or --sigstore-root supplied"}
+		}
+		if err != nil {
+			fmt.Fprintf(ioCfg.Stderr, "error: provenance verification: %v\n", err)
+			return ExitRuntimeError
+		}
+		provStatus = string(pRes.Status)
+		if !pRes.Verified {
+			fmt.Fprintf(ioCfg.Stderr, "error: provenance verification rejected (%s): %s\n", pRes.Status, pRes.Explanation)
+			return ExitPolicyDenied
+		}
+	}
+
+	// Enforce non-store graph & provenance policy rules during planning so denylisted packages
+	// or unverified provenance under RequireProvenance=true cannot materialize an install plan.
+	planCheck := engine.EvaluatePlanMeta(
+		*eco,
+		rootID,
+		&g,
+		true, // store verification checked separately when --store is omitted
+		g.Completeness.ClosureEstablished || g.Completeness.PinnedSet,
+		provStatus,
+		string(vuln.StatusUnavailable),
+		time.Now().UTC(),
+	)
+	if !planCheck.Allowed {
+		fmt.Fprintf(ioCfg.Stderr, "error: supply-chain policy denied install plan (%s): %s\n", planCheck.PrimaryReason, planCheck.Explanation)
+		return ExitPolicyDenied
+	}
+
 	plan := installplan.Plan{
 		Ecosystem:          *eco,
 		Operation:          op,
@@ -656,7 +767,7 @@ func runInstallPlan(ctx context.Context, args []string, ioCfg IO) int {
 			ArtifactDigestVerified: verifiedAll,
 			ClosureEstablished:     g.Completeness.ClosureEstablished,
 			PinnedSetComplete:      g.Completeness.PinnedSet,
-			ProvenanceStatus:       string(provenance.StatusUnsupported),
+			ProvenanceStatus:       provStatus,
 			VulnerabilityStatus:    string(vuln.StatusUnavailable),
 		},
 		Restrictions: installRestrictions(engine.Policy()),
@@ -729,6 +840,21 @@ func runInstallVerify(args []string, ioCfg IO) int {
 		verify = plan.ValidateStrict
 	}
 	err = verify(time.Now(), engine.PolicyDigest())
+	if err == nil && *strict {
+		pDec := engine.EvaluatePlanMeta(
+			plan.Ecosystem,
+			plan.RootIdentity,
+			&plan.Graph,
+			plan.Verification.ArtifactDigestVerified,
+			plan.Verification.ClosureEstablished || plan.Verification.PinnedSetComplete,
+			plan.Verification.ProvenanceStatus,
+			plan.Verification.VulnerabilityStatus,
+			time.Now().UTC(),
+		)
+		if !pDec.Allowed {
+			err = fmt.Errorf("%w: %s", installplan.ErrPlanPolicyMismatch, pDec.Explanation)
+		}
+	}
 	report := map[string]any{
 		"valid": err == nil, "plan_id": plan.PlanID, "plan_digest": plan.PlanDigest,
 		"expires_at_utc": plan.ExpiresAtUTC, "strict": *strict,
@@ -772,6 +898,7 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 	stateDir := fs.String("state-dir", ".kernveil-sessions", "session record directory when --profile is set")
 	idDir := fs.String("identity-dir", defaultIdentityDir, "keyring and cryptographic session store directory")
 	appDir := fs.String("approval-dir", defaultApprovalDir, "human approval store directory")
+	trDir := fs.String("trust-root-dir", ".kernveil-trustroots", "provenance trust-root store directory protected from confined writes/reads")
 	sessionID := fs.String("session-id", "", "optional cryptographic kvs-* session id")
 	approvalID := fs.String("approval-id", "", "optional human approval kva-* request id")
 	requireApp := fs.Bool("require-approval", false, "require verified single-use human approval before install")
@@ -813,14 +940,16 @@ func runInstallApply(ctx context.Context, args []string, ioCfg IO) int {
 			artifactDirs = append(artifactDirs, *storeDir)
 		}
 		hc := sandbox.ResolveHostContext(*auditPath, *stateDir, policyDirs, nil, artifactDirs, nil).
-			WithAuthStores(*idDir, *appDir)
+			WithAuthStores(*idDir, *appDir).
+			WithTrustRootStore(*trDir)
 		sbOpts = &installer.SandboxOptions{
-			Profile:     &prof,
-			AuditPath:   *auditPath,
-			StateDir:    *stateDir,
-			IdentityDir: *idDir,
-			ApprovalDir: *appDir,
-			HostContext: &hc,
+			Profile:      &prof,
+			AuditPath:    *auditPath,
+			StateDir:     *stateDir,
+			IdentityDir:  *idDir,
+			ApprovalDir:  *appDir,
+			TrustRootDir: *trDir,
+			HostContext:  &hc,
 		}
 	}
 	commands := map[string]string{}
@@ -1141,7 +1270,8 @@ func installOutcomeExit(out installer.Outcome, err error, jsonCode int) int {
 		out.ReasonCode == installer.CodeDeniedPolicy || out.ReasonCode == installer.CodeDeniedAudit ||
 		out.ReasonCode == installer.CodeDeniedArtifact || out.ReasonCode == installer.CodeDeniedInput ||
 		out.ReasonCode == installer.CodeDeniedInstaller || out.ReasonCode == installer.CodeInputChanged ||
-		out.ReasonCode == installer.CodeDeniedConfinement:
+		out.ReasonCode == installer.CodeDeniedConfinement ||
+		(strings.HasPrefix(out.ReasonCode, "APPROVAL_") && out.ReasonCode != "APPROVAL_STORAGE_UNAVAILABLE"):
 		return ExitPolicyDenied
 	case out.Installed && err == nil && out.ReasonCode == installer.CodeSucceeded:
 		return ExitOK

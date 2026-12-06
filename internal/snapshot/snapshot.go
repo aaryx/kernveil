@@ -69,6 +69,16 @@ type Limits struct {
 	ExcludePrefixes []string
 }
 
+var reservedKERNVEILStoreNames = []string{
+	".kernveil-identity",
+	".kernveil-approvals",
+	".kernveil-audit",
+	".kernveil-snapshots",
+	".kernveil-recovery",
+	".kernveil-sessions",
+	".kernveil-trustroots",
+}
+
 func (l Limits) normalized() Limits {
 	if l.MaxFiles <= 0 {
 		l.MaxFiles = DefaultMaxFiles
@@ -82,6 +92,25 @@ func (l Limits) normalized() Limits {
 	if l.MaxDepth <= 0 {
 		l.MaxDepth = DefaultMaxDepth
 	}
+	seen := make(map[string]struct{}, len(l.ExcludePrefixes)+len(reservedKERNVEILStoreNames))
+	outExcl := make([]string, 0, len(l.ExcludePrefixes)+len(reservedKERNVEILStoreNames))
+	for _, p := range l.ExcludePrefixes {
+		clean := strings.Trim(filepath.ToSlash(strings.TrimSpace(p)), "/")
+		if clean == "" {
+			continue
+		}
+		if _, dup := seen[clean]; !dup {
+			seen[clean] = struct{}{}
+			outExcl = append(outExcl, clean)
+		}
+	}
+	for _, r := range reservedKERNVEILStoreNames {
+		if _, dup := seen[r]; !dup {
+			seen[r] = struct{}{}
+			outExcl = append(outExcl, r)
+		}
+	}
+	l.ExcludePrefixes = outExcl
 	return l
 }
 
@@ -260,6 +289,13 @@ func ValidateSnapshotRoot(targetRoot, storeDir string, protectedDirs []string) (
 	if home, herr := os.UserHomeDir(); herr == nil && strings.TrimSpace(home) != "" {
 		if sameNormPath(abs, filepath.Clean(home)) {
 			return "", fmt.Errorf("%w: host home directory %q is forbidden", ErrInvalidRoot, abs)
+		}
+	}
+	for _, seg := range strings.Split(filepath.ToSlash(abs), "/") {
+		for _, r := range reservedKERNVEILStoreNames {
+			if strings.EqualFold(seg, r) {
+				return "", fmt.Errorf("%w: KERNVEIL control store directory %q cannot be enrolled as a snapshot root", ErrInvalidRoot, abs)
+			}
 		}
 	}
 

@@ -65,7 +65,7 @@ func (s *SigstoreProvider) verifyWithProfile(raw []byte, exp Expected) (Result, 
 	}
 
 	// Stage 1: Parse untrusted bundle or PEP 740 wrapper cleanly without trusting embedded material.
-	parsedBundle, pepPublisherRepo, err := parseUntrustedSigstoreOrPEP740(raw)
+	candidates, err := parseUntrustedSigstoreOrPEP740(raw)
 	if err != nil {
 		res.Status = StatusMalformed
 		res.Explanation = err.Error()
@@ -132,124 +132,129 @@ func (s *SigstoreProvider) verifyWithProfile(raw []byte, exp Expected) (Result, 
 		return res, nil
 	}
 
-	// Stage 4: Cryptographic, Fulcio chain, SCT, Rekor transparency log, timestamp, identity, and subject digest check.
-	var verifiedResult *verify.VerificationResult
-	var lastVerifyErr error
-	for _, issuer := range issuers {
-		for _, san := range sans {
-			certID, idErr := newIdentityMatcher(issuer, san)
-			if idErr != nil {
-				res.Status = StatusPolicyMismatch
-				res.Explanation = fmt.Sprintf("invalid certificate identity matcher: %v", idErr)
-				return res, nil
+	// Stage 4–6: Evaluate each bounded candidate bundle without trusting unsigned outer PEP 740 fields.
+	var lastFailure Result
+	for _, parsedBundle := range candidates {
+		var verifiedResult *verify.VerificationResult
+		var lastVerifyErr error
+		for _, issuer := range issuers {
+			for _, san := range sans {
+				certID, idErr := newIdentityMatcher(issuer, san)
+				if idErr != nil {
+					res.Status = StatusPolicyMismatch
+					res.Explanation = fmt.Sprintf("invalid certificate identity matcher: %v", idErr)
+					return res, nil
+				}
+				pb := verify.NewPolicy(
+					verify.WithArtifactDigest(strongestAlgo, digestBytes),
+					verify.WithCertificateIdentity(certID),
+				)
+				vr, verr := verifier.Verify(parsedBundle, pb)
+				if verr == nil {
+					verifiedResult = vr
+					break
+				}
+				lastVerifyErr = verr
 			}
-			pb := verify.NewPolicy(
-				verify.WithArtifactDigest(strongestAlgo, digestBytes),
-				verify.WithCertificateIdentity(certID),
-			)
-			vr, verr := verifier.Verify(parsedBundle, pb)
-			if verr == nil {
-				verifiedResult = vr
+			if verifiedResult != nil {
 				break
 			}
-			lastVerifyErr = verr
 		}
-		if verifiedResult != nil {
-			break
+		if verifiedResult == nil {
+			lastFailure = Result{
+				Provider:    s.ID(),
+				Status:      classifySigstoreVerifyError(lastVerifyErr),
+				Explanation: fmt.Sprintf("rooted sigstore verification failed against root %q v%d: %v", rootRec.RootID, rootRec.Version, lastVerifyErr),
+			}
+			continue
 		}
-	}
-	if verifiedResult == nil {
-		res.Status = classifySigstoreVerifyError(lastVerifyErr)
-		res.Explanation = fmt.Sprintf("rooted sigstore verification failed against root %q v%d: %v", rootRec.RootID, rootRec.Version, lastVerifyErr)
-		return res, nil
-	}
 
-	// Stage 5: Extract verified signer identity, leaf certificate OID extensions, subject, and statement claims.
-	var leafExtIssuer, leafRepo, leafRunnerEnv, leafBuildSignerURI, leafBuildConfigURI string
-	if verifiedResult.Signature != nil && verifiedResult.Signature.Certificate != nil {
-		cert := verifiedResult.Signature.Certificate
-		res.SignerID = cert.SubjectAlternativeName
-		leafExtIssuer = cert.Extensions.Issuer
-		leafRepo = strings.TrimSpace(cert.Extensions.SourceRepositoryURI)
-		leafRunnerEnv = strings.TrimSpace(cert.Extensions.RunnerEnvironment)
-		leafBuildSignerURI = strings.TrimSpace(cert.Extensions.BuildSignerURI)
-		leafBuildConfigURI = strings.TrimSpace(cert.Extensions.BuildConfigURI)
-		if leafRepo != "" {
-			res.SourceRepo = leafRepo
+		candRes := Result{
+			Provider:      s.ID(),
+			SubjectDigest: strings.ToLower(strongestAlgo) + ":" + strings.ToLower(strongestHex),
 		}
-	}
-	if res.SignerID == "" && verifiedResult.VerifiedIdentity != nil {
-		if sanVal := verifiedResult.VerifiedIdentity.SubjectAlternativeName.SubjectAlternativeName; sanVal != "" {
-			res.SignerID = sanVal
-		} else {
-			res.SignerID = verifiedResult.VerifiedIdentity.SubjectAlternativeName.Regexp.String()
+		var leafRepo, leafRunnerEnv, leafBuildSignerURI, leafBuildConfigURI string
+		if verifiedResult.Signature != nil && verifiedResult.Signature.Certificate != nil {
+			cert := verifiedResult.Signature.Certificate
+			candRes.SignerID = cert.SubjectAlternativeName
+			leafRepo = strings.TrimSpace(cert.Extensions.SourceRepositoryURI)
+			leafRunnerEnv = strings.TrimSpace(cert.Extensions.RunnerEnvironment)
+			leafBuildSignerURI = strings.TrimSpace(cert.Extensions.BuildSignerURI)
+			leafBuildConfigURI = strings.TrimSpace(cert.Extensions.BuildConfigURI)
+			if leafRepo != "" {
+				candRes.SourceRepo = leafRepo
+			}
 		}
-	}
-	_ = leafExtIssuer
-	if res.SourceRepo == "" {
-		res.SourceRepo = pepPublisherRepo
-	}
-	res.SubjectDigest = strings.ToLower(strongestAlgo) + ":" + strings.ToLower(strongestHex)
+		if candRes.SignerID == "" && verifiedResult.VerifiedIdentity != nil {
+			if sanVal := verifiedResult.VerifiedIdentity.SubjectAlternativeName.SubjectAlternativeName; sanVal != "" {
+				candRes.SignerID = sanVal
+			} else {
+				candRes.SignerID = verifiedResult.VerifiedIdentity.SubjectAlternativeName.Regexp.String()
+			}
+		}
 
-	if verifiedResult.Statement != nil {
-		res.PredicateType = verifiedResult.Statement.PredicateType
-		stmtJSON, merr := protojson.Marshal(verifiedResult.Statement)
-		if merr == nil {
-			var parsedStmt intotoStatement
-			if json.Unmarshal(stmtJSON, &parsedStmt) == nil {
-				if bID := extractBuilderID(parsedStmt); bID != "" {
-					res.BuilderID = bID
-				}
-				if sRepo := extractSourceRepo(parsedStmt); sRepo != "" && res.SourceRepo == "" {
-					res.SourceRepo = sRepo
+		if verifiedResult.Statement != nil {
+			candRes.PredicateType = verifiedResult.Statement.PredicateType
+			stmtJSON, merr := protojson.Marshal(verifiedResult.Statement)
+			if merr == nil {
+				var parsedStmt intotoStatement
+				if json.Unmarshal(stmtJSON, &parsedStmt) == nil {
+					if bID := extractBuilderID(parsedStmt); bID != "" {
+						candRes.BuilderID = bID
+					}
+					if sRepo := extractSourceRepo(parsedStmt); sRepo != "" && candRes.SourceRepo == "" {
+						candRes.SourceRepo = sRepo
+					}
 				}
 			}
 		}
-	}
 
-	// Stage 6: Policy evaluation strictly independent from cryptographic signature check.
-	if s.RequireGitHubHostedRunner {
-		if leafRunnerEnv != "github-hosted" {
-			res.Status = StatusPolicyMismatch
-			res.Explanation = fmt.Sprintf("runner_environment %q is not github-hosted", leafRunnerEnv)
-			return res, nil
+		if s.RequireGitHubHostedRunner && leafRunnerEnv != "github-hosted" {
+			candRes.Status = StatusPolicyMismatch
+			candRes.Explanation = fmt.Sprintf("runner_environment %q is not github-hosted", leafRunnerEnv)
+			lastFailure = candRes
+			continue
 		}
-	}
+		allowedPreds := mergeNonEmpty(exp.PredicateTypes, s.AllowedPredicateTypes)
+		if len(allowedPreds) > 0 && !contains(allowedPreds, candRes.PredicateType) {
+			candRes.Status = StatusPolicyMismatch
+			candRes.Explanation = fmt.Sprintf("predicate type %q is not permitted by provenance policy", candRes.PredicateType)
+			lastFailure = candRes
+			continue
+		}
+		allowedBuilders := mergeNonEmpty(exp.BuilderIDs, s.AllowedBuilders)
+		if len(allowedBuilders) > 0 && !contains(allowedBuilders, candRes.BuilderID) {
+			candRes.Status = StatusPolicyMismatch
+			candRes.Explanation = fmt.Sprintf("builder identity %q is not permitted by provenance policy", candRes.BuilderID)
+			lastFailure = candRes
+			continue
+		}
+		if err := enforceSourceRepo(candRes.SourceRepo, exp.AllowedSourceRepos); err != nil {
+			candRes.Status = StatusPolicyMismatch
+			candRes.Explanation = err.Error()
+			lastFailure = candRes
+			continue
+		}
+		if len(exp.AllowedWorkflows) > 0 {
+			workflow := leafBuildSignerURI
+			if workflow == "" {
+				workflow = leafBuildConfigURI
+			}
+			if workflow == "" || !matchesAnyPrefixOrExact(workflow, exp.AllowedWorkflows) {
+				candRes.Status = StatusPolicyMismatch
+				candRes.Explanation = fmt.Sprintf("workflow identity %q is not allowed by provenance policy", workflow)
+				lastFailure = candRes
+				continue
+			}
+		}
 
-	allowedPreds := mergeNonEmpty(exp.PredicateTypes, s.AllowedPredicateTypes)
-	if len(allowedPreds) > 0 && !contains(allowedPreds, res.PredicateType) {
-		res.Status = StatusPolicyMismatch
-		res.Explanation = fmt.Sprintf("predicate type %q is not permitted by provenance policy", res.PredicateType)
-		return res, nil
+		candRes.Status = StatusVerified
+		candRes.Verified = true
+		candRes.Explanation = fmt.Sprintf("Sigstore bundle verified against active trust root %q (v%d), Fulcio SCT, Rekor Tlog, OIDC issuer/SAN identity, and %s subject digest",
+			rootRec.RootID, rootRec.Version, candRes.SubjectDigest)
+		return candRes, nil
 	}
-	allowedBuilders := mergeNonEmpty(exp.BuilderIDs, s.AllowedBuilders)
-	if len(allowedBuilders) > 0 && !contains(allowedBuilders, res.BuilderID) {
-		res.Status = StatusPolicyMismatch
-		res.Explanation = fmt.Sprintf("builder identity %q is not permitted by provenance policy", res.BuilderID)
-		return res, nil
-	}
-	if err := enforceSourceRepo(res.SourceRepo, exp.AllowedSourceRepos); err != nil {
-		res.Status = StatusPolicyMismatch
-		res.Explanation = err.Error()
-		return res, nil
-	}
-	if len(exp.AllowedWorkflows) > 0 {
-		workflow := leafBuildSignerURI
-		if workflow == "" {
-			workflow = leafBuildConfigURI
-		}
-		if workflow == "" || !matchesAnyPrefixOrExact(workflow, exp.AllowedWorkflows) {
-			res.Status = StatusPolicyMismatch
-			res.Explanation = fmt.Sprintf("workflow identity %q is not allowed by provenance policy", workflow)
-			return res, nil
-		}
-	}
-
-	res.Status = StatusVerified
-	res.Verified = true
-	res.Explanation = fmt.Sprintf("Sigstore bundle verified against active trust root %q (v%d), Fulcio SCT, Rekor Tlog, OIDC issuer/SAN identity, and %s subject digest",
-		rootRec.RootID, rootRec.Version, res.SubjectDigest)
-	return res, nil
+	return lastFailure, nil
 }
 
 func newIdentityMatcher(issuer, san string) (verify.CertificateIdentity, error) {
@@ -259,35 +264,39 @@ func newIdentityMatcher(issuer, san string) (verify.CertificateIdentity, error) 
 	return verify.NewShortCertificateIdentity(issuer, "", san, "")
 }
 
-func parseUntrustedSigstoreOrPEP740(raw []byte) (*bundle.Bundle, string, error) {
+func parseUntrustedSigstoreOrPEP740(raw []byte) ([]*bundle.Bundle, error) {
 	var probe struct {
 		Version            int             `json:"version"`
 		MediaType          string          `json:"mediaType"`
 		AttestationBundles json.RawMessage `json:"attestation_bundles"`
 	}
 	if err := json.Unmarshal(raw, &probe); err != nil {
-		return nil, "", fmt.Errorf("invalid provenance JSON: %w", err)
+		return nil, fmt.Errorf("invalid provenance JSON: %w", err)
 	}
 
 	// Raw Sigstore bundle (.sigstore.json)
 	if strings.Contains(probe.MediaType, "sigstore.bundle") {
 		var b bundle.Bundle
 		if err := b.UnmarshalJSON(raw); err != nil {
-			return nil, "", fmt.Errorf("invalid sigstore bundle: %w", err)
+			return nil, fmt.Errorf("invalid sigstore bundle: %w", err)
 		}
-		return &b, "", nil
+		return []*bundle.Bundle{&b}, nil
 	}
 
-	// PEP 740 wrapper carrying verification_material + dsse envelope
+	// PEP 740 wrapper carrying verification_material + dsse envelope (bounded <= 16 bundles x 16 attestations).
 	if probe.Version == 1 && len(probe.AttestationBundles) > 0 {
 		var pep PEP740Provenance
 		if err := strictUnmarshal(raw, &pep); err != nil {
-			return nil, "", fmt.Errorf("invalid PEP 740 provenance: %w", err)
+			return nil, fmt.Errorf("invalid PEP 740 provenance: %w", err)
 		}
 		if len(pep.AttestationBundles) == 0 || len(pep.AttestationBundles) > 16 {
-			return nil, "", fmt.Errorf("PEP 740 attestation_bundles count invalid (%d)", len(pep.AttestationBundles))
+			return nil, fmt.Errorf("PEP 740 attestation_bundles count invalid (%d)", len(pep.AttestationBundles))
 		}
+		var out []*bundle.Bundle
 		for _, ab := range pep.AttestationBundles {
+			if len(ab.Attestations) > 16 {
+				return nil, fmt.Errorf("PEP 740 attestations per bundle exceeds bound (16)")
+			}
 			for _, attRaw := range ab.Attestations {
 				var wrap pep740StatementWrapper
 				if err := json.Unmarshal(attRaw, &wrap); err == nil && len(wrap.VerificationMaterial) > 0 && len(wrap.Envelope) > 0 {
@@ -301,20 +310,23 @@ func parseUntrustedSigstoreOrPEP740(raw []byte) (*bundle.Bundle, string, error) 
 						DSSEEnvelope:         wrap.Envelope,
 					})
 					if merr != nil {
-						return nil, "", fmt.Errorf("encode PEP 740 sigstore bundle: %w", merr)
+						return nil, fmt.Errorf("encode PEP 740 sigstore bundle: %w", merr)
 					}
 					var b bundle.Bundle
 					if err := b.UnmarshalJSON(rewrapped); err != nil {
-						return nil, "", fmt.Errorf("construct sigstore bundle from PEP 740: %w", err)
+						return nil, fmt.Errorf("construct sigstore bundle from PEP 740: %w", err)
 					}
-					return &b, ab.Publisher.Repository, nil
+					out = append(out, &b)
 				}
 			}
 		}
-		return nil, "", fmt.Errorf("PEP 740 bundle lacks Fulcio/Rekor verification_material")
+		if len(out) > 0 {
+			return out, nil
+		}
+		return nil, fmt.Errorf("PEP 740 bundle lacks Fulcio/Rekor verification_material")
 	}
 
-	return nil, "", fmt.Errorf("unsupported bundle format: expected Sigstore bundle mediaType or PEP 740 provenance")
+	return nil, fmt.Errorf("unsupported bundle format: expected Sigstore bundle mediaType or PEP 740 provenance")
 }
 
 func selectStrongestDigest(digests []artifact.Digest) (string, string) {

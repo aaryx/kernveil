@@ -2,7 +2,7 @@
 set -eu
 
 REPO="aaryx/kernveil"
-VERSION="${KERNVEIL_VERSION:-v0.7.0-rc.1}"
+VERSION="${KERNVEIL_VERSION:-v0.8.0-rc.1}"
 BIN_DIR="${KERNVEIL_BIN_DIR:-${HOME}/.local/bin}"
 LOCAL_DIR=""
 BASE_URL=""
@@ -24,7 +24,7 @@ Usage:
              [--trusted-root <path>] [--attestation-bundle <path>] [--uninstall]
 
 Options:
-  --version <ver>                      Release tag to install (default: v0.7.0-rc.1)
+  --version <ver>                      Release tag to install (default: v0.8.0-rc.1)
   --bin-dir <dir>                      Destination directory (default: ~/.local/bin)
   --local-dir <dir>                    Install from a local verified release asset directory (no network)
   --base-url <url>                     HTTPS release asset base URL (default: GitHub Releases for aaryx/kernveil)
@@ -82,12 +82,10 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-case "$VERSION" in
-  ""|*..*|*/*|*\\*)
-    echo "error: invalid version string: '$VERSION'" >&2
-    exit 2
-    ;;
-esac
+if ! printf '%s\n' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$'; then
+  echo "error: invalid version string: '$VERSION'" >&2
+  exit 2
+fi
 
 if [ "$UNINSTALL" -eq 1 ]; then
   TARGET="$BIN_DIR/kernveil"
@@ -170,7 +168,7 @@ fetch_file() {
   if command -v curl >/dev/null 2>&1; then
     curl -fsSL --proto '=https' --tlsv1.2 -o "$dest" "${BASE_URL}/${name}"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$dest" "${BASE_URL}/${name}"
+    wget --https-only --secure-protocol=TLSv1_2 -qO "$dest" "${BASE_URL}/${name}"
   else
     echo "error: neither curl nor wget available" >&2
     exit 1
@@ -188,7 +186,8 @@ fetch_file "$ARCHIVE" "$WORK_DIR/$ARCHIVE" || {
 
 # Step 1 (Mandatory by Default): Authenticate publisher BEFORE trusting SHA256SUMS or archive.
 SIG_VERIFIED=0
-CERT_ID_REGEX="^https://github\.com/${REPO}/\.github/workflows/release\.yml@refs/tags/${VERSION}$"
+ESCAPED_VERSION="$(printf '%s' "$VERSION" | sed 's/\./\\./g')"
+CERT_ID_REGEX="^https://github\.com/${REPO}/\.github/workflows/release\.yml@refs/tags/${ESCAPED_VERSION}$"
 
 if fetch_file "SHA256SUMS.sigstore.json" "$WORK_DIR/SHA256SUMS.sigstore.json" 2>/dev/null; then
   if command -v cosign >/dev/null 2>&1; then
@@ -272,15 +271,31 @@ if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
 fi
 echo "Verified SHA256 ($ARCHIVE): $ACTUAL_SHA"
 
-# Inspect tar entries before extraction to fail closed on traversal or absolute paths.
-tar -tzf "$WORK_DIR/$ARCHIVE" | while IFS= read -r entry; do
+# Inspect tar entries and entry types before extraction to fail closed on traversal, absolute paths, symlinks, hardlinks, or special devices.
+TAR_LIST="$WORK_DIR/tar_entries.txt"
+tar -tvzf "$WORK_DIR/$ARCHIVE" > "$TAR_LIST"
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  ftype="$(printf '%s' "$line" | cut -c1)"
+  case "$ftype" in
+    -|d) ;;
+    *)
+      echo "error: unsafe non-regular/symlink archive member in $ARCHIVE: $line" >&2
+      exit 1
+      ;;
+  esac
+done < "$TAR_LIST"
+
+TAR_NAMES="$WORK_DIR/tar_names.txt"
+tar -tzf "$WORK_DIR/$ARCHIVE" > "$TAR_NAMES"
+while IFS= read -r entry; do
   case "$entry" in
     /*|*..*|*\\*)
       echo "error: unsafe path in archive: $entry" >&2
       exit 1
       ;;
   esac
-done
+done < "$TAR_NAMES"
 
 mkdir -p "$WORK_DIR/extract"
 tar -xzf "$WORK_DIR/$ARCHIVE" -C "$WORK_DIR/extract" "$BIN_INSIDE"

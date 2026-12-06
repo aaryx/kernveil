@@ -118,6 +118,7 @@ try {
         Copy-Item -Recurse -Path (Join-Path $repoRoot $dir) -Destination (Join-Path $tempRoot $dir)
     }
     Copy-Item -Path (Join-Path $repoRoot 'go.mod') -Destination (Join-Path $tempRoot 'go.mod')
+    Copy-Item -Path (Join-Path $repoRoot 'go.sum') -Destination (Join-Path $tempRoot 'go.sum')
 
     foreach ($m in $mutations) {
         $target = Join-Path $tempRoot $m.File

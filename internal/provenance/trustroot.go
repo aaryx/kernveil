@@ -1,6 +1,8 @@
 package provenance
 
 import (
+	"crypto"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -19,6 +21,7 @@ import (
 const (
 	TrustRootSchemaVersion = 1
 	MaxTrustRootFileBytes  = 4 << 20 // 4 MiB
+	TrustRootUpdateContext = "kernveil-trustroot-update-v1"
 
 	RootStatusActive  = "ACTIVE"
 	RootStatusRotated = "ROTATED"
@@ -27,11 +30,12 @@ const (
 )
 
 var (
-	ErrTrustRootUnavailable = errors.New("provenance: trusted root store unavailable")
-	ErrTrustRootCorrupt     = errors.New("provenance: trusted root metadata corrupt")
-	ErrTrustRootStale       = errors.New("provenance: trusted root metadata expired or stale")
-	ErrTrustRootRevoked     = errors.New("provenance: trusted root is revoked or retired")
-	ErrTrustRootRollback    = errors.New("provenance: trusted root version rollback rejected")
+	ErrTrustRootUnavailable  = errors.New("provenance: trusted root store unavailable")
+	ErrTrustRootCorrupt      = errors.New("provenance: trusted root metadata corrupt")
+	ErrTrustRootStale        = errors.New("provenance: trusted root metadata expired or stale")
+	ErrTrustRootRevoked      = errors.New("provenance: trusted root is revoked or retired")
+	ErrTrustRootRollback     = errors.New("provenance: trusted root version rollback rejected")
+	ErrTrustRootUnauthorized = errors.New("provenance: trusted root update signature required or invalid")
 )
 
 // TrustRootRecord binds one explicit Sigstore TrustedRoot JSON snapshot to version,
@@ -45,17 +49,19 @@ type TrustRootRecord struct {
 	UpdatedAtUTC   string `json:"updated_at_utc"`
 	ExpiresAtUTC   string `json:"expires_at_utc"`
 	Note           string `json:"note,omitempty"`
+	UpdateSigHex   string `json:"update_sig_hex,omitempty"`
 	TrustedRootB64 string `json:"trusted_root_b64"`
 }
 
 // TrustRootDocument is the canonical on-disk trust root manifest.
 type TrustRootDocument struct {
-	SchemaVersion int               `json:"schema_version"`
-	ProfileID     string            `json:"profile_id"`
-	ActiveRootID  string            `json:"active_root_id"`
-	ActiveVersion uint64            `json:"active_version"`
-	UpdatedAtUTC  string            `json:"updated_at_utc"`
-	Records       []TrustRootRecord `json:"records"`
+	SchemaVersion    int               `json:"schema_version"`
+	ProfileID        string            `json:"profile_id"`
+	UpdaterPubKeyHex string            `json:"updater_pubkey_hex,omitempty"`
+	ActiveRootID     string            `json:"active_root_id"`
+	ActiveVersion    uint64            `json:"active_version"`
+	UpdatedAtUTC     string            `json:"updated_at_utc"`
+	Records          []TrustRootRecord `json:"records"`
 }
 
 // TrustRootStore manages offline, versioned, atomic persistence and lifecycle enforcement
@@ -107,13 +113,26 @@ func (s *TrustRootStore) Dir() string {
 	return s.dir
 }
 
-// InitRoot initializes an empty TrustRootStore (or verifies non-conflicting profile) with an initial active Sigstore TrustedRoot JSON.
+// InitRoot initializes an empty TrustRootStore with an initial active Sigstore TrustedRoot JSON.
 func (s *TrustRootStore) InitRoot(profileID, rootID string, rawTrustedRoot []byte, expiresAt, now time.Time, note string) (TrustRootRecord, error) {
+	return s.InitRootWithUpdater(profileID, rootID, rawTrustedRoot, expiresAt, now, note, "")
+}
+
+// InitRootWithUpdater initializes an empty TrustRootStore and optionally pins an Ed25519 public key
+// (hex-encoded, 32 bytes) required to sign all subsequent UpdateRoot transitions via Ed25519ctx.
+func (s *TrustRootStore) InitRootWithUpdater(profileID, rootID string, rawTrustedRoot []byte, expiresAt, now time.Time, note, updaterPubKeyHex string) (TrustRootRecord, error) {
 	if s == nil {
 		return TrustRootRecord{}, ErrTrustRootUnavailable
 	}
 	if strings.TrimSpace(profileID) == "" || strings.TrimSpace(rootID) == "" {
 		return TrustRootRecord{}, fmt.Errorf("%w: profile_id and root_id are required", ErrTrustRootCorrupt)
+	}
+	normUpdater := strings.ToLower(strings.TrimSpace(updaterPubKeyHex))
+	if normUpdater != "" {
+		pubBytes, perr := hex.DecodeString(normUpdater)
+		if perr != nil || len(pubBytes) != ed25519.PublicKeySize {
+			return TrustRootRecord{}, fmt.Errorf("%w: updater public key must be 32-byte hex", ErrTrustRootCorrupt)
+		}
 	}
 	if len(rawTrustedRoot) == 0 || len(rawTrustedRoot) > MaxTrustRootFileBytes {
 		return TrustRootRecord{}, fmt.Errorf("%w: trusted_root payload out of bounds", ErrTrustRootCorrupt)
@@ -151,12 +170,13 @@ func (s *TrustRootStore) InitRoot(profileID, rootID string, rawTrustedRoot []byt
 		TrustedRootB64: base64.StdEncoding.EncodeToString(rawTrustedRoot),
 	}
 	doc := TrustRootDocument{
-		SchemaVersion: TrustRootSchemaVersion,
-		ProfileID:     profileID,
-		ActiveRootID:  rootID,
-		ActiveVersion: 1,
-		UpdatedAtUTC:  now.UTC().Format(time.RFC3339Nano),
-		Records:       []TrustRootRecord{rec},
+		SchemaVersion:    TrustRootSchemaVersion,
+		ProfileID:        profileID,
+		UpdaterPubKeyHex: normUpdater,
+		ActiveRootID:     rootID,
+		ActiveVersion:    1,
+		UpdatedAtUTC:     now.UTC().Format(time.RFC3339Nano),
+		Records:          []TrustRootRecord{rec},
 	}
 	if err := s.saveLocked(doc); err != nil {
 		return TrustRootRecord{}, err
@@ -166,9 +186,34 @@ func (s *TrustRootStore) InitRoot(profileID, rootID string, rawTrustedRoot []byt
 	return rec, nil
 }
 
-// UpdateRoot monotonically advances the active TrustedRoot, marking the prior active root ROTATED
-// for bounded historical verification and rejecting version rollbacks or digest mismatches.
+// SignRootUpdate produces a domain-separated Ed25519ctx signature authorizing a monotonic root update.
+func SignRootUpdate(priv ed25519.PrivateKey, profileID, rootID string, version uint64, rawTrustedRoot []byte, expiresAt time.Time) (string, error) {
+	if len(priv) != ed25519.PrivateKeySize {
+		return "", fmt.Errorf("%w: invalid Ed25519 private key length", ErrTrustRootUnauthorized)
+	}
+	msg := buildRootUpdateMessage(profileID, rootID, version, sha256Hex(rawTrustedRoot), expiresAt.UTC().Format(time.RFC3339Nano))
+	sig, err := priv.Sign(nil, msg, &ed25519.Options{Context: TrustRootUpdateContext})
+	if err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(sig), nil
+}
+
+func buildRootUpdateMessage(profileID, rootID string, version uint64, sha256Sum, expiresAtUTC string) []byte {
+	payload := fmt.Sprintf("%s\x00%s\x00%d\x00%s\x00%s", strings.TrimSpace(profileID), strings.TrimSpace(rootID), version, strings.ToLower(strings.TrimSpace(sha256Sum)), expiresAtUTC)
+	h := sha256.Sum256([]byte(payload))
+	return h[:]
+}
+
+// UpdateRoot monotonically advances the active TrustedRoot when no updater key is pinned.
+// If the store has a pinned UpdaterPubKeyHex, UpdateRoot fails closed unless UpdateRootSigned is used.
 func (s *TrustRootStore) UpdateRoot(rootID string, version uint64, rawTrustedRoot []byte, expectedSHA256 string, expiresAt, now time.Time, note string) (TrustRootRecord, error) {
+	return s.UpdateRootSigned(rootID, version, rawTrustedRoot, expectedSHA256, expiresAt, now, note, "")
+}
+
+// UpdateRootSigned monotonically advances the active TrustedRoot, verifying the Ed25519ctx
+// operator update signature whenever UpdaterPubKeyHex is configured on the store.
+func (s *TrustRootStore) UpdateRootSigned(rootID string, version uint64, rawTrustedRoot []byte, expectedSHA256 string, expiresAt, now time.Time, note, updateSigHex string) (TrustRootRecord, error) {
 	if s == nil {
 		return TrustRootRecord{}, ErrTrustRootUnavailable
 	}
@@ -199,6 +244,22 @@ func (s *TrustRootStore) UpdateRoot(rootID string, version uint64, rawTrustedRoo
 	if s.doc.SchemaVersion == 0 || s.doc.ActiveVersion == 0 {
 		return TrustRootRecord{}, fmt.Errorf("%w: store is not initialized", ErrTrustRootUnavailable)
 	}
+	expStr := expiresAt.UTC().Format(time.RFC3339Nano)
+	normSig := strings.ToLower(strings.TrimSpace(updateSigHex))
+	if s.doc.UpdaterPubKeyHex != "" {
+		if normSig == "" {
+			return TrustRootRecord{}, fmt.Errorf("%w: store pins updater key; signed update required", ErrTrustRootUnauthorized)
+		}
+		pubBytes, perr := hex.DecodeString(s.doc.UpdaterPubKeyHex)
+		sigBytes, serr := hex.DecodeString(normSig)
+		if perr != nil || serr != nil || len(pubBytes) != ed25519.PublicKeySize || len(sigBytes) != ed25519.SignatureSize {
+			return TrustRootRecord{}, fmt.Errorf("%w: malformed updater key or signature hex", ErrTrustRootUnauthorized)
+		}
+		msg := buildRootUpdateMessage(s.doc.ProfileID, rootID, version, sum, expStr)
+		if verr := ed25519.VerifyWithOptions(ed25519.PublicKey(pubBytes), msg, sigBytes, &ed25519.Options{Hash: crypto.Hash(0), Context: TrustRootUpdateContext}); verr != nil {
+			return TrustRootRecord{}, fmt.Errorf("%w: invalid Ed25519ctx update signature", ErrTrustRootUnauthorized)
+		}
+	}
 	if version <= s.doc.ActiveVersion {
 		return TrustRootRecord{}, fmt.Errorf("%w: update version %d <= active version %d", ErrTrustRootRollback, version, s.doc.ActiveVersion)
 	}
@@ -221,19 +282,21 @@ func (s *TrustRootStore) UpdateRoot(rootID string, version uint64, rawTrustedRoo
 		Status:         RootStatusActive,
 		SHA256:         sum,
 		UpdatedAtUTC:   now.UTC().Format(time.RFC3339Nano),
-		ExpiresAtUTC:   expiresAt.UTC().Format(time.RFC3339Nano),
+		ExpiresAtUTC:   expStr,
 		Note:           note,
+		UpdateSigHex:   normSig,
 		TrustedRootB64: base64.StdEncoding.EncodeToString(rawTrustedRoot),
 	}
 	updatedRecords = append(updatedRecords, rec)
 
 	nextDoc := TrustRootDocument{
-		SchemaVersion: TrustRootSchemaVersion,
-		ProfileID:     s.doc.ProfileID,
-		ActiveRootID:  rootID,
-		ActiveVersion: version,
-		UpdatedAtUTC:  now.UTC().Format(time.RFC3339Nano),
-		Records:       updatedRecords,
+		SchemaVersion:    TrustRootSchemaVersion,
+		ProfileID:        s.doc.ProfileID,
+		UpdaterPubKeyHex: s.doc.UpdaterPubKeyHex,
+		ActiveRootID:     rootID,
+		ActiveVersion:    version,
+		UpdatedAtUTC:     now.UTC().Format(time.RFC3339Nano),
+		Records:          updatedRecords,
 	}
 	if err := s.saveLocked(nextDoc); err != nil {
 		return TrustRootRecord{}, err
@@ -261,20 +324,30 @@ func (s *TrustRootStore) RevokeRoot(rootID, targetStatus string, now time.Time) 
 		return err
 	}
 	found := false
-	for i := range s.doc.Records {
-		if s.doc.Records[i].RootID == rootID {
-			s.doc.Records[i].Status = targetStatus
+	nextRecords := make([]TrustRootRecord, len(s.doc.Records))
+	copy(nextRecords, s.doc.Records)
+	nextActive := s.doc.ActiveRootID
+	for i := range nextRecords {
+		if nextRecords[i].RootID == rootID {
+			nextRecords[i].Status = targetStatus
 			found = true
-			if s.doc.ActiveRootID == rootID {
-				s.doc.ActiveRootID = ""
+			if nextActive == rootID {
+				nextActive = ""
 			}
 		}
 	}
 	if !found {
 		return fmt.Errorf("%w: unknown root_id %q", ErrTrustRootUnavailable, rootID)
 	}
-	s.doc.UpdatedAtUTC = now.UTC().Format(time.RFC3339Nano)
-	return s.saveLocked(s.doc)
+	nextDoc := s.doc
+	nextDoc.ActiveRootID = nextActive
+	nextDoc.Records = nextRecords
+	nextDoc.UpdatedAtUTC = now.UTC().Format(time.RFC3339Nano)
+	if err := s.saveLocked(nextDoc); err != nil {
+		return err
+	}
+	s.doc = nextDoc
+	return nil
 }
 
 // ActiveTrustedMaterial returns the active non-expired TrustedRoot material, failing closed on corruption,

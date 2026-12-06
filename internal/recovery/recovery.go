@@ -197,9 +197,10 @@ type ApplyResult struct {
 
 // Store persists recovery plans and execution state journals cleanly outside workspace roots.
 type Store struct {
-	mu    sync.Mutex
-	dir   string
-	snaps *snapshot.Store
+	mu                  sync.Mutex
+	dir                 string
+	snaps               *snapshot.Store
+	beforeApprovedAudit func()
 }
 
 // Open opens a recovery store paired with an isolated snapshot store.
@@ -679,7 +680,7 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 	if s == nil {
 		return ApplyResult{}, errors.New("recovery: nil store")
 	}
-	if in.AuthService == nil {
+	if in.AuthService == nil || in.AuthService.Audit == nil {
 		return ApplyResult{}, ErrApprovalRequired
 	}
 	plan, err := s.InspectPlan(in.PlanID)
@@ -783,7 +784,16 @@ func (s *Store) ApplyPlan(ctx context.Context, in ApplyInput) (ApplyResult, erro
 		_ = in.AuthService.RecordOutcome(dec.Receipt, approval.StatusOutcomeUnknown, "failed to persist APPLYING recovery journal: "+err.Error())
 		return ApplyResult{PlanID: plan.PlanID, State: StateOutcomeUnknown, Journal: jrn}, err
 	}
-	s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "ALLOW", "RECOVERY_APPROVED", audit.OutcomeRecoveryApproved, map[string]any{"capability_id": dec.CapabilityID})
+	if s.beforeApprovedAudit != nil {
+		s.beforeApprovedAudit()
+	}
+	if _, aerr := s.appendAudit(ctx, in.AuthService.Audit, plan, sessionID, dec.ApprovalID, "ALLOW", "RECOVERY_APPROVED", audit.OutcomeRecoveryApproved, map[string]any{"capability_id": dec.CapabilityID}); aerr != nil {
+		jrn.State = StateOutcomeUnknown
+		jrn.FailureDetail = "mandatory pre-dispatch recovery audit failed: " + aerr.Error()
+		_ = s.saveJournalSafe(jrn)
+		_ = in.AuthService.RecordOutcome(dec.Receipt, approval.StatusOutcomeUnknown, jrn.FailureDetail)
+		return ApplyResult{PlanID: plan.PlanID, State: StateOutcomeUnknown, Journal: jrn}, aerr
+	}
 
 	ordered := orderOperations(plan.Operations)
 	root, err := os.OpenRoot(plan.TargetRoot)
