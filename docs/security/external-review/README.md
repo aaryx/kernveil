@@ -1,82 +1,62 @@
-# Independent Security Review Guide — KERNVEIL (`v0.8.0-rc.2` / `Mission 09` Hardened Branch)
+# Independent Security Review Guide — KERNVEIL
 
-**Status:** Published Pre-Release Candidate `v0.8.0-rc.2` + Mission 09 hardening (`feature/mission-09-production-qualification`, **no external third-party audit completed yet**).  
-**Module:** `github.com/aaryx/kernveil`  
-**Go Toolchain:** `1.27.4` (`go.mod` `go 1.27.0`, `CGO_ENABLED=0`)
-
----
-
-## 1. Purpose of This Package
-
-This directory indexes everything an independent security auditor, cryptographic reviewer, or platform maintainer needs to evaluate KERNVEIL's trust boundaries, threat model, kernel confinement implementation, rooted Sigstore verification, persistence durability, and known limitations without marketing inflation.
+**Current Qualification Baseline:** `main` (`8230af0` + Mission 09.1 closure PR) / Published Pre-Release [`v0.8.0-rc.2`](https://github.com/aaryx/kernveil/releases/tag/v0.8.0-rc.2)  
+**External Audit Status:** **`PENDING EXTERNAL AUDIT`** (Internal AI-assisted reviews and self-authored tests are explicitly *not* independent third-party audits.)  
+**Module:** `github.com/aaryx/kernveil` | **Go Toolchain:** `1.27.4` (`go.mod` `go 1.27.0`, `CGO_ENABLED=0`)
 
 ---
 
-## 2. Architecture & Trust Boundaries
+## 1. Purpose & Trust Posture
 
-1. **Unified Runtime Entry Points (`internal/cli`, `internal/runtimeexec`):**
-   - `GATEWAY` (portable stdio MCP proxy; policy, schema validation, tool trust fingerprinting, durable audit, single-use capabilities).
-   - `CONFINED` (`linux/amd64` only; fails closed elsewhere via `sandbox.CheckSupported()`): 6 Linux namespaces (`user`, `pid`, `mnt`, `net`, `ipc`, `uts`), Landlock LSM (ABI >= 3), `PR_SET_NO_NEW_PRIVS`, `CapEff == 0`, seccomp-BPF denylist, rlimits, FD close >= 6, ambient env scrubbing, `HostContext` store isolation (audit, state, keyring, approval, snapshot, recovery, trust-root stores), and optional cgroups v2 budgets.
-   - Authoritative threat models:
-     - [docs/security/threat-model.md](../threat-model.md)
-     - [docs/security/runtime-trust-boundaries.md](../runtime-trust-boundaries.md)
-     - [docs/security/runtime-limitations.md](../runtime-limitations.md)
-     - [docs/security/security-invariant-registry.md](../security-invariant-registry.md)
+This package indexes everything an independent Linux systems researcher, Go security auditor, cryptography reviewer, MCP implementer, or engineering pilot evaluator needs to inspect KERNVEIL's security guarantees, threat models, reproduction steps, and unresolved boundaries.
 
-2. **Supply-Chain & Rooted Sigstore Provenance (`internal/provenance`, `internal/netguard`, `internal/registry`, `internal/artifact`, `internal/installer`):**
-   - Pinned `TrustRootStore` (`internal/provenance/trustroot.go`, [provenance-root-trust-contract.md](../provenance-root-trust-contract.md)) verifying Fulcio certificates, SCTs, Rekor transparency logs, OIDC issuer/SAN/source-repo/workflow claims, and SLSA v1 / PEP 740 subject digests via `sigstore-go@v1.4.1` ([ADR-0023](../../adr/ADR-0023-rooted-sigstore-verification.md)).
-   - SSRF / DNS-rebinding firewall (`internal/netguard/netguard.go`) using `net/netip` special-purpose prefix blocking (`0.0.0.0/8`, RFC1918, `169.254.0.0/16`, CGNAT, NAT64, Teredo, 6to4, `::/96`), dial-time IP pinning, `Proxy: nil`, `TLS >= 1.2`, and cross-origin redirect refusal.
-
-3. **Cryptographic Authorization, Tamper-Evident Audit & Bounded Recovery (`internal/keyring`, `internal/capabilitytoken`, `internal/approval`, `internal/audit`, `internal/checkpoint`, `internal/snapshot`, `internal/recovery`, `internal/safefs`):**
-   - RFC 8032 `Ed25519ctx` key-purpose separation (`capability`, `audit_checkpoint`, `evidence`), cross-process file locking (`flock`/`LockFileEx`), `O_CREATE|O_EXCL` single-use claim tombstones, SHA-256 hash-chained JSONL journals, and `os.OpenRoot`-bounded workspace recovery.
+- **Source Review vs. Binary Review:** Source-level static/dynamic review inspects commits on `main` (and Mission 09.1 closure PR). Binary/provenance review verifies signed artifacts on GitHub Releases (`v0.8.0-rc.2` today; `v0.8.0-rc.3` / `v1.0.0` only after explicit authorization and tag signing).
 
 ---
 
-## 3. Auditor Reproduction Commands
+## 2. Core Trust Boundaries & Design Documents
 
-Run on Windows (`powershell`) or Linux (`bash` + WSL2):
+1. **MCP Protocol Firewall & Runtime Execution (`internal/gateway`, `internal/runtimeexec`, `internal/cli`):**
+   - `GATEWAY` (portable stdio-only MCP mediation per [ADR-0024](../../adr/ADR-0024-streamable-http-deferral-and-m08-contract.md)): default-deny policy, exact JSON-RPC ID preservation, bounded JSON Schema validation (`D-09-01`), tool trust fingerprinting, `CATALOG_STALE` drift invalidation, durable audit, and fail-closed `OUTCOME_UNKNOWN` approval handling (`D-09-02`).
+   - `CONFINED` (`linux/amd64` only; fails closed elsewhere via `sandbox.CheckSupported()`): 6 Linux namespaces (`user`, `pid`, `mnt`, `net`, `ipc`, `uts`), Landlock LSM (ABI >= 3), `PR_SET_NO_NEW_PRIVS`, `CapEff == 0`, `seccomp-BPF` (`AUDIT_ARCH_X86_64`), rlimits, FD close >= 6, env scrubbing, evaluated `defaultTmpDir` containment (`TmpSubdir` symlink fix), `HostContext` store isolation, and optional cgroup v2 budgets.
+   - Authoritative threat models: [threat-model.md](../threat-model.md), [runtime-trust-boundaries.md](../runtime-trust-boundaries.md), [security-invariant-registry.md](../security-invariant-registry.md).
 
-```bash
-# 1. Verify workspace & skill integrity
-pwsh -NoProfile -File scripts/skills/verify.ps1
+2. **Supply-Chain Gatekeeper & Rooted Sigstore Provenance (`internal/provenance`, `internal/netguard`, `internal/installer`, `internal/supplypolicy`):**
+   - Offline `TrustRootStore` (`sigstore-go@v1.4.1`, [ADR-0023](../../adr/ADR-0023-rooted-sigstore-verification.md)) validating Fulcio certs, SCTs, Rekor proofs, OIDC claims, and SLSA/PEP 740 subject digests with `Ed25519ctx` signed root rotation.
+   - SSRF & DNS-rebinding firewall (`internal/netguard/netguard.go`) using `net/netip` special-purpose blocking, dial-time IP pinning, `Proxy: nil`, `TLS >= 1.2`, and cross-origin redirect refusal.
 
-# 2. Verify dependency integrity, compiled SBOMs, and vulnerabilities
-go mod verify
-go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G101,G103,G204,G304,G401,G505 ./cmd/... ./internal/...
-# See dependency-assurance.md + sbom/kernveil-compiled-deps.{cdx,spdx}.json
-# and ../../verification/mission-08.1-fuzzing-report.md for gosec unexcluded rule triage (0 G104 issues)
-
-# 3. Run portable test suite with race detector
-go test -race -count=1 ./...
-
-# 4. Linux-only mandatory kernel confinement suite (requires Landlock ABI>=3, seccomp, unprivileged userns)
-go test -v -count=1 ./internal/sandbox ./internal/runtimeexec ./internal/installer ./internal/approval ./tests/integration
-```
-
-For Windows developers using the workspace toolchain wrapper:
-```powershell
-powershell -NoProfile -File scripts\dev\verify.ps1
-powershell -NoProfile -File scripts\dev\verify-linux.ps1
-```
+3. **Cryptography, Audit Integrity & Bounded Recovery (`internal/keyring`, `internal/audit`, `internal/checkpoint`, `internal/snapshot`, `internal/recovery`):**
+   - RFC 8032 `Ed25519ctx` purpose separation, cross-process `flock`/`LockFileEx` journal locks, `O_CREATE|O_EXCL` claim tombstones, SHA-256 hash-chained JSONL journals, and `os.OpenRoot`-bounded workspace recovery.
 
 ---
 
-## 4. Prioritized Reviewer Questions, Critical Focus Areas & Defect Status
+## 3. Auditor Index & Supporting Evidence
 
-Auditors should specifically challenge these priority questions:
-1. **Stage-1 → Stage-2 Handshake (`internal/sandbox/handshake_linux.go`, `stage2_linux.go`):** Can symlink re-resolution, handshake deadline expiry, or `/proc/<pid>` inspection race with `syscall.Exec` or leave orphaned namespaces? Look at `ConfinedProcess.WaitDone()` / `Shutdown()` serialization and stage-2 handshake deadlines (`D-081-06`).
-2. **Rooted Sigstore Verification & Updater Custody (`internal/provenance/sigstore.go`, `trustroot.go`, `bundles.go`):** Validate `InitRootWithUpdater` + `UpdateRootSigned` (`Ed25519ctx`), atomic `RevokeRoot` commit ordering (`D-081-03`), anti-rollback checks, and fail-closed PEP 740 verification without outer fallback (`D-081-02`).
-3. **Supply-Chain Mediation & SSRF Firewall (`internal/supplypolicy`, `internal/installer`, `internal/netguard`):** Verify `EvaluatePlanMeta` completeness against tamper/missing digests/provenance (`D-081-01`), `SafeDialContextWithResolver` pre-DNS zone rejection, and IANA 2024–2026 IPv6 prefixes (`D-081-09`).
-4. **Recovery Atomicity & Store Isolation (`internal/recovery`, `internal/snapshot`, `internal/sandbox/hostcontext.go`):** Confirm `RECOVERY_APPROVED` pre-dispatch audit fails closed into `OUTCOME_UNKNOWN` before mutating files (`D-081-07`) and `.kernveil-*` / `.kernveil-trustroots` exclusion (`D-081-05`, `D-081-08`).
+| Document | Scope |
+|---|---|
+| [reproduction-guide.md](reproduction-guide.md) | 5–10 min auditor smoke suite, full qualification commands, and `v0.8.0-rc.2` release reproduction |
+| [findings-register.md](findings-register.md) | Live external audit findings register (**currently empty — `PENDING EXTERNAL AUDIT`**) |
+| [outreach-templates.md](outreach-templates.md) | Draft engagement packages for 5 reviewer audiences (**`NOT SENT — DRAFT ONLY`**) |
+| [mission-09.1-openssf-assessment.md](mission-09.1-openssf-assessment.md) | OpenSSF Scorecard & maintainer governance posture (`CODEOWNERS`, `persist-credentials: false`, trade-offs) |
+| [dependency-assurance.md](dependency-assurance.md) & `sbom/` | Compiled external module inventory (`68` modules, `0` copyleft, `0` runtime ML/LLM) |
+| [mission-09.1-mutation-reconciliation.md](../../verification/mission-09.1-mutation-reconciliation.md) | Deduplicated `77 / 77` unique historical + M09 security mutants killed on `main` |
+| [mission-09.1-scanner-assurance.md](../../verification/mission-09.1-scanner-assurance.md) | Reproducible `govulncheck`, `gosec` (unexcluded rule triage + `#nosec` audit), `actionlint`, `gitleaks` |
+| [mission-09.1-native-platform-handoff.md](../../verification/mission-09.1-native-platform-handoff.md) | Reproducible [qualify-linux.sh](../../../scripts/dev/platform-qualification/qualify-linux.sh) harness + bare-metal Linux / ARM64 / macOS matrix |
+| [mission-09-client-matrix.md](../../compatibility/mission-09-client-matrix.md) | MCP protocol conformance & client fixture/proxy matrix |
+| [../../examples/pilot/README.md](../../../examples/pilot/README.md) | Controlled zero-telemetry engineering pilot runbook |
 
-### Sanitized Artifact, Findings & Assurance Index
-- **Dependency & Compiled SBOM Package:** [dependency-assurance.md](dependency-assurance.md), [kernveil-compiled-deps.cdx.json](sbom/kernveil-compiled-deps.cdx.json), [kernveil-compiled-deps.spdx.json](sbom/kernveil-compiled-deps.spdx.json).
-- **OpenSSF Scorecard & Governance Assessment:** [openssf-scorecard-assessment.md](openssf-scorecard-assessment.md).
-- **Sanitized Defect Register & Mission 08.1 / 09 Closure:** `D-081-01`..`D-081-10` and `D-09-01`..`D-09-05` all closed and verified ([defect-register.md](../../verification/defect-register.md), [mission-09-adversarial-review.md](../../verification/mission-09-adversarial-review.md)).
-- **External Review Tracking & Outreach Drafts (Pending):** [findings-register.md](findings-register.md) (`PENDING EXTERNAL AUDIT`), [outreach-templates.md](outreach-templates.md) (`NOT SENT — DRAFT ONLY`).
-- **Assurance Evidence:** Inspect [mission-09-baseline.md](../../verification/mission-09-baseline.md), [mission-09-platform-matrix.md](../../verification/mission-09-platform-matrix.md), [mission-09-arm64-qualification.md](../../verification/mission-09-arm64-qualification.md), [mission-09-supply-chain-assurance.md](../../verification/mission-09-supply-chain-assurance.md), and Mission 09 verification reports in `docs/verification/`.
-- **Non-Claims & Explicit Limitations:**
-  - Windows, macOS, and `linux/arm64` have **no** kernel confinement implementation (`CONFINED` fails closed).
-  - Local Linux verification runs under WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub `ubuntu-latest`; bare-metal distro kernels (`SELinux`/`AppArmor` interactions) and native Apple Silicon hardware are not locally verified (`NOT RUN`).
-  - Streamable HTTP MCP transport ([ADR-0024](../../adr/ADR-0024-streamable-http-deferral-and-m08-contract.md)) and hardware HSM/TPM key sealing remain deferred.
+---
+
+## 4. Prioritized Challenge Questions for Independent Reviewers
+
+1. **Stage-1 → Stage-2 Linux Confinement & `defaultTmpDir`:** Can symlink races across `WorkDir` / `TmpSubdir`, handshake deadline expiry, or `/proc/<pid>` inspection defeat Landlock/seccomp/mount isolation (`internal/sandbox/{builtin,handshake_linux,stage2_linux}.go`)?
+2. **Sigstore Updater Custody & PEP 740:** Can compromised bundle metadata or key-rotation sequencing bypass `TrustRootStore` (`InitRootWithUpdater`, `UpdateRootSigned`, atomic `RevokeRoot`) or `Artifact.Rank()` digest selection (`internal/provenance/`, `internal/artifact/`)?
+3. **Supply-Chain Plan Enforcement & SSRF Bypass:** Can crafted lockfiles, canonical name aliases, DNS-rebinding tricks, or non-canonical IPv6 transitions bypass `EvaluatePlanMeta` or `SafeDialContextWithResolver` (`internal/supplypolicy/`, `internal/netguard/`)?
+4. **Recovery Atomicity & Approval Invalidation:** Can partial file faults, crash timing, or concurrent edits defeat `RECOVERY_APPROVED` pre-dispatch audit commitments or `CLAIMED` -> `OUTCOME_UNKNOWN` cleanup (`internal/recovery/`, `internal/gateway/`)?
+
+## 5. Honest Non-Claims
+
+- No independent third-party security audit or penetration test has been completed (`0 / 8` on Mission 09.1 external-assurance gate).
+- Windows, macOS, and `linux/arm64` have no native OS sandbox enforcement backend (`CONFINED` fails closed).
+- Local Linux confinement tests ran on WSL2 (`6.6.87.2-microsoft-standard-WSL2`) and GitHub Actions `ubuntu-latest`; bare-metal AppArmor/SELinux distro kernels, macOS, and ARM64 hardware remain **`NOT TESTED`**.
+- Streamable HTTP MCP transport ([ADR-0024](../../adr/ADR-0024-streamable-http-deferral-and-m08-contract.md)) and HSM/TPM private-key sealing remain out of scope.
