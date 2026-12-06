@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -743,6 +744,73 @@ func TestStartConfined_ContextCancelTerminatesPromptly(t *testing.T) {
 	}
 	if res.ReasonCode != ReasonCanceled && res.ReasonCode != ReasonTimedOut {
 		t.Fatalf("expected canceled/timeout reason code, got %+v", res)
+	}
+}
+
+func TestStartConfined_ConcurrentWaitDoneAndRepeatedShutdown(t *testing.T) {
+	requireConfinement(t)
+	f := newFixture(t)
+	ctx := context.Background()
+
+	proc, _, err := StartConfined(ctx, Request{
+		Profile:       f.profile,
+		Executable:    f.shell,
+		Args:          []string{"-c", "echo READY; sleep 0.05; exit 19"},
+		HostEnviron:   os.Environ(),
+		AuditPath:     f.audit,
+		StateDir:      f.state,
+		ShutdownGrace: 200 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("StartConfined failed: %v", err)
+	}
+	const waiters = 8
+	var wg sync.WaitGroup
+	errs := make([]error, waiters)
+	for i := 0; i < waiters; i++ {
+		ch := proc.WaitDone()
+		wg.Add(1)
+		go func(idx int, c <-chan error) {
+			defer wg.Done()
+			errs[idx] = <-c
+		}(i, ch)
+	}
+	wg.Wait()
+	for i, werr := range errs {
+		if werr == nil {
+			t.Fatalf("waiter %d observed nil error for exit 19 confined child", i)
+		}
+	}
+	// Post-exit WaitDone and repeated Shutdown must also preserve the non-zero exit error.
+	if postErr := <-proc.WaitDone(); postErr == nil {
+		t.Fatal("post-exit WaitDone returned nil error for exit 19 confined child")
+	}
+	sErr1 := proc.Shutdown()
+	sErr2 := proc.Shutdown()
+	if sErr1 == nil || sErr2 == nil || sErr1.Error() != sErr2.Error() {
+		t.Fatalf("expected identical non-nil Shutdown errors, got %v vs %v", sErr1, sErr2)
+	}
+	res := proc.Result()
+	if res.ExitCode != 19 || !res.CleanupOK || res.Leftover != 0 {
+		t.Fatalf("unexpected confined result: %+v", res)
+	}
+
+	// Verify TrustRootDir in HostContext blocks overlap at launch.
+	trustRootDir := filepath.Join(f.root, ".kernveil-trustroots")
+	_ = os.MkdirAll(trustRootDir, 0o700)
+	badProf := f.profile
+	badProf.ReadRoots = append([]string{trustRootDir}, f.profile.ReadRoots...)
+	deniedRes := Launch(ctx, Request{
+		Profile:     badProf,
+		Executable:  f.shell,
+		Args:        []string{"-c", "true"},
+		HostEnviron: os.Environ(),
+		AuditPath:   f.audit,
+		StateDir:    f.state,
+		HostContext: &HostContext{TrustRootDir: trustRootDir},
+	})
+	if deniedRes.Started || deniedRes.Confined {
+		t.Fatalf("expected TrustRootDir overlap to be denied before dispatch, got %+v", deniedRes)
 	}
 }
 

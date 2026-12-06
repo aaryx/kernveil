@@ -260,6 +260,23 @@ func TestSigstoreRootedSLSADSSEAndPEP740Wrapper(t *testing.T) {
 		t.Fatalf("expected StatusPolicyMismatch for wrong predicate type, got %+v", r)
 	}
 
+	// 2b. Builder / SourceRepo / Workflow policy mismatches fail closed cleanly.
+	badBuilder := exp
+	badBuilder.BuilderIDs = []string{"https://evil.example/builder"}
+	if r, _ := prov.Verify(context.Background(), slsaBundle, badBuilder); r.Verified || r.Status != provenance.StatusPolicyMismatch {
+		t.Fatalf("expected StatusPolicyMismatch for wrong builder, got %+v", r)
+	}
+	badRepo := exp
+	badRepo.AllowedSourceRepos = []string{"https://github.com/evil/other"}
+	if r, _ := prov.Verify(context.Background(), slsaBundle, badRepo); r.Verified || r.Status != provenance.StatusPolicyMismatch {
+		t.Fatalf("expected StatusPolicyMismatch for wrong source repo, got %+v", r)
+	}
+	badWorkflow := exp
+	badWorkflow.AllowedWorkflows = []string{"https://github.com/aaryx/kernveil/.github/workflows/other.yml"}
+	if r, _ := prov.Verify(context.Background(), slsaBundle, badWorkflow); r.Verified || r.Status != provenance.StatusPolicyMismatch {
+		t.Fatalf("expected StatusPolicyMismatch for wrong workflow, got %+v", r)
+	}
+
 	// 3. Wrap real verificationMaterial + dsseEnvelope in PEP 740 v1 JSON and verify end-to-end.
 	var rawMap map[string]json.RawMessage
 	if err := json.Unmarshal(slsaBundle, &rawMap); err != nil {
