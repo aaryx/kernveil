@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Rehearsal or draft version tag (e.g. v0.8.0-rc.2)'
+        description: 'Rehearsal or draft version tag (e.g. v0.8.0-rc.3)'
         required: true
-        default: 'v0.8.0-rc.2'
+        default: 'v0.8.0-rc.3'
         type: string
       publish_mode:
         description: 'rehearsal (no release) or draft (annotated tag push required for published releases)'

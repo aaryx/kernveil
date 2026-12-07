@@ -15,7 +15,7 @@ const (
 	DefaultModulePath = "github.com/aaryx/kernveil"
 
 	// DefaultDevVersion is used when a binary is compiled directly without release ldflags.
-	DefaultDevVersion = "v0.8.0-rc.2-dev"
+	DefaultDevVersion = "v0.8.0-rc.3-dev"
 )
 
 // These variables are intentionally un-const so release builds can inject exact
