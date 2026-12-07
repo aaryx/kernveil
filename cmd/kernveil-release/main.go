@@ -25,7 +25,7 @@ func run(args []string) int {
 	repoRoot := fs.String("repo", ".", "repository root")
 	outDir := fs.String("out", ".artifacts/release", "release output directory")
 	goBin := fs.String("go", "go", "go compiler binary path")
-	version := fs.String("version", "v0.8.0-rc.2", "semantic version tag")
+	version := fs.String("version", "v0.8.0-rc.3", "semantic version tag")
 	commit := fs.String("commit", "", "git commit hash (auto-detected if empty)")
 	channel := fs.String("channel", "", "release channel override (rc|release)")
 	buildStatus := fs.String("status", "", "build status override (pre-release|release)")

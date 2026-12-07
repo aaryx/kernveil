@@ -2,13 +2,13 @@
 
 ## Project Status
 
-**KERNVEIL (`v0.8.0-rc.2` pre-release / Mission 09 hardened branch) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md) for reviewer guidance). Signed pre-release archives include `SHA256SUMS`, Sigstore Cosign OIDC bundles, CycloneDX/SPDX source SBOMs, and GitHub SLSA Build Provenance attestations ([docs/user-guides/verify-release.md](docs/user-guides/verify-release.md)).
+**KERNVEIL (`v0.8.0-rc.3` pre-release) is experimental, pre-release security software under active development.** It has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md) for reviewer guidance). Signed pre-release archives include `SHA256SUMS`, Sigstore Cosign OIDC bundles, CycloneDX/SPDX source SBOMs, and GitHub SLSA Build Provenance attestations ([docs/user-guides/verify-release.md](docs/user-guides/verify-release.md)).
 
 ## Supported Versions
 
 | Version / Branch | Security Support Status |
 |---|---|
-| `main` (`v0.8.0-rc.2` / Mission 09) | Active development — fixes land on `main`; verify signatures before installing pre-releases |
+| `main` (`v0.8.0-rc.3`) | Active development — fixes land on `main`; verify signatures before installing pre-releases |
 | Older pre-release milestones | Unsupported |
 
 ## Reporting a Vulnerability

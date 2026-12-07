@@ -1,4 +1,4 @@
-# Installing KERNVEIL (`v0.8.0-rc.2`)
+# Installing KERNVEIL (`v0.8.0-rc.3`)
 
 Official binary installers require cryptographic publisher authenticity verification (`cosign` or GitHub CLI `gh`) **by default** before extracting or installing executables. See [Trusted Verifier Bootstrap](../security/trusted-verifier-bootstrap.md) before running an installer.
 
@@ -7,18 +7,18 @@ Official binary installers require cryptographic publisher authenticity verifica
 ### Linux / macOS (`sh`)
 ```sh
 # 1. Inspect before executing:
-curl -fsSL https://raw.githubusercontent.com/aaryx/kernveil/v0.8.0-rc.2/scripts/install/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/aaryx/kernveil/v0.8.0-rc.3/scripts/install/install.sh -o install.sh
 less install.sh
 
 # 2. Install into ~/.local/bin (authenticates publisher via cosign or gh attestation verify by default):
-sh install.sh --version v0.8.0-rc.2
+sh install.sh --version v0.8.0-rc.3
 ```
 
 ### Windows PowerShell (`powershell.exe` / `pwsh`)
 ```powershell
-Invoke-WebRequest -Uri https://raw.githubusercontent.com/aaryx/kernveil/v0.8.0-rc.2/scripts/install/install.ps1 -OutFile install.ps1 -UseBasicParsing
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/aaryx/kernveil/v0.8.0-rc.3/scripts/install/install.ps1 -OutFile install.ps1 -UseBasicParsing
 # Inspect install.ps1, then install to %LOCALAPPDATA%\kernveil\bin (requires gh or cosign by default):
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Version v0.8.0-rc.2
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Version v0.8.0-rc.3
 ```
 
 ## 2. Offline / Air-Gapped Verified Installation
@@ -26,11 +26,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Version v0.8.
 Supply a local asset directory containing `SHA256SUMS`, the platform archive, AND either `SHA256SUMS.sigstore.json` (+ optional `--trusted-root trusted_root.json` for offline `cosign`) or `--attestation-bundle <file.jsonl>` (for offline `gh attestation verify`):
 
 ```sh
-sh scripts/install/install.sh --version v0.8.0-rc.2 --local-dir /path/to/assets --trusted-root /path/to/trusted_root.json
+sh scripts/install/install.sh --version v0.8.0-rc.3 --local-dir /path/to/assets --trusted-root /path/to/trusted_root.json
 ```
 
 ```powershell
-powershell -NoProfile -File scripts\install\install.ps1 -Version v0.8.0-rc.2 -LocalDir C:\path\to\assets -AttestationBundle C:\path\to\bundle.jsonl
+powershell -NoProfile -File scripts\install\install.ps1 -Version v0.8.0-rc.3 -LocalDir C:\path\to\assets -AttestationBundle C:\path\to\bundle.jsonl
 ```
 
 > **Development Rehearsal Note:** `--insecure-local-dev-unauthenticated` / `-UnsafeLocalDevUnauthenticated` is strictly limited to `--local-dir` CI pre-upload smoke rehearsals, emits an explicit warning, and is **refused** on remote HTTPS URLs. Never use it for production software.
@@ -40,7 +40,7 @@ powershell -NoProfile -File scripts\install\install.ps1 -Version v0.8.0-rc.2 -Lo
 With Go `1.27+`:
 
 ```sh
-go install github.com/aaryx/kernveil/cmd/kernveil@v0.8.0-rc.2
+go install github.com/aaryx/kernveil/cmd/kernveil@v0.8.0-rc.3
 ```
 
 ## 4. Upgrading & Uninstalling (User State Preserved)

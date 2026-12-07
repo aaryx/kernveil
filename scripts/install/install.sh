@@ -2,7 +2,7 @@
 set -eu
 
 REPO="aaryx/kernveil"
-VERSION="${KERNVEIL_VERSION:-v0.8.0-rc.2}"
+VERSION="${KERNVEIL_VERSION:-v0.8.0-rc.3}"
 BIN_DIR="${KERNVEIL_BIN_DIR:-${HOME}/.local/bin}"
 LOCAL_DIR=""
 BASE_URL=""
@@ -24,7 +24,7 @@ Usage:
              [--trusted-root <path>] [--attestation-bundle <path>] [--uninstall]
 
 Options:
-  --version <ver>                      Release tag to install (default: v0.8.0-rc.2)
+  --version <ver>                      Release tag to install (default: v0.8.0-rc.3)
   --bin-dir <dir>                      Destination directory (default: ~/.local/bin)
   --local-dir <dir>                    Install from a local verified release asset directory (no network)
   --base-url <url>                     HTTPS release asset base URL (default: GitHub Releases for aaryx/kernveil)

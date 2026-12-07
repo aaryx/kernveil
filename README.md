@@ -9,7 +9,7 @@
 
 KERNVEIL is a deterministic, zero-runtime-AI security runtime and mediation platform for autonomous AI coding agents (`0` ML/LLM/vector-DB modules; includes `sigstore-go` purely for rooted provenance verification per [ADR-0023](docs/adr/ADR-0023-rooted-sigstore-verification.md)).
 
-> **Development Status (`v0.8.0-rc.2` Pre-Release + Mission 09 Hardening):** Experimental pre-release security infrastructure (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md)); use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
+> **Development Status (`v0.8.0-rc.3` Pre-Release):** Experimental pre-release security infrastructure (`github.com/aaryx/kernveil`). KERNVEIL has **not** undergone an independent third-party security audit (see [docs/security/external-review/README.md](docs/security/external-review/README.md)); use `linux/amd64` with `CONFINED` mode whenever process isolation is required, and verify all downloaded release binaries against `SHA256SUMS`, Cosign OIDC bundles, and GitHub SLSA Build Provenance per [docs/user-guides/verify-release.md](docs/user-guides/verify-release.md). See [SECURITY.md](SECURITY.md) and [docs/security/runtime-limitations.md](docs/security/runtime-limitations.md).
 
 ## Installation & Quick Start
 
